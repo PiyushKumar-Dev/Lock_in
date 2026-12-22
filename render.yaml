@@ -1,0 +1,51 @@
+# Render Blueprint for the Lock-in API (https://render.com/docs/blueprint-spec).
+# Render → New → Blueprint → pick this repo. Secrets marked `sync: false` are asked for in the dashboard;
+# nothing secret is stored in this file.
+services:
+  - type: web
+    runtime: node
+    name: lock-in-api
+    plan: free
+    region: singapore # closest to India; change if your users are elsewhere
+    branch: main
+    # Jenkins deploys (via the deploy hook) only after every check has passed, so Render doesn't
+    # deploy on its own when you push.
+    autoDeployTrigger: 'off'
+    # --include=dev: the TypeScript build tools are devDependencies and NODE_ENV=production would skip them.
+    buildCommand: npm ci --include=dev && npm run build -w @lockin/shared && npm run build -w @lockin/api
+    startCommand: npm start -w @lockin/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI # Atlas connection string (docs/deployment.md, step 1)
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: CRON_SECRET # copy this value into the GitHub secret LOCKIN_CRON_SECRET
+        generateValue: true
+      - key: APP_ORIGIN # your Vercel address, e.g. https://lock-in.vercel.app
+        sync: false
+      - key: COOKIE_SECURE
+        value: 'true'
+      # Requests reach the API through Vercel's rewrite and then Render's proxy.
+      - key: TRUST_PROXY
+        value: '2'
+      # Render's free plan sleeps when idle, so the hourly job is run by GitHub Actions
+      # (.github/workflows/hourly-tick.yml) calling POST /api/v1/internal/cron/tick instead.
+      - key: CRON_ENABLED
+        value: 'false'
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: '587'
+      - key: SMTP_USER # Brevo SMTP login
+        sync: false
+      - key: SMTP_PASS # Brevo SMTP key
+        sync: false
+      - key: MAIL_FROM # a sender you verified in Brevo, e.g. Lock-in <you@yourdomain.com>
+        sync: false
+      - key: LOG_LEVEL
+        value: info

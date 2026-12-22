@@ -1,0 +1,16 @@
+# Pipeline engine and the declarative syntax used by the Jenkinsfile
+workflow-aggregator
+pipeline-stage-view
+# Get the code from GitHub, one pipeline per branch
+git
+github
+github-branch-source
+# Secrets ("Secret text" credentials) and withCredentials
+credentials
+credentials-binding
+plain-credentials
+# Small helpers used in the Jenkinsfile: timestamps() and cleanWs()
+timestamper
+ws-cleanup
+# Nicer UI for pipeline runs
+blueocean

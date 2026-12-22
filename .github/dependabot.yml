@@ -1,0 +1,19 @@
+# Weekly pull requests that update dependencies (grouped, so it's a few PRs, not dozens).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /jenkins
+    schedule:
+      interval: weekly

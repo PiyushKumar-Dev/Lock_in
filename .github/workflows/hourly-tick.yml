@@ -1,0 +1,29 @@
+name: Hourly job
+
+# Runs Lock-in's hourly job (finalise yesterday, streak-at-risk at 8 PM, "X passed you" at 9 PM).
+# The API on Render's free plan sleeps when idle, so an in-process timer can't be trusted; this
+# calls the API from outside every hour instead. The call also wakes the API up.
+on:
+  schedule:
+    - cron: '5 * * * *' # five past every hour (UTC); the job works in each user's own time zone
+  workflow_dispatch: # "Run workflow" button for a manual run
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call POST /api/v1/internal/cron/tick
+        env:
+          API_URL: ${{ secrets.LOCKIN_API_URL }}
+          CRON_SECRET: ${{ secrets.LOCKIN_CRON_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "LOCKIN_API_URL / LOCKIN_CRON_SECRET secrets are not set yet; skipping."
+            exit 0
+          fi
+          # A sleeping Render service can take ~1 minute to wake, so allow time and retry.
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
+            --max-time 120 -X POST -H "x-cron-secret: $CRON_SECRET" "$API_URL/api/v1/internal/cron/tick"

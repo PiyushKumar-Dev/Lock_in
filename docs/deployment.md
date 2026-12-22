@@ -1,0 +1,189 @@
+# Deployment and CI/CD
+
+This is how Lock-in goes live and how every change gets checked and shipped. Read it top to bottom the
+first time; later, each section works on its own.
+
+## The big picture
+
+```
+ you: git push ──► GitHub (public repo PiyushKumar-Dev/Lock_in)
+                     │
+                     ├──► GitHub Actions "CI": format, lint, typecheck, tests, build, audit, secret scan
+                     │      (runs on every push and pull request; a red ✗ on GitHub means something broke)
+                     │
+                     ├──► GitHub Actions "Hourly job": every hour calls the API's tick URL
+                     │
+                     └──► Jenkins (on your PC) notices the new commit, runs the same checks, then on main:
+                              ├─ deploy hook ──► Render builds and starts the API
+                              ├─ vercel CLI  ──► Vercel builds and publishes the website
+                              └─ smoke test  ──► waits for the new API, checks site + API respond
+
+ browser ──► https://<your-site>.vercel.app ──(/api/* rewrite)──► https://lock-in-api.onrender.com
+                                                                   │
+                                                                   ├──► MongoDB Atlas (database)
+                                                                   └──► Brevo (emails)
+```
+
+| Piece              | Where it runs                  | Cost                  | Why this choice                                                                                  |
+| ------------------ | ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------ |
+| Website            | **Vercel**                     | Free (Hobby)          | Made for Vite/React sites: global CDN, HTTPS, and the `/api` rewrite keeps cookies first-party.  |
+| API                | **Render** web service         | Free                  | Runs a normal Node server from the repo with a health check; `render.yaml` describes it as code. |
+| Database           | **MongoDB Atlas** M0           | Free (512 MB)         | Managed MongoDB with backups-on-upgrade, from the people who make MongoDB.                       |
+| Email              | **Brevo** SMTP                 | Free (300 emails/day) | Plain SMTP, so the code doesn't depend on one provider.                                          |
+| Hourly job         | **GitHub Actions** schedule    | Free for public repos | Render's free plan sleeps after ~15 min idle, so a timer inside the API can't be trusted.        |
+| Checks on GitHub   | **GitHub Actions** CI          | Free for public repos | Every push and pull request is checked on GitHub itself, even when your PC is off.               |
+| CI/CD (deploy)     | **Jenkins** in Docker, your PC | Free                  | What you asked for: the full pipeline, including deploys, under your control.                    |
+| Dependency updates | **Dependabot**                 | Free                  | Opens weekly pull requests for package updates; CI checks each one.                              |
+
+**Why both GitHub Actions and Jenkins?** They do different jobs. GitHub Actions checks every push even when
+your PC is off, and it's what shows the ✓/✗ next to commits. Jenkins is the one that **deploys**, and only
+after every check passed. Since Jenkins runs on your PC, deploys happen when your PC (and Docker) is on.
+If you later want deploys without your PC, the same Jenkinsfile runs on any server (a small cloud VM).
+
+**Other tools worth knowing** (not needed now): **SonarCloud** (free code-quality scans for public repos),
+**Sentry** (error tracking for the website and API, free tier), **UptimeRobot** or **Better Stack**
+(pings `/health` and emails you if the site goes down), **Docker images** for the API (if you move off
+Render), and **GitHub Actions instead of Jenkins** (it can deploy too; Vercel's docs show the exact steps).
+
+---
+
+## 1. Database: MongoDB Atlas
+
+1. Sign up at <https://www.mongodb.com/cloud/atlas>, create a **free M0** cluster (region: Mumbai or
+   Singapore, close to Render's Singapore region).
+2. **Database Access** → add a database user with a long generated password (role: read and write to any
+   database).
+3. **Network Access** → add `0.0.0.0/0` (Render's free plan has no fixed IP; the user/password still protects it).
+4. **Connect → Drivers** → copy the connection string and put the database name in it:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/lockin?retryWrites=true&w=majority`.
+   This is your `MONGODB_URI`. Keep it secret; never commit it.
+
+## 2. Email: Brevo
+
+1. Sign up at <https://www.brevo.com>. **Senders, domains & dedicated IPs** → add and verify the sender
+   email you'll send from.
+2. **SMTP & API** → **SMTP** tab: note the login (`SMTP_USER`) and create an SMTP key (`SMTP_PASS`).
+
+## 3. API: Render
+
+1. Sign in to <https://render.com> with GitHub and allow access to the `Lock_in` repo.
+2. **New → Blueprint** → pick `Lock_in`. Render reads `render.yaml` and creates `lock-in-api`.
+3. It asks for the values marked `sync: false`:
+   - `MONGODB_URI`: from step 1.
+   - `APP_ORIGIN`: your Vercel address, e.g. `https://lock-in.vercel.app` (no trailing slash).
+   - `SMTP_USER`, `SMTP_PASS`: from step 2. `MAIL_FROM`: e.g. `Lock-in <you@example.com>` (the verified sender).
+4. `JWT_ACCESS_SECRET` and `CRON_SECRET` are generated by Render (random, 44 characters).
+5. After the first deploy, open `https://lock-in-api.onrender.com/health`: you should see `"ok":true`.
+6. **Settings → Deploy Hook**: copy the URL. Jenkins uses it (it's a secret: anyone with it can deploy).
+
+`render.yaml` explained: `autoDeployTrigger: 'off'` (only Jenkins deploys), `npm ci --include=dev` (the
+TypeScript build tools are dev packages), `healthCheckPath: /health` (Render only switches to a new version
+once it answers), `TRUST_PROXY=2` (Vercel's proxy + Render's proxy, so rate limits see the real visitor IP),
+`CRON_ENABLED=false` (the hourly job comes from GitHub Actions).
+
+## 4. Website: Vercel
+
+1. Sign in to <https://vercel.com> with GitHub → **Add New → Project** → import `Lock_in`.
+2. **Root Directory: `apps/web`**. Framework: Vite. Leave build settings as they are; `apps/web/vercel.json`
+   sets them (install and build from the repo root, because the site uses the shared package).
+3. **Environment Variables**: `VITE_SITE_URL` = your Vercel address (used in the share-preview tags).
+4. Deploy once from the dashboard. Note the address (that's the "Vercel link").
+5. In `apps/web/vercel.json`, replace `REPLACE-WITH-YOUR-API.onrender.com` with your Render address, commit
+   and push. From then on Jenkins deploys the site.
+
+`vercel.json` explained:
+
+- `git.deploymentEnabled: false`: Vercel doesn't deploy on its own on every push; Jenkins does, after the checks.
+- `rewrites`: `/api/*` goes to Render, so the browser only ever talks to your Vercel address (cookies work,
+  no CORS); every other path serves `index.html` (the React app handles the URL).
+- `headers`: a strict **Content-Security-Policy** (only your own scripts run; the one inline script, which
+  sets dark mode before the page draws, is allowed by its SHA-256 hash), HSTS, no framing, no sniffing.
+  `sw.js` and `index.html` are never cached, so a new version reaches people straight away; built files
+  under `/assets/` are cached for a year (their names change on every build).
+- The test `apps/web/src/test/csp.test.ts` fails if someone edits the inline script without updating the
+  hash, and prints what the hash should be.
+
+## 5. GitHub settings and secrets
+
+In the repo on GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret               | Value                                                           | Used by    |
+| -------------------- | --------------------------------------------------------------- | ---------- |
+| `LOCKIN_API_URL`     | `https://lock-in-api.onrender.com` (no trailing slash)          | Hourly job |
+| `LOCKIN_CRON_SECRET` | the `CRON_SECRET` value from Render → lock-in-api → Environment | Hourly job |
+
+Until both are set the hourly workflow skips itself (green, with a note). Test it with **Actions → Hourly
+job → Run workflow**.
+
+Recommended: **Settings → Branches → Add rule** for `main`: require the "Lint, typecheck, test, build"
+check to pass before merging a pull request.
+
+## 6. Jenkins (on your PC)
+
+You need **Docker Desktop** for Windows (<https://www.docker.com/products/docker-desktop/>).
+
+1. Start Jenkins (from `D:\Desktop\Personal_Tracker`):
+   ```
+   docker compose -f jenkins/docker-compose.yml up -d --build
+   ```
+   The image is Jenkins LTS + Node 22 + the plugins in `jenkins/plugins.txt`.
+2. Open <http://localhost:8080>. Get the first password with
+   `docker exec lockin-jenkins cat /var/jenkins_home/secrets/initialAdminPassword`, then create your admin user
+   (choose **"Select plugins to install" → None**: they're already in the image).
+3. **Manage Jenkins → Credentials → System → Global → Add Credentials**, kind **Secret text**, one per row:
+
+   | ID                   | Secret                                                                                      |
+   | -------------------- | ------------------------------------------------------------------------------------------- |
+   | `render-deploy-hook` | Render deploy hook URL (step 3.6)                                                           |
+   | `vercel-token`       | Vercel → Account Settings → Tokens → Create                                                 |
+   | `vercel-org-id`      | run `npx vercel link` in `apps/web` once; copy `orgId` from `apps/web/.vercel/project.json` |
+   | `vercel-project-id`  | `projectId` from the same file (the `.vercel` folder is git-ignored)                        |
+   | `lockin-site-url`    | `https://<your-site>.vercel.app`                                                            |
+   | `lockin-api-url`     | `https://lock-in-api.onrender.com`                                                          |
+
+4. **New Item → Multibranch Pipeline**, name `lock-in`:
+   - Branch Sources → **GitHub** → Repository HTTPS URL `https://github.com/PiyushKumar-Dev/Lock_in`
+     (public, so no credentials needed to read it).
+   - Build Configuration: **by Jenkinsfile**, path `Jenkinsfile`.
+   - Scan Multibranch Pipeline Triggers: **Periodically**, every **5 minutes** (your PC isn't reachable from
+     the internet, so GitHub can't call Jenkins; Jenkins checks GitHub instead).
+   - Save. Jenkins scans the repo and starts a build for `main`.
+
+### What the Jenkinsfile does
+
+| Stage                   | What happens                                                                                     | Branches |
+| ----------------------- | ------------------------------------------------------------------------------------------------ | -------- |
+| Tools                   | Prints the Node and npm versions (useful when something breaks).                                 | all      |
+| Install                 | `npm ci`: installs exactly what `package-lock.json` says.                                        | all      |
+| Build shared package    | Compiles `packages/shared`, which the other checks read.                                         | all      |
+| Checks (in parallel)    | Prettier format check, ESLint, TypeScript typecheck.                                             | all      |
+| Test                    | All unit and API tests (the API tests start a throwaway MongoDB inside the container).           | all      |
+| Build                   | Production builds of the API and website.                                                        | all      |
+| Dependency audit        | `npm audit --omit=dev --audit-level=high`: stops on high or critical advisories in shipped code. | all      |
+| Deploy API (Render)     | Calls the deploy hook; Render builds the API from the same commit.                               | main     |
+| Deploy website (Vercel) | `vercel pull` (settings), `vercel build --prod`, `vercel deploy --prebuilt --prod`.              | main     |
+| Smoke test              | Waits until `/health` reports this commit, then checks the site and `/api` through the site.     | main     |
+
+If any stage fails, everything after it is skipped, so **nothing broken is ever deployed**. Open the red
+stage to read the error.
+
+## 7. First launch checklist
+
+1. Steps 1–5 above; the API shows `"ok":true` on `/health`.
+2. Sign up on the live site with your real email; the verification email arrives (check spam the first time).
+3. Make a second account in a private window; add each other as friends; check the leaderboard.
+4. Run the hourly workflow by hand once; it answers with a summary.
+5. Start Jenkins (step 6) and push a small change; watch it go green and deploy.
+
+## When something goes wrong
+
+| Symptom                                    | Likely cause and fix                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Site loads, but every action fails         | `vercel.json` still has the `REPLACE-WITH-YOUR-API` placeholder, or the Render URL is wrong.               |
+| Sign-in works, then logs out on reload     | `APP_ORIGIN` on Render doesn't exactly match the site address, or `COOKIE_SECURE` isn't `true`.            |
+| First request after a while takes ~1 min   | Render free plan waking up. Normal; a paid plan ($7/month) stays awake.                                    |
+| API won't start on Render                  | Render → Logs. Usually a missing or wrong environment variable (the API names it).                         |
+| Emails don't arrive                        | Sender not verified in Brevo, or wrong `SMTP_USER` / `SMTP_PASS`. Render logs show "email send failed".    |
+| Jenkins: `npm ci` fails "lock out of sync" | Run `npm install` locally and commit the updated `package-lock.json`.                                      |
+| Jenkins: CSP test fails                    | The inline script in `apps/web/index.html` changed. Copy the hash from the test output into `vercel.json`. |
+| Everyone shares one rate limit             | `TRUST_PROXY` is wrong for the setup; it's 2 with Vercel in front of Render.                               |

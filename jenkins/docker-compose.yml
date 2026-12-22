@@ -1,0 +1,19 @@
+# Jenkins for Lock-in, running on your own computer (Docker Desktop on Windows works).
+#   Start:  docker compose -f jenkins/docker-compose.yml up -d --build
+#   Open:   http://localhost:8080
+#   First password:  docker exec lockin-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+#   Stop:   docker compose -f jenkins/docker-compose.yml down   (your jobs and settings stay in the volume)
+services:
+  jenkins:
+    build: .
+    container_name: lockin-jenkins
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:8080' # only reachable from this computer
+    volumes:
+      - jenkins-home:/var/jenkins_home
+    environment:
+      # 2 GB for Jenkins itself; the Node builds run as separate processes.
+      JAVA_OPTS: -Xmx2g -Djenkins.install.runSetupWizard=true
+volumes:
+  jenkins-home:
