@@ -1,0 +1,253 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { baseMe, D, renderAt, sent, server } from './util';
+
+beforeEach(() => vi.unstubAllGlobals());
+
+describe('Onboarding', () => {
+  it('sends a new account to /welcome and saves all choices in one request', async () => {
+    const me = { ...baseMe, onboarded: false };
+    server(me, { 'POST /me/onboarding': () => ({ ...me, onboarded: true }) });
+    renderAt('/today');
+    expect(await screen.findByRole('heading', { name: 'Welcome, Test' })).toBeInTheDocument();
+
+    const streak = screen.getByLabelText('A good day scores at least');
+    await userEvent.clear(streak);
+    await userEvent.type(streak, '0');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await userEvent.clear(streak);
+    await userEvent.type(streak, '70');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    await userEvent.type(screen.getByLabelText('Goal'), 'Finish the course');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByLabelText(/Just me/));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { name: 'Invite friends' })).toBeInTheDocument();
+    expect(screen.getByText(/\/u\/tester$/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByLabelText(/Work day/));
+    await userEvent.click(screen.getByRole('button', { name: 'Start using Lock-in' }));
+
+    await waitFor(() => expect(sent('POST', '/me/onboarding')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Welcome/ })).toBeNull());
+    expect(sent('POST', '/me/onboarding')[0]!.body).toEqual({
+      dayStart: '06:00',
+      streakAt: 70,
+      mainGoal: { title: 'Finish the course', targetDate: '', company: '' },
+      profile: 'private',
+      starter: 'work-day',
+    });
+    expect(await screen.findByRole('main')).toBeInTheDocument();
+  });
+
+  it('a finished account skips /welcome', async () => {
+    server(baseMe);
+    renderAt('/welcome');
+    expect(await screen.findByRole('main')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Welcome/ })).toBeNull();
+  });
+});
+
+describe('Main goal bar and Day & goal settings', () => {
+  it('shows days left and saves new targets as numbers', async () => {
+    const me = {
+      ...baseMe,
+      mainGoal: {
+        title: 'Pass the exam',
+        targetDate: '2099-01-01',
+        done: false,
+        doneAt: null,
+        company: null,
+      },
+    };
+    server(me);
+    renderAt('/settings/day');
+    expect(await screen.findByRole('link', { name: 'Pass the exam' })).toBeInTheDocument();
+    expect(screen.getByText(/days left/)).toBeInTheDocument();
+
+    const water = await screen.findByLabelText('Water (litres)');
+    await userEvent.clear(water);
+    await userEvent.type(water, '2.5');
+    await userEvent.clear(screen.getByLabelText('Protein (g)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent('PATCH', '/me/settings')).toHaveLength(1));
+    expect(sent('PATCH', '/me/settings')[0]!.body).toEqual({
+      dayStart: '06:00',
+      streakAt: 60,
+      proteinTarget: null,
+      kcalTarget: null,
+      waterTarget: 2.5,
+    });
+  });
+
+  it('no goal: the bar links to settings', async () => {
+    server(baseMe);
+    renderAt('/settings/profile');
+    expect(await screen.findByRole('link', { name: 'Set one' })).toHaveAttribute('href', '/settings/day');
+  });
+});
+
+describe('Privacy', () => {
+  it('flips a switch and changes visibility', async () => {
+    server(baseMe);
+    renderAt('/settings/privacy');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Your streak' }));
+    await userEvent.click(screen.getByLabelText(/Public/));
+    await waitFor(() => expect(sent('PATCH', '/me/privacy')).toHaveLength(2));
+    expect(sent('PATCH', '/me/privacy').map((c) => c.body)).toEqual([
+      { showStreak: false },
+      { profile: 'public' },
+    ]);
+  });
+});
+
+describe('Your data: old tracker import', () => {
+  it('previews with a dry run, then imports', async () => {
+    const result = (dryRun: boolean, mode = 'merge') => ({
+      dryRun,
+      mode,
+      counts: {
+        categories: 2,
+        templates: 0,
+        days: 5,
+        tasks: 3,
+        weeks: 0,
+        monthGoals: 0,
+        foods: 0,
+        dietDays: 0,
+        routines: 0,
+        workoutDays: 0,
+        bodyMeasurements: 0,
+        metrics: 0,
+        metricLogs: 0,
+      },
+      skipped: ['grocery list'],
+      settings: false,
+      mainGoal: false,
+    });
+    server(baseMe, {
+      'POST /import/legacy': (c) => {
+        const b = c.body as { dryRun: boolean; mode: string };
+        return result(b.dryRun, b.mode);
+      },
+    });
+    renderAt('/settings/data');
+    const file = new File([JSON.stringify({ days: {}, tasks: [] })], 'lockin-backup.json', {
+      type: 'application/json',
+    });
+    await userEvent.upload(await screen.findByLabelText('Backup file'), file);
+    expect(await screen.findByText('Planned days')).toBeInTheDocument();
+    expect(screen.getByText(/grocery list/)).toBeInTheDocument();
+    expect(sent('POST', '/import/legacy')[0]!.body).toMatchObject({ dryRun: true, mode: 'merge' });
+
+    await userEvent.click(screen.getByLabelText(/Replace everything/));
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace and import' }));
+    expect(await screen.findByText(/Imported/)).toBeInTheDocument();
+    expect(sent('POST', '/import/legacy').at(-1)!.body).toMatchObject({ dryRun: false, mode: 'replace' });
+  });
+
+  it('rejects a file that is not JSON without calling the server', async () => {
+    server(baseMe);
+    renderAt('/settings/data');
+    await userEvent.upload(
+      await screen.findByLabelText('Backup file'),
+      new File(['not json'], 'x.json', { type: 'application/json' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not a tracker backup/);
+    expect(sent('POST', '/import/legacy')).toHaveLength(0);
+  });
+});
+
+describe('Account', () => {
+  it('delete needs the exact phrase and password, then signs out', async () => {
+    server(baseMe, { 'DELETE /account': () => new Response(null, { status: 204 }) });
+    renderAt('/settings/account');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete my account…' }));
+    const go = screen.getByRole('button', { name: 'Delete forever' });
+    await userEvent.type(screen.getByLabelText('Type DELETE tester to confirm'), 'DELETE someone');
+    await userEvent.type(screen.getByLabelText('Your password'), 'secret123');
+    expect(go).toBeDisabled();
+    const confirm = screen.getByLabelText('Type DELETE tester to confirm');
+    await userEvent.clear(confirm);
+    await userEvent.type(confirm, 'DELETE tester');
+    await userEvent.click(go);
+    await waitFor(() => expect(sent('DELETE', '/account')).toHaveLength(1));
+    expect(sent('DELETE', '/account')[0]!.body).toEqual({ confirm: 'DELETE tester', password: 'secret123' });
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('change password: mismatch is caught locally, server error lands on the field', async () => {
+    server(baseMe, {
+      'POST /auth/change-password': () =>
+        new Response(
+          JSON.stringify({
+            code: 'VALIDATION',
+            message: 'Check the form',
+            fields: { current: 'Wrong password' },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        ),
+    });
+    renderAt('/settings/account');
+    await userEvent.type(await screen.findByLabelText('Current password'), 'old-pass');
+    await userEvent.type(screen.getByLabelText('New password'), 'new-password-1');
+    await userEvent.type(screen.getByLabelText('New password again'), 'new-password-2');
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText("The two new passwords don't match")).toBeInTheDocument();
+    expect(sent('POST', '/auth/change-password')).toHaveLength(0);
+
+    const again = screen.getByLabelText('New password again');
+    await userEvent.clear(again);
+    await userEvent.type(again, 'new-password-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Wrong password')).toBeInTheDocument();
+  });
+});
+
+describe('Health', () => {
+  it('nutrition shows totals and adds 250 ml of water', async () => {
+    server(baseMe, {
+      'GET /diet/': () => ({
+        date: D,
+        water: 1,
+        entries: [{ id: 'e1', meal: 'Lunch', name: 'Lentils', protein: 18, kcal: 230 }],
+        protein: 18,
+        kcal: 230,
+      }),
+      'PUT /diet/': (c) => ({ date: D, ...(c.body as object), protein: 18, kcal: 230 }),
+    });
+    renderAt(`/health/nutrition?date=${D}`);
+    const summary = await screen.findByLabelText('Nutrition summary');
+    expect(await within(summary).findByText('18 g')).toBeInTheDocument();
+    expect(within(summary).getByText('of 120 g')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add 250 ml' }));
+    await waitFor(() => expect(sent('PUT', `/diet/${D}`)).toHaveLength(1));
+    expect(sent('PUT', `/diet/${D}`)[0]!.body).toMatchObject({ water: 1.25 });
+  });
+
+  it('/health opens nutrition, and workouts has its own tab', async () => {
+    server(baseMe);
+    renderAt('/health');
+    expect(await screen.findByLabelText('Nutrition summary')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Workouts' }));
+    expect(await screen.findByLabelText('Workout summary')).toBeInTheDocument();
+  });
+
+  it('daily numbers on Today save to the metric log', async () => {
+    const id = 'cccccccccccccccccccccccc';
+    server(baseMe, {
+      'GET /metrics': () => ({
+        items: [{ id, name: 'Pages read', unit: 'pages', target: 20, better: 'higher', position: 0 }],
+      }),
+      'PUT /metric-logs/': (c) => ({ date: D, values: (c.body as { values: object }).values }),
+    });
+    renderAt(`/today?date=${D}`);
+    const box = await screen.findByLabelText('Pages read');
+    await userEvent.type(box, '25');
+    box.blur();
+    await waitFor(() => expect(sent('PUT', `/metric-logs/${D}`)).toHaveLength(1));
+    expect(sent('PUT', `/metric-logs/${D}`)[0]!.body).toEqual({ values: { [id]: 25 } });
+  });
+});

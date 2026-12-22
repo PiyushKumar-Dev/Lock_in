@@ -1,0 +1,100 @@
+import type { ApiError, AuthResponse } from '@lockin/shared';
+
+const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1';
+
+/** The access token lives only in memory (never localStorage), so XSS can't read it from storage. */
+let accessToken: string | null = null;
+let onSessionEnded: (() => void) | null = null;
+
+export const setAccessToken = (t: string | null) => {
+  accessToken = t;
+};
+export const getAccessToken = () => accessToken;
+export const onSessionEnd = (fn: () => void) => {
+  onSessionEnded = fn;
+};
+
+export class HttpError extends Error implements ApiError {
+  constructor(
+    public status: number,
+    public code: ApiError['code'],
+    message: string,
+    public fields?: Record<string, string>,
+  ) {
+    super(message);
+  }
+}
+
+async function parse<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as T;
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = (body ?? {}) as Partial<ApiError>;
+    throw new HttpError(res.status, e.code ?? 'INTERNAL', e.message ?? 'Something went wrong', e.fields);
+  }
+  return body as T;
+}
+
+let refreshing: Promise<AuthResponse | null> | null = null;
+/** true when the last refresh failed because the network was down (not because the session ended). */
+let refreshOffline = false;
+export const lastRefreshWasOffline = () => refreshOffline;
+
+/**
+ * Exchanges the httpOnly refresh cookie for a new access token.
+ * Single-flight inside the tab, and serialised across tabs with the Web Locks API, because the
+ * server treats a reused (already rotated) refresh token as theft and revokes the session.
+ */
+export function refreshSession(): Promise<AuthResponse | null> {
+  refreshing ??= (async () => {
+    const run = async () => {
+      refreshOffline = false;
+      let res: Response;
+      try {
+        res = await fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+      } catch {
+        refreshOffline = true; // no answer at all: offline, or the server is unreachable
+        return null;
+      }
+      if (!res.ok) return null;
+      const data = (await res.json()) as AuthResponse;
+      setAccessToken(data.accessToken);
+      return data;
+    };
+    try {
+      return navigator.locks ? await navigator.locks.request('lockin-refresh', run) : await run();
+    } catch {
+      return null;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+export async function api<T>(
+  path: string,
+  init: RequestInit & { json?: unknown } = {},
+  retry = true,
+): Promise<T> {
+  const { json, headers, ...rest } = init;
+  const res = await fetch(`${BASE}${path}`, {
+    credentials: 'include',
+    ...rest,
+    headers: {
+      Accept: 'application/json',
+      ...(json !== undefined && { 'Content-Type': 'application/json' }),
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+      ...headers,
+    },
+    body: json !== undefined ? JSON.stringify(json) : rest.body,
+  });
+  // Public /auth routes answer 401 for bad credentials, so only signed-in ones retry after a refresh.
+  if (res.status === 401 && retry && (!path.startsWith('/auth/') || path === '/auth/change-password')) {
+    const session = await refreshSession();
+    if (session) return api<T>(path, init, false);
+    setAccessToken(null);
+    onSessionEnded?.();
+  }
+  return parse<T>(res);
+}
