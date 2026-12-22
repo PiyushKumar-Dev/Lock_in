@@ -15,6 +15,8 @@ const schema = z.object({
   APP_ORIGIN: z.string().default('http://localhost:5173'),
   COOKIE_SECURE: bool,
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  /** Brevo API key: send email over HTTPS (port 443). Use this where SMTP ports are blocked (Render free). */
+  BREVO_API_KEY: z.string().optional().default(''),
   SMTP_HOST: z.string().optional().default(''),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional().default(''),

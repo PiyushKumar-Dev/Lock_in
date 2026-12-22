@@ -154,7 +154,8 @@ export async function signup(input: SignupInput, userAgent?: string): Promise<Se
     timezone: input.timezone,
     passwordHash: await hashPassword(input.password),
   });
-  await sendVerification(user);
+  // Sent after the answer, so a slow or broken mail provider never holds up (or fails) sign-up.
+  await afterResponse(() => sendVerification(user));
   return startSession(user, userAgent);
 }
 

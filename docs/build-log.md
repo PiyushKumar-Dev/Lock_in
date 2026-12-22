@@ -567,3 +567,15 @@ Website on Vercel: `https://lock-in-88ua.vercel.app` (project root `apps/web`). 
 `https://lock-in-api.onrender.com`. `apps/web/vercel.json` now forwards `/api/*` there (it had a placeholder),
 and the docs, `render.yaml` and `Jenkinsfile` comments use the real addresses. Until Jenkins is running, a new
 commit goes live through Vercel's **Create Deployment** (branch `main`), since Vercel's own Git deploys are off.
+
+### First live test and the email fix (22 Dec 2026)
+
+A sign-up on the live site took over two minutes and Vercel gave up (502), although the account was created.
+Cause: sign-up waited for the verification email, and **Render's free plan blocks the SMTP ports**, so the
+connection hung until it timed out. Fixes:
+
+- Sign-up now sends the verification email after answering (`afterResponse`, like forgot-password), so a
+  slow or broken mail provider can never hold up or fail a sign-up.
+- New `BREVO_API_KEY`: mail goes through Brevo's HTTPS API, which Render allows. SMTP stays as an option
+  (for paid plans or other hosts) and now gives up after 10–20 seconds instead of minutes.
+- New `test/mailer.test.ts` (Brevo request shape, sender parsing, never throws).

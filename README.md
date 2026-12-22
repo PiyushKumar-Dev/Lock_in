@@ -80,6 +80,7 @@ In development emails are not sent; verification and reset links are printed in 
 | `APP_ORIGIN`                 |          | `http://localhost:5173` | Allowed CORS origin(s), comma-separated; first one is used in emails          |
 | `COOKIE_SECURE`              | prod     | `false`                 | Must be `true` in production                                                  |
 | `TRUST_PROXY`                |          | `0`                     | Proxies in front of the API (rate limits need the real IP)                    |
+| `BREVO_API_KEY`              | prod     |                         | Send email via Brevo's HTTPS API (Render free blocks SMTP ports)              |
 | `SMTP_HOST` … `SMTP_PASS`    | prod     |                         | Brevo SMTP. Empty = print emails to the console                               |
 | `MAIL_FROM`                  |          | `Lock-in <no-reply@…>`  | Verified sender                                                               |
 | `AUTH_RATE_LIMIT_MAX`        |          | `20`                    | Requests per IP per window on auth, change-password, delete-account, import   |

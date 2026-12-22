@@ -21,28 +21,61 @@ function transport(): Transporter | null {
     port: e.SMTP_PORT,
     secure: e.SMTP_PORT === 465,
     auth: e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASS } : undefined,
+    // Give up quickly instead of hanging for minutes when the port is blocked or the server is down.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   return transporter;
 }
 
+/** "Lock-in <no-reply@example.com>" → { name: 'Lock-in', email: 'no-reply@example.com' }. */
+export function parseFrom(from: string): { name?: string; email: string } {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  if (!m) return { email: from.trim() };
+  return m[1] ? { name: m[1], email: m[2]!.trim() } : { email: m[2]!.trim() };
+}
+
+/** Brevo's REST API (https://developers.brevo.com/reference/send-transac-email). Works over HTTPS. */
+async function sendWithBrevo(mail: Mail, apiKey: string) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: parseFrom(env().MAIL_FROM),
+      to: [{ email: mail.to }],
+      subject: mail.subject,
+      htmlContent: mail.html,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Brevo answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+}
+
+/**
+ * Sends one email. Order: tests keep it in `testOutbox`; with BREVO_API_KEY it goes through Brevo's
+ * HTTPS API; with SMTP_HOST through SMTP; otherwise it is printed to the console (development).
+ * Never throws: a failed send is logged and the user can ask for a new link.
+ */
 export async function sendMail(mail: Mail): Promise<void> {
-  if (env().NODE_ENV === 'test') {
+  const e = env();
+  if (e.NODE_ENV === 'test' && !e.BREVO_API_KEY) {
     testOutbox.push(mail);
     return;
   }
-  const t = transport();
-  if (!t) {
-    // Dev without SMTP: print the mail so links can be clicked from the terminal.
-    logger.info(
-      { to: mail.to, subject: mail.subject },
-      `\n--- email (not sent: SMTP_HOST empty) ---\n${mail.text}\n---`,
-    );
-    return;
-  }
   try {
-    await t.sendMail({ from: env().MAIL_FROM, ...mail });
+    if (e.BREVO_API_KEY) return await sendWithBrevo(mail, e.BREVO_API_KEY);
+    const t = transport();
+    if (!t) {
+      // Dev without a provider: print the mail so links can be clicked from the terminal.
+      logger.info(
+        { to: mail.to, subject: mail.subject },
+        `\n--- email (not sent: no BREVO_API_KEY or SMTP_HOST) ---\n${mail.text}\n---`,
+      );
+      return;
+    }
+    await t.sendMail({ from: e.MAIL_FROM, ...mail });
   } catch (err) {
-    // Never fail the request because the mail provider is down; the user can ask for a new link.
     logger.error({ err, to: mail.to, subject: mail.subject }, 'email send failed');
   }
 }
