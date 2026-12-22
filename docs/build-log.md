@@ -560,3 +560,10 @@ Render's free plan sleeps).
   run happens on your Jenkins.
 
 **Tests:** 72 shared, 110 API, 47 web (new CSP test). Lint, typecheck and formatting clean.
+
+### Live addresses (22 Dec 2026)
+
+Website on Vercel: `https://lock-in-88ua.vercel.app` (project root `apps/web`). API on Render:
+`https://lock-in-api.onrender.com`. `apps/web/vercel.json` now forwards `/api/*` there (it had a placeholder),
+and the docs, `render.yaml` and `Jenkinsfile` comments use the real addresses. Until Jenkins is running, a new
+commit goes live through Vercel's **Create Deployment** (branch `main`), since Vercel's own Git deploys are off.

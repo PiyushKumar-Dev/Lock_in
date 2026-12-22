@@ -9,8 +9,8 @@
 //   vercel-token         Vercel → Account Settings → Tokens
 //   vercel-org-id        orgId from apps/web/.vercel/project.json after `npx vercel link`
 //   vercel-project-id    projectId from the same file
-//   lockin-site-url      your live website address, e.g. https://lock-in.vercel.app
-//   lockin-api-url       your Render address, e.g. https://lock-in-api.onrender.com
+//   lockin-site-url      your live website address, https://lock-in-88ua.vercel.app
+//   lockin-api-url       your Render address, https://lock-in-api.onrender.com
 
 pipeline {
   agent any

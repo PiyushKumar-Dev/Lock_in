@@ -162,6 +162,8 @@ connection returns (while the tab stays open).
 
 ## Deployment and CI/CD
 
+Live: **<https://lock-in-88ua.vercel.app>** (API: <https://lock-in-api.onrender.com>).
+
 Website on **Vercel**, API on **Render**, database on **MongoDB Atlas**, email through **Brevo**. Every push is
 checked by **GitHub Actions**; **Jenkins** (`Jenkinsfile`, runs in Docker from `jenkins/`) runs the same checks
 and deploys `main` to Render and Vercel, then smoke-tests it. An hourly GitHub Actions workflow runs the

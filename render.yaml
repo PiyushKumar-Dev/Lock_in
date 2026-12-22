@@ -26,7 +26,7 @@ services:
         generateValue: true
       - key: CRON_SECRET # copy this value into the GitHub secret LOCKIN_CRON_SECRET
         generateValue: true
-      - key: APP_ORIGIN # your Vercel address, e.g. https://lock-in.vercel.app
+      - key: APP_ORIGIN # your Vercel address, https://lock-in-88ua.vercel.app
         sync: false
       - key: COOKIE_SECURE
         value: 'true'
