@@ -37,7 +37,7 @@ export function statsRouter() {
     const todayScore = s.scores.find((x) => x.date === s.today)?.score ?? null;
     const body: StreakDto = {
       current: s.current,
-      best: Math.max(s.best, (await User.findById(userId, { stats: 1 }).lean())?.stats?.bestStreak ?? 0),
+      best: s.best,
       streakAt,
       today: { date: s.today, score: todayScore, onLine: todayScore != null && todayScore >= streakAt },
     };

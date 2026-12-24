@@ -52,19 +52,28 @@ export async function recomputeDay(
   return dto;
 }
 
-/** Recomputes current/best streak from DailyScore and caches it on the user. */
+/**
+ * Recomputes current/best streak from DailyScore and caches it on the user.
+ * The cached best only counts finished days (before today): a day that touches the line in the morning and
+ * then drops when tasks are added must not leave a permanent "best streak". Today still shows in the
+ * returned best, because the live run can be the best one.
+ */
 export async function refreshStreak(userId: string, timezone: string, streakAt: number) {
   const rows = await DailyScore.find(
     { userId: new Types.ObjectId(userId) },
     { date: 1, score: 1, _id: 0 },
   ).lean();
   const today = nowIn(timezone).date;
-  const s = computeStreak(new Map(rows.map((r) => [r.date, r.score ?? null])), today, streakAt);
-  await User.updateOne(
+  const all = new Map(rows.map((r) => [r.date, r.score ?? null]));
+  const s = computeStreak(all, today, streakAt);
+  const settled = computeStreak(new Map([...all].filter(([d]) => d < today)), today, streakAt);
+  const saved = await User.findOneAndUpdate(
     { _id: userId },
-    { $set: { 'stats.currentStreak': s.current }, $max: { 'stats.bestStreak': s.best } },
-  );
-  return { ...s, today, scores: rows };
+    { $set: { 'stats.currentStreak': s.current }, $max: { 'stats.bestStreak': settled.best } },
+    { returnDocument: 'after', projection: { stats: 1 } },
+  ).lean();
+  const best = Math.max(s.best, saved?.stats?.bestStreak ?? 0);
+  return { current: s.current, best, today, scores: rows };
 }
 
 /**

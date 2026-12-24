@@ -227,6 +227,27 @@ describe('stats', () => {
     });
     expect((await User.findOne({ username: 'user_1' }))!.stats!.currentStreak).toBe(2);
   });
+
+  it('a day that reaches the line and then drops leaves no lasting best streak', async () => {
+    const { me } = await two();
+    const today = nowIn('Asia/Kolkata').date;
+    await me.put(`/days/${today}`, { blocks: [{ title: 'Read', plannedMin: 60, status: 'done' }] });
+    expect((await me.get('/stats/streak')).body).toMatchObject({ current: 1, best: 1 });
+    expect((await me.get('/me')).body.stats).toMatchObject({ currentStreak: 1, bestStreak: 1 });
+
+    // More planned work, not done yet: today falls below the line again.
+    await me.put(`/days/${today}`, {
+      blocks: [
+        { title: 'Read', plannedMin: 60, status: 'done' },
+        { title: 'Gym', plannedMin: 60 },
+        { title: 'Code', plannedMin: 60 },
+      ],
+    });
+    expect((await me.get('/stats/streak')).body).toMatchObject({ current: 0, best: 0 });
+    expect((await me.get('/stats/summary')).body.streak).toEqual({ current: 0, best: 0 });
+    expect((await me.get('/me')).body.stats).toMatchObject({ currentStreak: 0, bestStreak: 0 });
+    expect((await me.get('/users/user_1')).body.stats.streak).toEqual({ current: 0, best: 0 });
+  });
 });
 
 describe("nobody can touch another user's data", () => {

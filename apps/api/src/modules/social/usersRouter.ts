@@ -14,6 +14,7 @@ import {
 import { requireAuth } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { notFound } from '../../lib/errors.js';
+import { shownBestStreak } from '../../lib/streak.js';
 import { params, uid } from '../../lib/http.js';
 import { User } from '../../models/User.js';
 import { Day } from '../../models/Day.js';
@@ -51,7 +52,7 @@ async function sharedStats(u: Awaited<ReturnType<typeof openProfile>>['u'], self
         .then((r) => (out.today = { date: today, score: r?.score ?? null })),
     );
   if (self || p.showStreak)
-    out.streak = { current: u.stats?.currentStreak ?? 0, best: u.stats?.bestStreak ?? 0 };
+    out.streak = { current: u.stats?.currentStreak ?? 0, best: shownBestStreak(u.stats) };
   if (self || p.showWeekScore) {
     const monday = mondayOf(today);
     jobs.push(

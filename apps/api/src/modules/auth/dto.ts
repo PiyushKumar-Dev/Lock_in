@@ -1,5 +1,6 @@
 import type { MeDto } from '@lockin/shared';
 import type { UserDoc } from '../../models/User.js';
+import { shownBestStreak } from '../../lib/streak.js';
 
 export function toMeDto(u: UserDoc): MeDto {
   const s = u.settings!;
@@ -39,7 +40,7 @@ export function toMeDto(u: UserDoc): MeDto {
           company: u.mainGoal.company ?? null,
         }
       : null,
-    stats: { currentStreak: u.stats?.currentStreak ?? 0, bestStreak: u.stats?.bestStreak ?? 0 },
+    stats: { currentStreak: u.stats?.currentStreak ?? 0, bestStreak: shownBestStreak(u.stats) },
     createdAt: (u as unknown as { createdAt: Date }).createdAt.toISOString(),
   };
 }

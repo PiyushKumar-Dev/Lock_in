@@ -588,3 +588,24 @@ Verify and reset emails now carry a **6-digit code** and no links; the code is t
 `/reset-password` (forgot-password goes straight there with the email filled in). Codes are stored as an HMAC,
 allow 5 guesses, and the API messages, OpenAPI docs and web banner say "code" instead of "link". Details and
 the security reasoning: [security-review.md](security-review.md#follow-up-24-dec-2026-codes-instead-of-email-links).
+
+### Full live-site check (24 Dec 2026)
+
+Piyush asked for a check of the whole live site with throwaway accounts. Two test accounts (one on a desktop
+screen, one on a phone screen) went through: landing page, sign-up (about 2.5 s now), first-run setup, Today
+(add a block, mark it done, reload), tasks, week, month, progress, health, all settings tabs, profile edit,
+data export, friend request and accept, notifications bell, creating a group, joining it by invite code, the
+group feed and reactions, the friends activity feed, profiles, leaderboards, and sign out / sign in. No page
+crashed and no API call failed. Both accounts were then deleted through **Settings → Account** (the same
+`DELETE /api/v1/account` call), and signing in with them now fails as expected.
+
+One bug found and fixed: **the best streak could get stuck too high.** When today reached the streak line
+(say a single done block = 100%) and then dropped below it (more work planned), the profile kept "Best streak
+1 day" for ever while the Progress page said 0. Cause: `refreshStreak` saved the best streak with `$max`,
+counting today even though today isn't finished. Now the saved best only counts finished days (before today),
+the live run is added on top when shown (`shownBestStreak` in `apps/api/src/lib/streak.ts`), and the Progress
+summary, `/stats/streak`, `/me` and profiles all give the same number. New test in `planning.test.ts`.
+
+Not bugs, for the record: every full page load asks `/auth/refresh` first, so signed-out pages show one 401
+in the browser console (that is how the app learns you're signed out); and the leaderboards stay empty for
+unconfirmed accounts by design.
