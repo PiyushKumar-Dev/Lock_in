@@ -1,9 +1,20 @@
 import { z } from 'zod';
+import { FOCUS_MAX, ROLES } from '../about.js';
 import { PROFILE_VISIBILITY } from '../constants.js';
 import { displayName, password, username } from './auth.js';
 import { hhmm, timezone, ymd } from './common.js';
 
 const nullableNum = (max: number) => z.number().min(0).max(max).nullable();
+
+export const aboutInput = z.strictObject({
+  role: z.enum(ROLES).nullable(),
+  focus: z
+    .string()
+    .trim()
+    .max(FOCUS_MAX)
+    .nullable()
+    .transform((v) => v || null),
+});
 
 export const profilePatch = z.strictObject({
   displayName: displayName.optional(),
@@ -18,6 +29,7 @@ export const profilePatch = z.strictObject({
     .nullable()
     .optional(),
   timezone: timezone.optional(),
+  about: aboutInput.optional(),
 });
 export type ProfilePatch = z.input<typeof profilePatch>;
 

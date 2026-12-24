@@ -1,3 +1,4 @@
+import type { About } from './about.js';
 import type { ErrorCode, ProfileVisibility } from './constants.js';
 
 export interface ApiError {
@@ -45,6 +46,7 @@ export interface MeDto {
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
+  about: About;
   timezone: string;
   emailVerified: boolean;
   onboarded: boolean;

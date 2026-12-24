@@ -15,6 +15,7 @@ export const baseMe = {
   displayName: 'Test User',
   avatarUrl: null,
   bio: null,
+  about: { role: null, focus: null },
   timezone: 'UTC',
   emailVerified: true,
   onboarded: true,

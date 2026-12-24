@@ -1,5 +1,12 @@
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
-import { DEFAULT_PRIVACY, DEFAULT_SETTINGS, PROFILE_VISIBILITY, USERNAME_RE } from '@lockin/shared';
+import {
+  DEFAULT_PRIVACY,
+  DEFAULT_SETTINGS,
+  FOCUS_MAX,
+  PROFILE_VISIBILITY,
+  ROLES,
+  USERNAME_RE,
+} from '@lockin/shared';
 
 const settingsSchema = new Schema(
   {
@@ -21,6 +28,15 @@ const privacySchema = new Schema(
     showHeatmap: { type: Boolean, default: DEFAULT_PRIVACY.showHeatmap },
     showMainGoal: { type: Boolean, default: DEFAULT_PRIVACY.showMainGoal },
     shareDayPlan: { type: Boolean, default: DEFAULT_PRIVACY.shareDayPlan },
+  },
+  { _id: false },
+);
+
+/** What the person told us in setup. Both stay null for accounts made before this existed. */
+const aboutSchema = new Schema(
+  {
+    role: { type: String, enum: [...ROLES, null], default: null },
+    focus: { type: String, default: null, maxlength: FOCUS_MAX },
   },
   { _id: false },
 );
@@ -57,6 +73,7 @@ const userSchema = new Schema(
     displayName: { type: String, required: true, trim: true, maxlength: 40 },
     avatarUrl: { type: String, default: null, maxlength: 500 },
     bio: { type: String, default: null, maxlength: 160 },
+    about: { type: aboutSchema, default: () => ({}) },
     timezone: { type: String, required: true },
     emailVerified: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0, select: false },

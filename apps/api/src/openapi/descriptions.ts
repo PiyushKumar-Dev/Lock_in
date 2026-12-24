@@ -76,7 +76,11 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
 
   // ---- Your account
   'GET /me': { s: 'Your account', r: 'MeDto' },
-  'PATCH /me': { s: 'Edit profile (name, username, bio, picture link, time zone)', r: 'MeDto', e: [409] },
+  'PATCH /me': {
+    s: 'Edit profile (name, username, bio, picture link, time zone, what you do)',
+    r: 'MeDto',
+    e: [409],
+  },
   'PATCH /me/settings': {
     s: 'Edit day start, streak line and health targets',
     r: 'MeDto',
