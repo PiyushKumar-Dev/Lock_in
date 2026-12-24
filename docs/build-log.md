@@ -579,3 +579,12 @@ connection hung until it timed out. Fixes:
 - New `BREVO_API_KEY`: mail goes through Brevo's HTTPS API, which Render allows. SMTP stays as an option
   (for paid plans or other hosts) and now gives up after 10–20 seconds instead of minutes.
 - New `test/mailer.test.ts` (Brevo request shape, sender parsing, never throws).
+
+### Email codes instead of links (24 Dec 2026)
+
+The reset email's button didn't open for Piyush: Brevo rewrites every link through its click tracker
+(`…sendibt3.com`), which some networks and ad blockers block, and only Enterprise plans can turn that off.
+Verify and reset emails now carry a **6-digit code** and no links; the code is typed on `/verify-email` or
+`/reset-password` (forgot-password goes straight there with the email filled in). Codes are stored as an HMAC,
+allow 5 guesses, and the API messages, OpenAPI docs and web banner say "code" instead of "link". Details and
+the security reasoning: [security-review.md](security-review.md#follow-up-24-dec-2026-codes-instead-of-email-links).

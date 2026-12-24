@@ -19,7 +19,10 @@ describe('signup', () => {
     expect(cookie).toMatch(/SameSite=Lax/);
     expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
     expect(testOutbox).toHaveLength(1);
-    expect(testOutbox[0]!.text).toContain('http://localhost:5173/verify-email?token=');
+    expect(testOutbox[0]!.text).toContain('http://localhost:5173/verify-email');
+    expect(testOutbox[0]!.subject).toMatch(/^\d{6} is your Lock-in confirmation code$/);
+    // no links at all: mail providers would route them through their click trackers
+    expect(testOutbox[0]!.html).not.toMatch(/<a\s/i);
 
     const stored = await User.findOne({ username: 'user_1' }).select('+passwordHash');
     expect(stored!.passwordHash).toMatch(/^\$2[aby]\$/);
@@ -70,14 +73,16 @@ describe('username availability', () => {
 });
 
 describe('email verification', () => {
-  it('verifies with the emailed token once', async () => {
+  it('verifies with the emailed code once', async () => {
     const a = app();
     await signup(a);
     const token = tokenFromMail('/verify-email');
-    const ok = await request(a).post(`${api}/verify-email`).send({ token });
+    const ok = await request(a).post(`${api}/verify-email`).send({ email: 'user1@example.com', code: token });
     expect(ok.status).toBe(200);
     expect(ok.body.user.emailVerified).toBe(true);
-    const again = await request(a).post(`${api}/verify-email`).send({ token });
+    const again = await request(a)
+      .post(`${api}/verify-email`)
+      .send({ email: 'user1@example.com', code: token });
     expect(again.status).toBe(400);
     expect(again.body.code).toBe('INVALID_TOKEN');
   });
@@ -93,12 +98,44 @@ describe('email verification', () => {
     expect(testOutbox).toHaveLength(1);
   });
 
-  it('rejects expired tokens', async () => {
+  it('a code allows 5 guesses, then stops working even if right', async () => {
+    const a = app();
+    await signup(a);
+    const code = tokenFromMail('/verify-email');
+    const wrong = code === '000000' ? '111111' : '000000';
+    const send = (c: string) =>
+      request(a).post(`${api}/verify-email`).send({ email: 'user1@example.com', code: c });
+    for (let i = 0; i < 5; i++) expect((await send(wrong)).status).toBe(400);
+    expect((await send(code)).status).toBe(400);
+    expect((await send(code.slice(0, 3) + ' ' + code.slice(3))).status).toBe(400);
+    // unknown email and malformed codes get the same kind of answer
+    expect(
+      (await request(a).post(`${api}/verify-email`).send({ email: 'ghost@example.com', code })).status,
+    ).toBe(400);
+    expect((await send('12ab56')).status).toBe(400);
+  });
+
+  it('accepts a code typed with spaces, and codes are stored only as a keyed hash', async () => {
+    const a = app();
+    await signup(a);
+    const code = tokenFromMail('/verify-email');
+    const stored = await AuthToken.findOne({ type: 'verify' }).lean();
+    expect(stored!.tokenHash).not.toContain(code);
+    expect(stored!.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+    const ok = await request(a)
+      .post(`${api}/verify-email`)
+      .send({ email: 'user1@example.com', code: `${code.slice(0, 3)} ${code.slice(3)}` });
+    expect(ok.status).toBe(200);
+  });
+
+  it('rejects expired codes', async () => {
     const a = app();
     await signup(a);
     const token = tokenFromMail('/verify-email');
     await AuthToken.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
-    expect((await request(a).post(`${api}/verify-email`).send({ token })).status).toBe(400);
+    expect(
+      (await request(a).post(`${api}/verify-email`).send({ email: 'user1@example.com', code: token })).status,
+    ).toBe(400);
   });
 
   it('resend invalidates the old link', async () => {
@@ -109,8 +146,13 @@ describe('email verification', () => {
     await request(a).post(`${api}/resend-verification`).send({ email: 'user1@example.com' }).expect(200);
     const second = tokenFromMail('/verify-email');
     expect(second).not.toBe(first);
-    expect((await request(a).post(`${api}/verify-email`).send({ token: first })).status).toBe(400);
-    expect((await request(a).post(`${api}/verify-email`).send({ token: second })).status).toBe(200);
+    expect(
+      (await request(a).post(`${api}/verify-email`).send({ email: 'user1@example.com', code: first })).status,
+    ).toBe(400);
+    expect(
+      (await request(a).post(`${api}/verify-email`).send({ email: 'user1@example.com', code: second }))
+        .status,
+    ).toBe(200);
   });
 });
 
@@ -262,7 +304,7 @@ describe('forgot and reset password', () => {
 
     const res = await request(a)
       .post(`${api}/reset-password`)
-      .send({ token, password: 'brand new password' });
+      .send({ email: 'user1@example.com', code: token, password: 'brand new password' });
     expect(res.status).toBe(200);
     expect((await request(a).post(`${api}/refresh`).set('Cookie', cookie)).status).toBe(401);
     expect(
@@ -281,7 +323,11 @@ describe('forgot and reset password', () => {
     ).toBe(200);
     // single use
     expect(
-      (await request(a).post(`${api}/reset-password`).send({ token, password: 'another password' })).status,
+      (
+        await request(a)
+          .post(`${api}/reset-password`)
+          .send({ email: 'user1@example.com', code: token, password: 'another password' })
+      ).status,
     ).toBe(400);
   });
 
@@ -296,7 +342,11 @@ describe('forgot and reset password', () => {
     await AuthToken.updateMany({ type: 'reset' }, { $set: { expiresAt: new Date(Date.now() - 1) } });
     const token = tokenFromMail('/reset-password');
     expect(
-      (await request(a).post(`${api}/reset-password`).send({ token, password: 'brand new password' })).status,
+      (
+        await request(a)
+          .post(`${api}/reset-password`)
+          .send({ email: 'user1@example.com', code: token, password: 'brand new password' })
+      ).status,
     ).toBe(400);
   });
 });

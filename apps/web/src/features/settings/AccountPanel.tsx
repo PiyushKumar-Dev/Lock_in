@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { password } from '@lockin/shared';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { accountApi } from '../../api/account';
 import { authApi } from '../../api/auth';
@@ -35,13 +35,18 @@ function EmailCard() {
       </p>
       {!user.emailVerified &&
         (sent ? (
-          <p className="text-sm text-muted">A new link is on its way. Check your inbox.</p>
+          <p className="text-sm text-muted">
+            A new code is on its way.{' '}
+            <Link to="/verify-email" className="font-medium underline underline-offset-4">
+              Enter it here
+            </Link>
+          </p>
         ) : (
           <Button
             variant="secondary"
             onClick={() => authApi.resendVerification(user.email).then(() => setSent(true))}
           >
-            Send confirmation link again
+            Send a confirmation code
           </Button>
         ))}
     </Card>

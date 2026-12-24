@@ -81,13 +81,13 @@ redefines all of them for dark mode, so components never hard-code colours.
 
 ### auth
 
-| File                                              | Page                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `AuthLayout.tsx`                                  | Shared frame for the sign-in pages.                                                              |
-| `LoginPage.tsx`                                   | Email + password; shows lockout and wrong-password messages from the server.                     |
-| `SignupPage.tsx`                                  | Name, username (live "available?" check), email, password; detects your time zone automatically. |
-| `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Request a reset link; set a new password from the link.                                          |
-| `VerifyEmailPage.tsx`                             | Opened from the email link; confirms the address.                                                |
+| File                                              | Page                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `AuthLayout.tsx`                                  | Shared frame for the sign-in pages.                                                                            |
+| `LoginPage.tsx`                                   | Email + password; shows lockout and wrong-password messages from the server.                                   |
+| `SignupPage.tsx`                                  | Name, username (live "available?" check), email, password; detects your time zone automatically.               |
+| `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Ask for a 6-digit reset code, then (email filled in) enter the code and the new password.                      |
+| `VerifyEmailPage.tsx`                             | Type the 6-digit code from the email to confirm the address ("Enter code" in the banner); can send a new code. |
 
 ### home
 

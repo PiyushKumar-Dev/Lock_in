@@ -8,6 +8,7 @@ export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
 export const RESET_TOKEN_MINUTES = 30;
 export const VERIFY_TOKEN_HOURS = 48;
+export const MAX_CODE_TRIES = 5; // wrong guesses allowed per emailed code
 
 export const PROFILE_VISIBILITY = ['public', 'friends', 'private'] as const;
 export type ProfileVisibility = (typeof PROFILE_VISIBILITY)[number];

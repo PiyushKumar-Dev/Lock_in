@@ -113,4 +113,58 @@ describe('auth pages', () => {
     renderAt('/settings');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument());
   });
+
+  it('forgot password → code page with the email filled in → new password', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    mockFetch((url, init) => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.endsWith('/auth/refresh'))
+        return { status: 401, body: { code: 'UNAUTHORIZED', message: 'no' } };
+      if (url.endsWith('/auth/forgot-password'))
+        return {
+          status: 200,
+          body: { message: 'If an account exists for that email, a reset code is on its way.' },
+        };
+      if (url.endsWith('/auth/reset-password'))
+        return { status: 200, body: { message: 'Password changed.' } };
+      return { status: 404, body: { code: 'NOT_FOUND', message: 'no' } };
+    });
+    const user = userEvent.setup();
+    renderAt('/forgot-password');
+    await user.type(await screen.findByLabelText('Email'), 'a@b.co');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByText(/a reset code is on its way/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('a@b.co');
+    await user.type(screen.getByLabelText('Code'), '123 456');
+    await user.type(screen.getByLabelText('New password'), 'brand new password');
+    await user.type(screen.getByLabelText('Repeat password'), 'brand new password');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/auth/reset-password'))).toBe(true));
+    expect(calls.find((c) => c.url.endsWith('/auth/reset-password'))!.body).toEqual({
+      email: 'a@b.co',
+      code: '123456',
+      password: 'brand new password',
+    });
+    expect(await screen.findByText(/Sign in with your new password/)).toBeInTheDocument();
+  });
+
+  it('confirms the email with the 6-digit code', async () => {
+    let verified = false;
+    mockFetch((url, init) => {
+      if (url.endsWith('/auth/refresh')) return { status: 200, body: { accessToken: 't', user: me } };
+      if (url.endsWith('/auth/verify-email')) {
+        expect(JSON.parse(String(init!.body))).toEqual({ email: 'a@b.co', code: '654321' });
+        verified = true;
+        return { status: 200, body: { user: { ...me, emailVerified: true } } };
+      }
+      return { status: 200, body: {} };
+    });
+    const user = userEvent.setup();
+    renderAt('/verify-email');
+    expect(await screen.findByLabelText('Email')).toHaveValue('a@b.co');
+    await user.type(screen.getByLabelText('Code'), '654321');
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }));
+    expect(await screen.findByText(/You're confirmed/)).toBeInTheDocument();
+    expect(verified).toBe(true);
+  });
 });

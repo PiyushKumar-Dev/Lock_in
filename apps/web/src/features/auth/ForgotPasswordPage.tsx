@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@lockin/shared';
 import { authApi } from '../../api/auth';
 import { applyServerErrors } from '../../lib/forms';
@@ -11,7 +11,7 @@ import { Alert } from '../../components/ui/Alert';
 import { AuthLayout } from './AuthLayout';
 
 export function ForgotPasswordPage() {
-  const [sent, setSent] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const {
     register,
@@ -23,7 +23,9 @@ export function ForgotPasswordPage() {
   const onSubmit = handleSubmit(async ({ email }) => {
     setError(null);
     try {
-      setSent((await authApi.forgotPassword(email)).message);
+      const { message } = await authApi.forgotPassword(email);
+      // Straight to step 2, where the emailed code is typed in.
+      navigate('/reset-password', { state: { email, notice: message } });
     } catch (err) {
       setError(applyServerErrors(err, setFieldError));
     }
@@ -32,7 +34,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout
       title="Reset your password"
-      subtitle="We'll email you a link that works for 30 minutes."
+      subtitle="We'll email you a 6-digit code that works for 30 minutes."
       footer={
         <Link
           to="/login"
@@ -42,24 +44,20 @@ export function ForgotPasswordPage() {
         </Link>
       }
     >
-      {sent ? (
-        <Alert tone="success">{sent}</Alert>
-      ) : (
-        <form onSubmit={onSubmit} noValidate className="space-y-4">
-          {error && <Alert>{error}</Alert>}
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            autoFocus
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <Button type="submit" full loading={isSubmitting}>
-            Send reset link
-          </Button>
-        </form>
-      )}
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {error && <Alert>{error}</Alert>}
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          autoFocus
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Button type="submit" full loading={isSubmitting}>
+          Send code
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

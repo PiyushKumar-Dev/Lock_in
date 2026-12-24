@@ -26,12 +26,11 @@ export function refreshCookie(res: request.Response): string {
   return c.split(';')[0]!;
 }
 
-/** Pulls the token out of the newest email whose link matches the path. */
+/** Pulls the 6-digit code out of the newest email that points at this page. */
 export function tokenFromMail(path: '/verify-email' | '/reset-password'): string {
   const mail = [...testOutbox].reverse().find((m) => m.text.includes(path));
   if (!mail) throw new Error(`no ${path} mail`);
-  const m = mail.text.match(/token=([A-Za-z0-9_\-%]+)/);
-  return decodeURIComponent(m![1]!);
+  return mail.text.match(/\b(\d{6})\b/)![1]!;
 }
 
 /** Two signed-up users on one app, with small request helpers. */

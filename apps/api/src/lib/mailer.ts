@@ -80,42 +80,47 @@ export async function sendMail(mail: Mail): Promise<void> {
   }
 }
 
-const shell = (title: string, body: string, cta: { href: string; label: string }) => `<!doctype html>
+/**
+ * The email layout. Deliberately has **no links**: mail providers rewrite every link through their click
+ * tracker, which some networks and ad blockers block. The code is typed in on the site instead, and the
+ * page address is plain text (it holds no secret).
+ */
+const shell = (title: string, body: string, code: string, pageUrl: string) => `<!doctype html>
 <html><body style="margin:0;background:#f5f7f6;font-family:Inter,Segoe UI,Arial,sans-serif;color:#10231c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:480px;background:#fff;border:1px solid #dfe6e2;border-radius:12px">
 <tr><td style="padding:24px 24px 0;font-weight:700;font-size:18px;color:#0f3d2e">Lock-in</td></tr>
-<tr><td style="padding:16px 24px 0"><h1 style="font-size:20px;margin:0 0 8px">${title}</h1>
-<p style="font-size:15px;line-height:1.5;margin:0 0 24px">${body}</p>
-<a href="${cta.href}" style="display:inline-block;background:#0f3d2e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${cta.label}</a>
-<p style="font-size:13px;color:#5b6b64;margin:24px 0">Or paste this link into your browser:<br><span style="word-break:break-all">${cta.href}</span></p>
+<tr><td style="padding:16px 24px 24px"><h1 style="font-size:20px;margin:0 0 8px">${title}</h1>
+<p style="font-size:15px;line-height:1.5;margin:0 0 20px">${body}</p>
+<div style="font-size:32px;font-weight:700;letter-spacing:8px;font-family:Consolas,Menlo,monospace;background:#f0f5f2;border-radius:8px;padding:16px;text-align:center;color:#0f3d2e">${code}</div>
+<p style="font-size:14px;line-height:1.5;margin:20px 0 0">Enter it on this page:<br><strong style="word-break:break-all">${escapeHtml(pageUrl)}</strong></p>
+<p style="font-size:13px;color:#5b6b64;margin:16px 0 0">Never share this code. Lock-in will never ask you for it.</p>
 </td></tr></table></td></tr></table></body></html>`;
 
-export function verifyEmailMail(to: string, name: string, link: string): Mail {
+export function verifyEmailMail(to: string, name: string, code: string, pageUrl: string): Mail {
   return {
     to,
-    subject: 'Confirm your email for Lock-in',
-    text: `Hi ${name},\n\nConfirm your email to join leaderboards:\n${link}\n\nThe link works for 48 hours.`,
+    subject: `${code} is your Lock-in confirmation code`,
+    text: `Hi ${name},\n\nYour code to confirm your email: ${code}\n\nEnter it on ${pageUrl}\nIt works for 48 hours.`,
     html: shell(
       `Hi ${escapeHtml(name)}, confirm your email`,
-      'Confirm your email so you can appear on leaderboards. The link works for 48 hours.',
-      {
-        href: link,
-        label: 'Confirm email',
-      },
+      'Confirm your email so you can appear on leaderboards. Your code works for 48 hours:',
+      code,
+      pageUrl,
     ),
   };
 }
 
-export function resetPasswordMail(to: string, name: string, link: string): Mail {
+export function resetPasswordMail(to: string, name: string, code: string, pageUrl: string): Mail {
   return {
     to,
-    subject: 'Reset your Lock-in password',
-    text: `Hi ${name},\n\nReset your password here (valid for 30 minutes):\n${link}\n\nIf you didn't ask for this, ignore this email.`,
+    subject: `${code} is your Lock-in password reset code`,
+    text: `Hi ${name},\n\nYour password reset code: ${code}\n\nEnter it on ${pageUrl} within 30 minutes.\nIf you didn't ask for this, ignore this email.`,
     html: shell(
       'Reset your password',
-      `Hi ${escapeHtml(name)}, use the button below within 30 minutes. If you didn't ask for this, you can ignore this email.`,
-      { href: link, label: 'Choose a new password' },
+      `Hi ${escapeHtml(name)}, here is your code. It works for 30 minutes. If you didn't ask for this, you can ignore this email.`,
+      code,
+      pageUrl,
     ),
   };
 }

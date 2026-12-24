@@ -25,13 +25,19 @@ export const loginSchema = z.strictObject({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const tokenSchema = z.strictObject({ token: z.string().min(20).max(200) });
-export type TokenInput = z.infer<typeof tokenSchema>;
+/** The 6-digit code from a verify / reset email. Spaces are ignored ("123 456" works). */
+export const emailCode = z
+  .string()
+  .transform((s) => s.replace(/\s+/g, ''))
+  .pipe(z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the email'));
+
+export const verifyEmailSchema = z.strictObject({ email, code: emailCode });
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
 export const forgotPasswordSchema = z.strictObject({ email });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
-export const resetPasswordSchema = z.strictObject({ token: z.string().min(20).max(200), password });
+export const resetPasswordSchema = z.strictObject({ email, code: emailCode, password });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const resendVerificationSchema = z.strictObject({ email });

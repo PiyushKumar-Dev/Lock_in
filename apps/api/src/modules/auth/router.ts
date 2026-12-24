@@ -6,7 +6,7 @@ import {
   resendVerificationSchema,
   resetPasswordSchema,
   signupSchema,
-  tokenSchema,
+  verifyEmailSchema,
   usernameAvailableQuery,
 } from '@lockin/shared';
 import { env } from '../../config/env.js';
@@ -71,23 +71,23 @@ export function authRouter() {
     res.status(204).end();
   });
 
-  r.post('/verify-email', validate({ body: tokenSchema }), async (req, res) => {
-    const user = await auth.verifyEmail(req.body.token);
+  r.post('/verify-email', validate({ body: verifyEmailSchema }), async (req, res) => {
+    const user = await auth.verifyEmail(req.body.email, req.body.code);
     res.json({ user: toMeDto(user) });
   });
 
   r.post('/resend-verification', validate({ body: resendVerificationSchema }), async (req, res) => {
     await auth.resendVerification(req.body.email);
-    res.json({ message: 'If that account needs verifying, we sent a new link.' });
+    res.json({ message: 'If that account needs confirming, we emailed a new code.' });
   });
 
   r.post('/forgot-password', validate({ body: forgotPasswordSchema }), async (req, res) => {
     await auth.forgotPassword(req.body.email);
-    res.json({ message: 'If an account exists for that email, a reset link is on its way.' });
+    res.json({ message: 'If an account exists for that email, a reset code is on its way.' });
   });
 
   r.post('/reset-password', validate({ body: resetPasswordSchema }), async (req, res) => {
-    await auth.resetPassword(req.body.token, req.body.password);
+    await auth.resetPassword(req.body.email, req.body.code, req.body.password);
     clearCookie(res);
     res.json({ message: 'Password changed. Please sign in.' });
   });

@@ -44,19 +44,24 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
     code: 204,
     d: 'Revokes the refresh cookie and clears it.',
   },
-  'POST /auth/verify-email': { s: 'Confirm your email with the emailed token', r: '{ message }', e: [429] },
+  'POST /auth/verify-email': {
+    s: 'Confirm your email with the 6-digit emailed code',
+    r: '{ user }',
+    d: 'Body: { email, code }. A code allows 5 guesses and works for 48 hours; only the newest code works.',
+    e: [429],
+  },
   'POST /auth/resend-verification': {
-    s: 'Send a new verification link',
+    s: 'Email a new confirmation code (at most one a minute)',
     r: '{ message } (always the same answer)',
     e: [429],
   },
   'POST /auth/forgot-password': {
-    s: 'Email a password reset link',
+    s: 'Email a 6-digit password reset code (at most one a minute)',
     r: '{ message } (always the same answer, so it never reveals which emails exist)',
     e: [429],
   },
   'POST /auth/reset-password': {
-    s: 'Set a new password with the emailed token',
+    s: 'Set a new password with the emailed code',
     r: '{ message }',
     e: [429],
     d: 'Signs out every device.',

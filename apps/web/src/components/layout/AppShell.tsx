@@ -38,14 +38,18 @@ function VerifyBanner() {
   return (
     <div role="status" className="border-b border-gold/40 bg-gold/10 px-4 py-2 text-sm">
       Confirm your email ({user.email}) to appear on leaderboards.{' '}
+      <Link to="/verify-email" className="font-medium underline underline-offset-4">
+        Enter code
+      </Link>
+      {' · '}
       {sent ? (
-        <span className="text-muted">New link sent.</span>
+        <span className="text-muted">New code sent.</span>
       ) : (
         <button
           className="font-medium underline underline-offset-4"
           onClick={() => authApi.resendVerification(user.email).then(() => setSent(true))}
         >
-          Resend link
+          Send a new code
         </button>
       )}
     </div>

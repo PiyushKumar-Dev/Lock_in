@@ -1,6 +1,6 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 
-/** One-time tokens for email verification and password reset. Only the SHA-256 hash is stored. */
+/** One-time 6-digit codes for email verification and password reset. Only an HMAC of the code is stored. */
 const authTokenSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -8,6 +8,8 @@ const authTokenSchema = new Schema(
     tokenHash: { type: String, required: true },
     expiresAt: { type: Date, required: true },
     usedAt: { type: Date, default: null },
+    /** Guesses made against this code; it stops working after MAX_CODE_TRIES. */
+    attempts: { type: Number, default: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

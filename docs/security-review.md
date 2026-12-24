@@ -67,8 +67,9 @@ What's left: 1 **low** item in `esbuild` (used by Vite's dev server only, never 
   limited to `/api/v1/auth`, and `Secure` is required in production.
 - **CSRF:** the cookie only works on `/api/v1/auth`, `sameSite=lax` stops other sites posting with it, and
   every other route needs the `Authorization` header, which other sites can't set.
-- **Email links:** 32 random bytes, stored hashed, single use, expire (48 h verify, 30 min reset), only the
-  newest works. Names in emails are HTML-escaped.
+- **Email codes** (since 24 Dec; before that, links): 6 random digits, stored only as an HMAC keyed with the
+  server secret, 5 guesses per code (counted atomically), single use, expire (48 h verify, 30 min reset), only
+  the newest works, one new code per minute, per-IP rate limit. Emails contain no links at all (see below). Names in emails are HTML-escaped.
 - **Groups:** owner-only actions go through `loadAsOwner`; joining is atomic and respects the 50-member cap.
 - **Leaderboards:** only confirmed emails; global board only public profiles; group boards recheck
   membership even when the result comes from the cache; blocked people hidden.
@@ -101,3 +102,23 @@ npm audit                     # dependency advisories
 npm test                      # 72 shared + 110 API + 46 web tests, including every fix above
 npm run lint && npm run typecheck
 ```
+
+## Follow-up (24 Dec 2026): codes instead of email links
+
+**Problem.** On the live site the reset email's button didn't open for Piyush. Brevo (the email provider)
+rewrites every link through its click-tracking domain, which some networks, DNS filters and ad blockers block.
+It also meant the one-time secret in the link passed through the tracker. Brevo only lets Enterprise accounts
+turn click tracking off.
+
+**Fix.** Verify and reset emails now carry a **6-digit code** and no links at all; the page address is shown as
+plain text. The code is typed on `/verify-email` or `/reset-password` with the email address.
+
+| Risk                      | How it's handled                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Guessing (1 in 1,000,000) | 5 guesses per code, counted atomically before comparing; then the code dies. New code at most once a minute; per-IP limit of 20 requests / 15 min on these routes. |
+| Database leak             | Only `HMAC-SHA256(server secret, userId:type:code)` is stored, so a leaked row can't be reversed without the secret.                                               |
+| Telling accounts apart    | Unknown email, wrong code and expired code all give the same 400 answer.                                                                                           |
+| Code in the subject line  | Shown so it's visible in the inbox list (common practice); it is useless without the email address and expires.                                                    |
+
+Tests: `auth.test.ts` (5-guess limit, spaces allowed, keyed hash, no `<a` in the email),
+`auth-pages.test.tsx` (forgot → code → new password; confirm email by code).

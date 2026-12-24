@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   LOCK_MINUTES,
+  MAX_CODE_TRIES,
   MAX_FAILED_LOGINS,
   RESET_TOKEN_MINUTES,
   VERIFY_TOKEN_HOURS,
@@ -87,41 +88,84 @@ export async function logout(rawToken: string | undefined) {
 
 // ---------- one-time tokens ----------
 
-/** Seconds between two emailed links of the same kind for one account (stops mail-bombing an inbox). */
+/** Time between two emailed codes of the same kind for one account (stops mail-bombing an inbox). */
 export const LINK_COOLDOWN_MS = 60_000;
 
-/** null = a link of this kind was sent less than LINK_COOLDOWN_MS ago, so don't send another yet. */
-async function createAuthToken(userId: string, type: 'verify' | 'reset', ttlMs: number) {
+/**
+ * Emails carry a 6-digit code, not a link with a secret in it: mail providers rewrite links through their
+ * click trackers (which some networks and ad blockers block, and which would see the secret). Only an HMAC
+ * of the code is stored, keyed with the server secret and bound to the user and the kind of code.
+ */
+const codeHash = (userId: string, type: 'verify' | 'reset', code: string) =>
+  createHmac('sha256', env().JWT_ACCESS_SECRET).update(`${userId}:${type}:${code}`).digest('hex');
+
+/** null = a code of this kind was sent less than LINK_COOLDOWN_MS ago, so don't send another yet. */
+async function createAuthCode(userId: string, type: 'verify' | 'reset', ttlMs: number) {
   const recent = await AuthToken.exists({
     userId,
     type,
     createdAt: { $gt: new Date(Date.now() - LINK_COOLDOWN_MS) },
   });
   if (recent) return null;
-  // Only the newest link of each kind works.
+  // Only the newest code of each kind works.
   await AuthToken.updateMany({ userId, type, usedAt: null }, { $set: { usedAt: new Date() } });
-  const raw = randomToken();
-  await AuthToken.create({ userId, type, tokenHash: sha256(raw), expiresAt: new Date(Date.now() + ttlMs) });
-  return raw;
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  await AuthToken.create({
+    userId,
+    type,
+    tokenHash: codeHash(userId, type, code),
+    expiresAt: new Date(Date.now() + ttlMs),
+  });
+  return code;
 }
 
-async function consumeAuthToken(raw: string, type: 'verify' | 'reset') {
-  const now = new Date();
-  const token = await AuthToken.findOneAndUpdate(
-    { tokenHash: sha256(raw), type, usedAt: null, expiresAt: { $gt: now } },
-    { $set: { usedAt: now } },
-    { returnDocument: 'after' },
+const invalidCode = () =>
+  new AppError(
+    400,
+    'INVALID_TOKEN',
+    'That code is wrong or has expired. Check the newest email, or ask for a new code.',
+    {
+      code: 'Wrong or expired code',
+    },
   );
-  if (!token) throw invalidToken();
-  return token;
+
+/**
+ * Checks an emailed code and uses it up. Each code allows MAX_CODE_TRIES guesses: the try is counted
+ * atomically *before* comparing, so parallel guesses can't exceed it. Together with the per-IP rate
+ * limit and one new code per minute, guessing 1 of 1,000,000 is hopeless.
+ */
+async function consumeAuthCode(email: string, code: string, type: 'verify' | 'reset') {
+  const user = await User.findOne({ email }, { _id: 1 }).lean();
+  if (!user) throw invalidCode();
+  const now = new Date();
+  const live = { userId: user._id, type, usedAt: null, expiresAt: { $gt: now } };
+  const token = await AuthToken.findOneAndUpdate(
+    { ...live, attempts: { $lt: MAX_CODE_TRIES } },
+    { $inc: { attempts: 1 } },
+    { sort: { createdAt: -1 }, returnDocument: 'after' },
+  );
+  if (!token) throw invalidCode();
+  const want = Buffer.from(token.tokenHash);
+  const given = Buffer.from(codeHash(String(user._id), type, code));
+  if (want.length !== given.length || !timingSafeEqual(want, given)) {
+    if (token.attempts >= MAX_CODE_TRIES)
+      await AuthToken.updateOne({ _id: token._id }, { $set: { usedAt: now } });
+    throw invalidCode();
+  }
+  const claimed = await AuthToken.findOneAndUpdate(
+    { _id: token._id, usedAt: null },
+    { $set: { usedAt: now } },
+  );
+  if (!claimed) throw invalidCode();
+  return claimed;
 }
 
-const link = (path: string, token: string) =>
-  `${env().appOrigins[0]}${path}?token=${encodeURIComponent(token)}`;
+/** The page where the code is typed in (shown as plain text in the email, never as a tracked link). */
+const page = (path: string) => `${env().appOrigins[0]}${path}`;
 
 async function sendVerification(user: UserDoc) {
-  const raw = await createAuthToken(user.id, 'verify', VERIFY_TOKEN_HOURS * 3_600_000);
-  if (raw) await sendMail(verifyEmailMail(user.email, user.displayName, link('/verify-email', raw)));
+  const code = await createAuthCode(user.id, 'verify', VERIFY_TOKEN_HOURS * 3_600_000);
+  if (code) await sendMail(verifyEmailMail(user.email, user.displayName, code, page('/verify-email')));
 }
 
 /**
@@ -201,8 +245,8 @@ export async function login(input: LoginInput, userAgent?: string): Promise<Sess
   return startSession(user, userAgent);
 }
 
-export async function verifyEmail(raw: string) {
-  const token = await consumeAuthToken(raw, 'verify');
+export async function verifyEmail(email: string, code: string) {
+  const token = await consumeAuthCode(email, code, 'verify');
   const user = await User.findByIdAndUpdate(
     token.userId,
     { $set: { emailVerified: true } },
@@ -224,13 +268,13 @@ export async function forgotPassword(email: string) {
   await afterResponse(async () => {
     const user = await User.findOne({ email });
     if (!user) return;
-    const raw = await createAuthToken(user.id, 'reset', RESET_TOKEN_MINUTES * 60_000);
-    if (raw) await sendMail(resetPasswordMail(user.email, user.displayName, link('/reset-password', raw)));
+    const code = await createAuthCode(user.id, 'reset', RESET_TOKEN_MINUTES * 60_000);
+    if (code) await sendMail(resetPasswordMail(user.email, user.displayName, code, page('/reset-password')));
   });
 }
 
-export async function resetPassword(raw: string, password: string) {
-  const token = await consumeAuthToken(raw, 'reset');
+export async function resetPassword(email: string, code: string, password: string) {
+  const token = await consumeAuthCode(email, code, 'reset');
   const passwordHash = await hashPassword(password);
   // Clicking the emailed link also proves the user owns the address.
   await User.updateOne(

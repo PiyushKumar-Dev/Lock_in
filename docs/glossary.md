@@ -118,3 +118,5 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **Mass assignment**: sneaking extra fields (like `userId`) into a request so they get saved; zod drops them.
 - **CSP (Content-Security-Policy)**: a header listing where a page may load scripts, styles and images from.
 - **npm audit**: checks installed packages against a list of known security problems.
+- **HMAC**: a hash mixed with a secret key; without the key you can't check guesses against it (used for email codes).
+- **Click tracking**: an email provider replacing each link with its own redirect to count clicks.
