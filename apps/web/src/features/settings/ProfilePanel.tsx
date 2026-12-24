@@ -9,6 +9,7 @@ import { accountApi } from '../../api/account';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextField } from '../../components/ui/Field';
+import { CountryOptions } from '../../components/social/CountryOptions';
 import { applyServerErrors } from '../../lib/forms';
 import { allZones } from '../../lib/timezones';
 import { useUpdateMe } from './useMe';
@@ -23,6 +24,7 @@ const schema = z.object({
     .max(500)
     .refine((s) => s === '' || /^https:\/\/\S+$/.test(s), 'Use an https:// link'),
   timezone,
+  country: z.string(),
 });
 type Values = z.infer<typeof schema>;
 
@@ -32,7 +34,7 @@ export function ProfilePanel() {
   const [error, setError] = useState<string | null>(null);
   const save = useUpdateMe(accountApi.patchProfile, {
     success: 'Profile saved',
-    refetch: [['day'], ['tasks'], ['summary']],
+    refetch: [['day'], ['tasks'], ['summary'], ['profile'], ['leaderboard']],
   });
   const {
     register,
@@ -48,13 +50,14 @@ export function ProfilePanel() {
       bio: user?.bio ?? '',
       avatarUrl: user?.avatarUrl ?? '',
       timezone: user?.timezone ?? 'UTC',
+      country: user?.country ?? '',
     },
   });
 
   const onSubmit = handleSubmit(async (v) => {
     setError(null);
     try {
-      const me = await save.mutateAsync({ ...v, bio: v.bio || null });
+      const me = await save.mutateAsync({ ...v, bio: v.bio || null, country: v.country || null });
       reset({ ...v, avatarUrl: me.avatarUrl ?? '' });
     } catch (err) {
       setError(applyServerErrors(err, setFieldError));
@@ -83,6 +86,14 @@ export function ProfilePanel() {
         placeholder="https://…"
         {...register('avatarUrl')}
       />
+      <SelectField
+        label="Country"
+        error={errors.country?.message}
+        hint="Optional. Shown with your progress, and puts you on that country's leaderboard if you share with everyone."
+        {...register('country')}
+      >
+        <CountryOptions none="Prefer not to say" />
+      </SelectField>
       <SelectField
         label="Time zone"
         error={errors.timezone?.message}

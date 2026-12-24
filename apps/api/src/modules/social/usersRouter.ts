@@ -85,6 +85,7 @@ async function sharedStats(u: Awaited<ReturnType<typeof openProfile>>['u'], self
         }
       : null;
   }
+  if (self || p.showAbout) out.about = { role: u.about?.role ?? null, focus: u.about?.focus ?? null };
   if (self || p.showHeatmap)
     jobs.push(
       heatmap(id, Number(today.slice(0, 4))).then((h) => {

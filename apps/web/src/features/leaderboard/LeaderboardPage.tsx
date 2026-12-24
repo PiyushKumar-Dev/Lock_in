@@ -1,8 +1,16 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PERIODS, type LeaderboardScope, type Period } from '@lockin/shared';
 import { socialApi, sk } from '../../api/social';
 import { InviteLink } from '../../components/social/InviteLink';
+import { useAuth } from '../../auth/AuthProvider';
+import { accountApi } from '../../api/account';
+import { CountryOptions } from '../../components/social/CountryOptions';
+import { Button } from '../../components/ui/Button';
+import { SelectField } from '../../components/ui/Field';
+import { useUpdateMe } from '../settings/useMe';
+import { countryName } from '../../lib/countries';
 import { cn } from '../../lib/cn';
 import { Board } from './Board';
 
@@ -30,13 +38,48 @@ const tabClass = (active: boolean) =>
     active ? 'bg-board text-white dark:bg-board-3' : 'text-muted hover:bg-line-2 hover:text-ink',
   );
 
+/** The country board before you've said where you are. Picking one saves it to your profile. */
+function PickCountry() {
+  const [code, setCode] = useState('');
+  const save = useUpdateMe(accountApi.patchProfile, {
+    success: 'Country saved',
+    refetch: [['leaderboard'], ['profile']],
+  });
+  return (
+    <form
+      className="max-w-md space-y-3 rounded-xl border border-line bg-surface p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate({ country: code });
+      }}
+    >
+      <SelectField
+        label="Which country do you want to compete in?"
+        hint="You can change or remove it any time in Settings → Profile."
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+      >
+        <CountryOptions none="Choose a country" />
+      </SelectField>
+      <Button type="submit" disabled={!code} loading={save.isPending}>
+        Show leaderboard
+      </Button>
+    </form>
+  );
+}
+
 export function LeaderboardPage() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const groups = useQuery({ queryKey: sk.groups, queryFn: socialApi.groups });
   const rawScope = params.get('scope');
   const groupId = params.get('group') ?? undefined;
   const scope: LeaderboardScope =
-    rawScope === 'global' ? 'global' : rawScope === 'group' && groupId ? 'group' : 'friends';
+    rawScope === 'global' || rawScope === 'country'
+      ? rawScope
+      : rawScope === 'group' && groupId
+        ? 'group'
+        : 'friends';
   const period = (PERIODS.find((p) => p === params.get('period')) ?? 'week') as Period;
   const set = (next: Record<string, string | undefined>) => {
     const merged = { scope, group: groupId, period, ...next };
@@ -64,6 +107,13 @@ export function LeaderboardPage() {
             onClick={() => set({ scope: 'friends' })}
           >
             Friends
+          </button>
+          <button
+            aria-pressed={scope === 'country'}
+            className={tabClass(scope === 'country')}
+            onClick={() => set({ scope: 'country' })}
+          >
+            {user?.country ? countryName(user.country) : 'Country'}
           </button>
           <button
             aria-pressed={scope === 'global'}
@@ -112,11 +162,15 @@ export function LeaderboardPage() {
         </div>
       </div>
 
-      <Board
-        key={`${scope}-${groupId}-${period}`}
-        args={{ scope, period, groupId: scope === 'group' ? groupId : undefined }}
-        empty={scope === 'friends' ? <InviteFriends /> : undefined}
-      />
+      {scope === 'country' && !user?.country ? (
+        <PickCountry />
+      ) : (
+        <Board
+          key={`${scope}-${groupId}-${user?.country}-${period}`}
+          args={{ scope, period, groupId: scope === 'group' ? groupId : undefined }}
+          empty={scope === 'friends' ? <InviteFriends /> : undefined}
+        />
+      )}
     </div>
   );
 }

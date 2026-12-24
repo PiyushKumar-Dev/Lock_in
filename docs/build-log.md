@@ -640,3 +640,31 @@ which puts the API to sleep after ~15 idle minutes and needs up to a minute to w
 Not done: a keep-awake ping. Render's 750 free hours a month are shared by every free service in the
 workspace, and Piyush has several others there, so keeping this one awake all month could use them up.
 That choice is Piyush's.
+
+## Sharing, reports and country leaderboards (24 Dec 2026)
+
+Piyush asked for a way to see the password while typing, Instagram-like profiles, progress shared with friends
+or with everyone, and leaderboards for friends, country and the world, like Free Fire. Friends, requests,
+privacy switches and the friends and global boards already existed, so this fills the gaps.
+
+- **Show password:** `PasswordField` in `components/ui/Field.tsx` is a `TextField` with an eye button. Every
+  password box uses it: sign in, sign up, reset, change password, delete account. It starts hidden.
+- **Country:** `users.country` is a two-letter ISO code or null. People pick it themselves (Settings → Profile
+  or the Country tab); it is never guessed. `packages/shared/src/countries.ts` holds the codes, and the browser
+  supplies the names. Existing accounts have none and need no migration.
+- **Country leaderboard:** `GET /leaderboards?scope=country` always uses your own country. It follows the
+  global board's rule (public profiles, confirmed emails). `notListed` now says `no_country` or `not_public`.
+- **Report:** `GET /users/:username/report?period=week|month` gives each day's score, the average, the days
+  scored, the best day and the period before. The profile shows it with your own numbers underneath. It holds
+  nothing the year heatmap didn't already show, so it follows the same switch (`showHeatmap`, now labelled
+  "daily history").
+- **Profiles** show what someone works on (`about`, from the setup questions; switch `showAbout`), their country
+  and their main goal at the top. Your own profile has the "Who can see your progress" choice on it.
+- **Find people** shows Friends, Request sent or Accept request instead of always offering Add friend.
+
+**Two privacy gaps closed.** The settings page promised that with a private profile "nobody else sees your
+profile or your place on leaderboards", but accepted friends still saw the numbers, and friends and group
+boards still listed the person. Private now means only you: `canSeeStats` answers no, and the friends list,
+feed, day plan and boards leave the progress out. Second, switching off "Today's day score" still showed
+today's square in the heatmap; it is now left out there and in the report. Changing privacy or country clears
+the board cache, so it takes effect at once.

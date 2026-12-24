@@ -1,3 +1,4 @@
+import type { About } from './about.js';
 import type { ErrorCode, ProfileVisibility } from './constants.js';
 
 export interface ApiError {
@@ -47,6 +48,7 @@ export interface MeDto {
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
+  about: About;
   timezone: string;
   /** Two-letter ISO country code, or null when not given. Puts you on that country's leaderboard. */
   country: string | null;

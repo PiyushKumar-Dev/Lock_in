@@ -57,6 +57,11 @@ const PEOPLE = [
   { username: 'sample_ishaan', displayName: 'Ishaan Verma', rate: 0.55, skip: 0.3, starter: 'work-day' },
   { username: 'sample_zoya', displayName: 'Zoya Ali', rate: 0.92, skip: 0.08, starter: 'exam-day' },
 ] as const;
+const ABOUT = {
+  'student-library': { role: 'student', focus: 'College' },
+  'exam-day': { role: 'student', focus: 'Board exams' },
+  'work-day': { role: 'employee', focus: 'Learning a new skill' },
+} as const;
 const emailOf = (username: string) => `${username.replace('_', '.')}@example.com`;
 
 /** Same numbers every run (so screenshots and demos are repeatable). */
@@ -139,6 +144,8 @@ async function main() {
       emailVerified: true,
       onboardedAt: joined,
       privacy: { profile: n === 0 ? 'friends' : 'public' },
+      country: n % 4 === 3 ? 'NP' : 'IN',
+      about: ABOUT[p.starter],
       bio: n === 0 ? 'Demo account. Everything here is sample data.' : 'Sample person for the demo.',
     });
     // createdAt is managed by Mongoose, so set "joined a month ago" directly in the collection.

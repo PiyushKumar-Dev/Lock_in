@@ -2,6 +2,7 @@ export * from './constants.js';
 export * from './types.js';
 export * from './countries.js';
 export * from './report.js';
+export * from './about.js';
 export * from './schemas/common.js';
 export * from './schemas/auth.js';
 export * from './time.js';

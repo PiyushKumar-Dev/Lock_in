@@ -9,7 +9,7 @@ test('sign up, finish setup, plan a block, mark it done and see 100%', async ({ 
   await page.getByLabel('Display name').fill('E2E Tester');
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Email').fill(`${username}@example.com`);
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: /create account|sign up/i }).click();
 
   // First-run setup: accept the defaults on every step, start with a blank day.

@@ -12,6 +12,7 @@ export function toMeDto(u: UserDoc): MeDto {
     displayName: u.displayName,
     avatarUrl: u.avatarUrl ?? null,
     bio: u.bio ?? null,
+    about: { role: u.about?.role ?? null, focus: u.about?.focus ?? null },
     timezone: u.timezone,
     country: u.country ?? null,
     emailVerified: u.emailVerified,

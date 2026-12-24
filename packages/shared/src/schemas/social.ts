@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USERNAME_RE, type ProfileVisibility } from '../constants.js';
+import type { About } from '../about.js';
 import { REPORT_PERIODS, type ReportSummary } from '../report.js';
 import type { MainGoal } from '../types.js';
 import { objectId, ymd } from './common.js';
@@ -64,6 +65,8 @@ export interface ProfileStatsDto {
   streak?: { current: number; best: number };
   week?: { monday: string; score: number | null };
   mainGoal?: MainGoal | null;
+  /** What they're working on (role and focus). */
+  about?: About;
   heatmap?: Array<{ date: string; score: number | null }>;
   sharesDayPlan?: boolean;
 }

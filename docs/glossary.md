@@ -81,7 +81,8 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **Registry** (`models/registry.ts`): the list of every collection holding a user's data, so export, replace
   and delete-account never miss one.
 - **Relation**: how you relate to someone: yourself, friends, request sent, request received, none, or blocked.
-- **Profile visibility**: public (any signed-in person), friends only (default), or private (only friends).
+- **Profile visibility**: public (any signed-in person), friends only (default), or private (only you; friends see just your name and picture).
+- **Report**: someone's week or month so far, day by day, on their profile. Part of their "daily history".
 - **Invite code**: 6 characters (no look-alike letters) that let someone join a group; the owner can replace it.
 - **Card** (`UserCardDto`): the minimum shown about a person in lists: name, username, picture.
 - **Consistency Score (CS)**: the leaderboard number: 70% your average day score + 30% how many days you showed up.
