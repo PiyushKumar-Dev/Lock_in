@@ -3,7 +3,7 @@ import { aboutLine, FOCUS_MAX, HOBBIES, ROLE_INFO, ROLES, suggestionsFor } from 
 
 describe('about you', () => {
   it('describes a person in one line', () => {
-    expect(aboutLine({ role: 'student', focus: 'JEE' })).toBe('Student · JEE');
+    expect(aboutLine({ role: 'student', focus: 'JEE' })).toBe('Student, JEE');
     expect(aboutLine({ role: 'student', focus: null })).toBe('Student');
     expect(aboutLine({ role: 'other', focus: 'Half marathon' })).toBe('Half marathon');
     expect(aboutLine({ role: 'other', focus: null })).toBeNull();

@@ -49,7 +49,7 @@ const event = (over: object = {}) => ({
 beforeEach(() => vi.unstubAllGlobals());
 
 describe('Leaderboard page', () => {
-  it('shows ranks with medals, deltas, sparklines and "not ranked yet"', async () => {
+  it('puts the first three on steps, then the rows with changes, sparklines and what is missing for a place', async () => {
     const mine = row(4, { user: meCard, me: true, delta: -3.2 });
     server(baseMe, {
       'GET /leaderboards': () =>
@@ -61,17 +61,17 @@ describe('Leaderboard page', () => {
     });
     renderAt('/leaderboard');
     const list = await screen.findByRole('list', { name: 'Leaderboard' });
+    const steps = within(screen.getByRole('list', { name: 'First three' })).getAllByRole('listitem');
+    expect(steps).toHaveLength(3);
+    expect(within(steps[0]!).getByText('85.0')).toBeInTheDocument();
     const rows = within(list).getAllByRole('listitem');
-    expect(rows).toHaveLength(5);
-    expect(within(rows[0]!).getByRole('img', { name: 'Rank 1' })).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('85.0')).toBeInTheDocument();
-    expect(
-      within(rows[0]!).getByRole('img', { name: /Friend 2's last 7 days: 80%, no score/ }),
-    ).toBeInTheDocument();
-    expect(rows[3]).toHaveAttribute('aria-current', 'true');
-    expect(within(rows[3]!).getByText('(you)')).toBeInTheDocument();
-    expect(within(rows[3]!).getByText('down')).toBeInTheDocument();
-    expect(within(rows[4]!).getByText(/Not ranked yet · 1 of 3 days/)).toBeInTheDocument();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveAttribute('aria-current', 'true');
+    expect(within(rows[0]!).getByText('You')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText('3.2')).toBeInTheDocument();
+    expect(within(rows[0]!).getByRole('img', { name: /last 7 days: 80%, no score/ })).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('1 of 3 days to get a place')).toBeInTheDocument();
+    expect(screen.getByText("You're 5.0 points behind Friend.")).toBeInTheDocument();
     expect(sent('GET', '/leaderboards?scope=friends&period=week')).toHaveLength(1);
   });
 
@@ -85,14 +85,12 @@ describe('Leaderboard page', () => {
     });
     renderAt('/leaderboard');
     await screen.findByRole('list', { name: 'Leaderboard' });
-    expect(
-      within(screen.getByRole('list', { name: 'Your position' })).getByText('(you)'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Your position' })).getByText('You')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'All time' }));
     await waitFor(() => expect(sent('GET', 'period=all')).toHaveLength(1));
     await userEvent.click(screen.getByRole('button', { name: 'Global' }));
     await waitFor(() => expect(sent('GET', 'scope=global&period=all')).toHaveLength(1));
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Group' }), 'Library crew');
+    await userEvent.click(screen.getByRole('button', { name: 'Library crew' }));
     await waitFor(() =>
       expect(sent('GET', `scope=group&period=all&groupId=${'a'.repeat(24)}`)).toHaveLength(1),
     );
@@ -133,7 +131,7 @@ describe('Activity feed', () => {
       'DELETE /events': () => new Response(null, { status: 204 }),
     });
     renderAt('/friends?tab=activity');
-    expect(await screen.findByText(/reached a 7-day streak/)).toBeInTheDocument();
+    expect(await screen.findByText(/locked 7 days in a row/)).toBeInTheDocument();
     expect(screen.getByText('You')).toBeInTheDocument();
     expect(screen.getByText('Pass the exam')).toBeInTheDocument();
     const fire = screen.getAllByRole('button', { name: 'Fire' })[0]!;
@@ -164,7 +162,7 @@ describe('Notification bell', () => {
             id: 'm'.repeat(24),
             type: 'streak_risk',
             actor: null,
-            payload: { streak: 6, score: 40 },
+            payload: { streak: 6, score: 40, freeDayOn: '2026-12-22' },
             read: false,
             createdAt: new Date().toISOString(),
           },
@@ -177,7 +175,7 @@ describe('Notification bell', () => {
     const bell = await screen.findByRole('button', { name: 'Notifications, 2 unread' });
     await userEvent.click(bell);
     expect(await screen.findByText("Friend 3 passed you on this week's leaderboard")).toBeInTheDocument();
-    expect(screen.getByText('Your 6-day streak is at risk. Today is at 40%.')).toBeInTheDocument();
+    expect(screen.getByText('Today is at 40%. Lock it to keep your 6 days in a row.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
     expect(sent('POST', '/notifications/read')[0]!.body).toEqual({ all: true });
     await userEvent.click(screen.getByText("Friend 3 passed you on this week's leaderboard"));

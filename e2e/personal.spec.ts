@@ -12,7 +12,7 @@ test('make a day format, use it, add a category and log time in it', async ({ pa
   await page.getByRole('button', { name: 'Save day format' }).click();
   await page.getByRole('button', { name: 'Use Exam day today' }).click();
   await page.waitForURL('**/today');
-  await expect(page.getByLabel('Block title')).toHaveValue('The paper');
+  await expect(page.getByRole('button', { name: 'Open The paper' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Add category' }).click();
   await page.getByLabel('New category name').fill('Painting');
@@ -25,5 +25,5 @@ test('make a day format, use it, add a category and log time in it', async ({ pa
   await page.goto('/settings/templates');
   await page.getByRole('button', { name: 'Delete Exam day' }).click();
   await page.goto('/today');
-  await expect(page.getByLabel('Block title').first()).toHaveValue('The paper');
+  await expect(page.getByRole('button', { name: 'Open The paper' })).toBeVisible();
 });

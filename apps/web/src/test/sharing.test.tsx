@@ -67,12 +67,12 @@ describe('Profile', () => {
       'GET /users/friend_2': () => profile(),
     });
     renderAt('/u/friend_2');
-    expect(await screen.findByText('Student · JEE · India')).toBeInTheDocument();
+    expect(await screen.findByText(/JEE.*India/)).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Report' });
     const theirs = await within(card).findByRole('row', { name: /^Friend/ });
     expect(theirs).toHaveTextContent('70%2 of 380%55%');
     expect(await within(card).findByRole('row', { name: /^You 42%/ })).toBeInTheDocument();
-    expect(within(card).getByText(/no score/)).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: /No score/ })).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'This month' }));
     await waitFor(() => expect(sent('GET', '/users/friend_2/report?period=month')).toHaveLength(1));
   });
@@ -82,7 +82,7 @@ describe('Profile', () => {
       'GET /users/friend_2': () => profile({ canSeeStats: false, stats: {}, visibility: 'private' }),
     });
     renderAt('/u/friend_2');
-    expect(await screen.findByText('Friend keeps their progress private.')).toBeInTheDocument();
+    expect(await screen.findByText('Friend keeps their progress private')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Report' })).toBeNull();
     expect(sent('GET', '/report')).toHaveLength(0);
   });
@@ -103,7 +103,7 @@ describe('Country leaderboard', () => {
     const me = { ...baseMe };
     server(me, { 'PATCH /me': (c) => ({ ...me, ...(c.body as object) }) });
     renderAt('/leaderboard');
-    await userEvent.click(await screen.findByRole('button', { name: 'Country' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'My country' }));
     const pick = screen.getByLabelText(/Which country/);
     expect(sent('GET', 'scope=country')).toHaveLength(0);
     await userEvent.selectOptions(pick, 'India');

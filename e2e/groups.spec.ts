@@ -10,7 +10,7 @@ test('create a group and join it with the invite link', async ({ browser, reques
   await login(pageO, owner.email);
   await pageO.goto('/groups');
   await pageO.getByLabel('Name').fill('E2E study group');
-  await pageO.getByRole('button', { name: 'Create group' }).click();
+  await pageO.getByRole('button', { name: 'Make group' }).click();
   await pageO.waitForURL(/\/groups\/[a-f0-9]{24}$/);
   const codeBox = pageO.getByLabel('Invite code');
   await expect(codeBox).toHaveText(/^[A-Z2-9]{6}$/);
@@ -22,11 +22,11 @@ test('create a group and join it with the invite link', async ({ browser, reques
   await pageM.goto(`/join/${code}`);
   await expect(pageM.getByRole('heading', { name: 'E2E study group' })).toBeVisible();
   await pageM.getByRole('button', { name: 'Join group' }).click();
-  await expect(pageM.getByText('2 members of 50')).toBeVisible();
+  await expect(pageM.getByText('2 of 50 members')).toBeVisible();
 
   // The owner sees the new member, and the join in the group's activity.
   await pageO.reload();
-  await expect(pageO.getByText('2 members of 50')).toBeVisible();
+  await expect(pageO.getByText('2 of 50 members')).toBeVisible();
   await expect(pageO.getByText(/joined E2E study group/)).toBeVisible();
   await ctxO.close();
   await ctxM.close();

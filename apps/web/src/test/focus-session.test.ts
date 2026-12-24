@@ -22,6 +22,7 @@ const s: FocusSession = {
   startedAt: T0,
   pausedAt: null,
   pausedMs: 0,
+  added: false,
 };
 
 describe('Focus session', () => {

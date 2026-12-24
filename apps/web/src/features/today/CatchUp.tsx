@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addDays, schedule, type BlockDto, type BlockStatus } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
+import { hours } from '../../lib/hours';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { cn } from '../../lib/cn';
 import { clock } from '../../lib/dates';
@@ -57,7 +58,7 @@ export function CatchUp({
           <h2 className="text-lg leading-snug font-extrabold break-words">Did you do {title}?</h2>
           <p className="text-sm text-muted">
             {when}
-            {block.plannedMin ? `, ${block.plannedMin} min` : ''}
+            {block.plannedMin ? `, ${hours(block.plannedMin)}` : ''}
             {list.length > 1 && `. ${list.length - 1} more after this one.`}
           </p>
         </div>

@@ -52,6 +52,7 @@ export function ProgressPage() {
             previous={s?.day.yesterday ?? null}
             before="yesterday"
             line={line}
+            running
           />
           <ScoreMeter
             label="This week"

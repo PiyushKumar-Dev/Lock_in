@@ -23,7 +23,6 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **TanStack Query** (React Query): fetches data in the browser, caches it, refetches it when it may be
   stale, and handles loading and error states. Each piece of data has a _query key_ such as `['day', '2026-12-16']`.
 - **Tailwind CSS**: styling by small class names (`rounded-lg p-4 text-sm`) written directly in the JSX.
-- **Recharts**: draws charts (the 30-day bar chart on Progress).
 - **dnd-kit**: drag and drop (reordering blocks on Today).
 - **react-hook-form**: manages form state for the sign-up and login forms.
 - **Vite**: the development server and bundler for the website. It reloads the page instantly when a file changes.
@@ -64,6 +63,9 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **Time zone**: every user has one (for example `Asia/Kolkata`). "Today" always means today _in your
   time zone_, on the server too.
 - **Day start**: the time your day plan begins (default 06:00). Blocks without a fixed time follow on from it.
+- **Lock**: the padlock you press to start, and the picture friends see next to your name. More are earned with
+  days in a row.
+- **Free day**: one missed day in any 7 that doesn't end a streak.
 - **Streak line** (`streakAt`): the score a day needs to count toward your streak (default 60%).
 - **Cron**: a job that runs on a schedule (hourly tick, nightly cleanup) – arrives in step 6.
 - **CI** (continuous integration): GitHub Actions runs lint, type checks, tests and the build on every push.

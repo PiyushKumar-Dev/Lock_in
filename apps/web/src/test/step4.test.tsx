@@ -8,7 +8,10 @@ beforeEach(() => vi.unstubAllGlobals());
 describe('Onboarding', () => {
   it('sends a new account to /welcome and saves all choices in one request', async () => {
     const me = { ...baseMe, onboarded: false };
-    server(me, { 'POST /me/onboarding': () => ({ ...me, onboarded: true }) });
+    server(me, {
+      'POST /me/onboarding': () => ({ ...me, onboarded: true }),
+      'PATCH /me/settings': () => ({ ...me, onboarded: true }),
+    });
     renderAt('/today');
     expect(await screen.findByRole('heading', { name: 'What do you do?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Skip' })).toBeInTheDocument();
@@ -28,6 +31,9 @@ describe('Onboarding', () => {
 
     await userEvent.type(screen.getByLabelText('Goal'), 'Get into a medical college');
     await userEvent.click(screen.getByLabelText(/Just me/));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mint' }));
     await userEvent.click(screen.getByRole('button', { name: 'Start using Lock-in' }));
 
     await waitFor(() => expect(sent('POST', '/me/onboarding')).toHaveLength(1));
@@ -42,6 +48,7 @@ describe('Onboarding', () => {
       mainGoal: { title: 'Get into a medical college', targetDate: '', company: '' },
       profile: 'private',
     });
+    await waitFor(() => expect(sent('PATCH', '/me/settings')[0]?.body).toEqual({ lock: 'mint' }));
     expect(await screen.findByRole('main')).toBeInTheDocument();
   });
 
@@ -53,8 +60,8 @@ describe('Onboarding', () => {
   });
 });
 
-describe('Main goal bar and Day & goal settings', () => {
-  it('shows days left and saves new targets as numbers', async () => {
+describe('Main goal and day settings', () => {
+  it('saves new targets as numbers', async () => {
     const me = {
       ...baseMe,
       mainGoal: {
@@ -67,8 +74,7 @@ describe('Main goal bar and Day & goal settings', () => {
     };
     server(me);
     renderAt('/settings/day');
-    expect(await screen.findByRole('link', { name: 'Pass the exam' })).toBeInTheDocument();
-    expect(screen.getByText(/days left/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('Goal')).toHaveValue('Pass the exam');
 
     const water = await screen.findByLabelText('Water (litres)');
     await userEvent.clear(water);
@@ -85,10 +91,17 @@ describe('Main goal bar and Day & goal settings', () => {
     });
   });
 
-  it('no goal: the bar links to settings', async () => {
-    server(baseMe);
-    renderAt('/settings/profile');
-    expect(await screen.findByRole('link', { name: 'Set one' })).toHaveAttribute('href', '/settings/day');
+  it('Today counts down to the goal', async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    server({
+      ...baseMe,
+      mainGoal: { title: 'Pass the exam', targetDate: tomorrow, done: false, doneAt: null, company: null },
+    });
+    renderAt('/today');
+    expect(await screen.findByRole('link', { name: /1 day to Pass the exam/ })).toHaveAttribute(
+      'href',
+      '/settings/day',
+    );
   });
 });
 

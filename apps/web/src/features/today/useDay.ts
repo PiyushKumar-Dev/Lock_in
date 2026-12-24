@@ -98,7 +98,9 @@ export function useDay(date: string) {
       day,
       /** Nothing is known about this day yet: no answer from the server and no saved copy. */
       isLoading: query.isPlaceholderData || query.isLoading,
-      isError: query.isError,
+      /** The server gave no answer and there is no saved copy, so the plan must not look empty. */
+      failed: query.isError && query.data === undefined,
+      retry: query.refetch,
 
       patch(id: string, patch: BlockPatch) {
         if (patch.status && patch.status !== 'pending') focusSession.endFor(id);
@@ -167,5 +169,15 @@ export function useDay(date: string) {
         });
       },
     };
-  }, [query.data, query.isPlaceholderData, query.isLoading, query.isError, run.mutate, date, qc, toast]);
+  }, [
+    query.data,
+    query.isPlaceholderData,
+    query.isLoading,
+    query.isError,
+    query.refetch,
+    run.mutate,
+    date,
+    qc,
+    toast,
+  ]);
 }

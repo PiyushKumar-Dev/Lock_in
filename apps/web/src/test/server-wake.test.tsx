@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { api, SLOW_MS } from '../api/client';
+import { api, setAccessToken, SLOW_MS } from '../api/client';
 import { ServerWakeNotice } from '../components/ServerWakeNotice';
 
+beforeEach(() => setAccessToken('t')); // signed in, so requests don't stop to renew the session
 afterEach(() => {
+  setAccessToken(null);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

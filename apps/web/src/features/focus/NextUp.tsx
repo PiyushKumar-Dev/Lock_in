@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { addDays, nowIn, type BlockDto } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { planningApi, qk } from '../../api/planning';
+import { hours } from '../../lib/hours';
 import { LockBuddy } from '../../components/lock/LockBuddy';
 import { LockButton } from '../../components/lock/LockButton';
 import { Button } from '../../components/ui/Button';
@@ -167,7 +168,7 @@ export function NextUp({
         onClick={(e) => startBlock(moment.block, e)}
       />
       <p className="mt-4 text-[17px] text-muted">
-        <b className="font-extrabold text-ink">{min} min</b>, then it marks itself done.
+        <b className="font-extrabold text-ink">{hours(min)}</b>, then it marks itself done.
       </p>
       <button type="button" onClick={() => setFree(true)} className="textlink mt-2 h-10 px-2 text-base">
         Lock in on something else

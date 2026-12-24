@@ -24,7 +24,7 @@ export function GroupsPage() {
 
   return (
     <>
-      <PageHeader title="Groups" sub="A leaderboard for your class, team or gang" />
+      <PageHeader title="Groups" sub="One for your class, team or friends" />
       <PeopleTabs />
       <div className="max-w-3xl space-y-5">
         {list.isLoading ? (

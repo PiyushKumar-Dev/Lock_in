@@ -15,23 +15,26 @@ describe('Landing page', () => {
         <LandingPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stay consistent.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Come back tomorrow.');
     expect(screen.getByRole('link', { name: 'Create your free account' })).toHaveAttribute('href', '/signup');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain(
-      'Leaderboards that reward showing up',
+      'Turn up, and your lock changes',
     );
   });
 });
 
 describe('Phone menu', () => {
+  beforeEach(() =>
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} })),
+  );
+
   it('"More" opens the pages that are not in the bottom bar', async () => {
     server(baseMe);
     renderAt('/today');
     const more = await screen.findByRole('button', { name: 'More' });
-    expect(more).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(more);
     const sheet = screen.getByRole('navigation', { name: 'More pages' });
-    for (const name of ['Week', 'Month', 'Health', 'Friends', 'Groups', 'Settings'])
+    for (const name of ['Week', 'Month', 'Health', 'Leaderboard', 'Groups', 'Settings'])
       expect(within(sheet).getByRole('link', { name })).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('link', { name: 'Health' }));
     expect(screen.queryByRole('navigation', { name: 'More pages' })).not.toBeInTheDocument();

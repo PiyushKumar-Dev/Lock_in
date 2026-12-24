@@ -55,11 +55,12 @@ describe('Friends page', () => {
       }),
     });
     renderAt('/friends');
-    const rows = await screen.findAllByRole('listitem');
-    expect(within(rows[0]!).getByText('Today 72%')).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('🔥 5')).toBeInTheDocument();
-    expect(within(rows[1]!).queryByText(/Today/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Friend 2' })).toHaveAttribute('href', '/u/friend_2');
+    const list = await screen.findByRole('list', { name: 'Friends' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(within(rows[0]!).getByText('72% today')).toBeInTheDocument();
+    expect(within(rows[0]!).getByTitle('5 days in a row')).toBeInTheDocument();
+    expect(within(rows[1]!).queryByText(/today/)).toBeNull();
+    expect(screen.getByRole('link', { name: /Friend 2/ })).toHaveAttribute('href', '/u/friend_2');
   });
 
   it('accepts an incoming request and shows the count on the tab', async () => {
@@ -139,10 +140,11 @@ describe('Profile page', () => {
     renderAt('/u/friend_2');
     const nums = await screen.findByLabelText('Shared numbers');
     expect(within(nums).getByText('80%')).toBeInTheDocument();
-    expect(within(nums).getByText('6 days')).toBeInTheDocument();
+    expect(screen.getByText('day streak')).toBeInTheDocument();
+    expect(screen.getByText('6')).toBeInTheDocument();
     expect(screen.getByText('Clear the exam')).toBeInTheDocument();
     expect(screen.getByText('10 days left')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /their plan for today/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /plan for today/ })).toHaveAttribute(
       'href',
       '/u/friend_2/day/2026-12-16',
     );
@@ -170,9 +172,9 @@ describe('Groups', () => {
       'POST /groups': () => group(),
     });
     renderAt('/groups');
-    expect(await screen.findByText(/not in any group yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/not in a group yet/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Name'), 'Library crew');
-    await userEvent.click(screen.getByRole('button', { name: 'Create group' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Make group' }));
     await waitFor(() =>
       expect(sent('POST', '/groups')[0]?.body).toEqual({ name: 'Library crew', description: '' }),
     );

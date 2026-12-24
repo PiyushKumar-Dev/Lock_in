@@ -643,6 +643,8 @@ That choice is Piyush's.
 
 ## Design refresh (24 Dec 2026)
 
+_Replaced the same day by "Lock buddy" at the end of this file. The layout fixes stayed; the look did not._
+
 Piyush asked for a UI/UX check, a catchier look, and research into the best colours first.
 
 **Colour choice.** What the research showed:
@@ -734,3 +736,32 @@ page, category, format and day. Tests remove these fields from saved rows and ch
 **Worth knowing:** `categoryPatch` is written out by hand instead of using zod's `.partial()`. In zod 4 a
 `.default()` inside an optional field is still filled in, so renaming a category would have silently taken it
 out of the menu. Deleting a category now also clears it from month goals.
+
+## Lock buddy (24 Dec 2026)
+
+Piyush didn't like the first redesign and said the real problem was bigger: he had stopped using the app himself
+after a week. He chose "Lock buddy" from four researched designs.
+
+**What makes it easy to come back**
+
+- **One thing to press.** Today opens with the next block and a big lock. Pressing it starts a full-screen timer,
+  and the block marks itself done at the end. No plan is needed: type "Guitar", press, and it lands on the day.
+- **Planning is typing.** "Maths 45, Gym 6pm" makes two blocks. Yesterday's plan, last week's, or a day format
+  can be used with one tap.
+- **A missed evening costs seconds.** "Did you do it?" asks about unanswered blocks one at a time.
+- **Something to keep.** Days in a row earn new locks (3, 7, 14, 30, 50, 100 days). They stay yours when a streak
+  ends, colour the whole app, and are what friends see on the leaderboard.
+- **It opens at once**, with the last plan it saved, while the free server wakes up.
+
+**Two rules changed**
+
+1. One missed day in any 7 doesn't end a streak. `STREAK_FREE_DAY = false` in `packages/shared/src/scoring.ts`
+   brings back the old rule.
+2. Starting late only costs points on blocks with a clock time.
+
+**Also**
+
+- The menu has three pages and the person's own categories; everything else is one step below them.
+- Recharts is gone; the few charts are small SVGs. Colours come from the lock (`data-lock`).
+- A plan that fails to load now says so. Before, it looked like an empty day.
+- `settings.lock` is new. Accounts without it get the yellow lock, so no migration is needed.

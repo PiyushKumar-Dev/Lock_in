@@ -1,3 +1,4 @@
+import { hours } from '../../lib/hours';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, type CategoryDto } from '@lockin/shared';
 import { trackingApi, tk } from '../../api/tracking';
@@ -8,9 +9,6 @@ import { useReusePlan } from '../formats/useReusePlan';
 import { addLines } from './PlanCard';
 import { QuickAdd } from './QuickAdd';
 import type { useDay } from './useDay';
-
-const hours = (min: number) =>
-  min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
 
 /** A day without a plan: type one, or take one you already had. Two weeks back is as far as it looks. */
 export function EmptyPlan({

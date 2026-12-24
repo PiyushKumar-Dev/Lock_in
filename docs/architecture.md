@@ -188,16 +188,22 @@ flowchart TD
 - `src/main.tsx` starts React. `src/App.tsx` sets up TanStack Query, the router, toasts and auth, and
   lists every page (route).
 - Signed-out pages: landing, login, signup, forgot/reset password, verify email.
-- Signed-in pages live inside `AppShell` (side menu on desktop, bottom bar on phones):
-  Today, Progress, Week, Month, Tasks, Health (Nutrition, Workouts) and Settings (8 tabs). Friends, profiles and Groups (step 5).
-  Leaderboard, the Activity tab on Friends, and the notification bell (step 6). On phones the bottom bar has Today, Progress, Tasks, Leaderboard and More (step 7). New accounts see the `/welcome` setup first.
+- Signed-in pages live inside `AppShell`. The side menu has Today (Week, Month and Tasks under it), Progress,
+  Friends (Leaderboard and Groups under it) and the person's own categories. The phone bar has Today, Progress,
+  the lock, Friends and More. New accounts see the `/welcome` setup first.
+- **The lock.** Pressing it starts a focus session (`features/focus/`), which marks its block done at the end.
+  Ten locks (`packages/shared/src/locks.ts`): four are free, six are earned with a best streak of 3 to 100
+  days. The server checks that you have earned the one you choose (`settings.lock`).
+- **Opening fast.** The app opens with the saved profile and saved data, before the server has answered.
+  `api()` makes the first requests wait for the session to be renewed.
 - Each page lives in `src/features/<page>/`. Data access is in `src/api/*.ts`; each function there is
   one API call. Small reusable UI pieces are in `src/components/ui/`.
 - **Editing pattern.** Text and numbers you type are kept as a local _draft_ and saved after a short pause
   or when you leave the field (`components/ui/Editable.tsx`). Saves are optimistic. On Today and Week a
   server answer is only applied if no newer edit is still on its way, so a slow reply can't undo what you
   just typed.
-- **Theme.** Colours are CSS variables in `src/styles/index.css` (ultramarine `#4326E8`, flame orange `#FF7A1A`). Dark mode swaps the variables under a `.dark` class.
+- **Theme.** Colours are CSS variables in `src/styles/index.css`. The accent is the colour of your lock
+  (`data-lock` on `<html>`, brass yellow by default). Dark mode swaps the variables under a `.dark` class.
 
 ## 6b. Offline and installable (step 7)
 
@@ -207,7 +213,7 @@ flowchart LR
   SW -->|online| N[Network]
   SW -->|offline| C[(Cache: index.html, /assets, icons)]
   B -->|data| Q[TanStack Query]
-  Q -->|saved copy| L[(localStorage: days, streak, categories, tasks)]
+  Q -->|saved copy| L[(localStorage: days, streak, categories, tasks, stats, formats, numbers)]
   Q -->|changes while offline wait| M[Paused mutations → sent when online]
 ```
 

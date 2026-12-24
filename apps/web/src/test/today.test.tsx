@@ -119,32 +119,41 @@ describe('Today page', () => {
     );
   });
 
-  it('shows readout and blocks, and saves a status change with optimistic update', async () => {
+  it('shows the plan, and saves a tick with an optimistic update', async () => {
     server([
       block('aaaaaaaaaaaaaaaaaaaaaaaa', { position: 0 }),
       block('bbbbbbbbbbbbbbbbbbbbbbbb', { position: 1, fixedStart: '08:00' }),
     ]);
     renderAt(`/today?date=${D}`);
-    expect(await screen.findByLabelText('Day summary')).toBeInTheDocument();
-    const summary = screen.getByLabelText('Day summary');
-    expect(within(summary).getByText('4')).toBeInTheDocument(); // streak from server
-    const statuses = screen.getAllByLabelText('Status');
-    await userEvent.selectOptions(statuses[0]!, 'done');
+    expect(await screen.findByText('0 of 2 done')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mark Block aaaaaaaaaaaaaaaaaaaaaaaa done' }));
+    expect(screen.getByText('1 of 2 done')).toBeInTheDocument();
     await waitFor(() =>
       expect(
         calls.some((c) => c.method === 'PATCH' && (c.body as { status: string }).status === 'done'),
       ).toBe(true),
     );
-    // client-side score updates instantly: 1 of 2 done = 50%
-    expect(within(summary).getByText('50%')).toBeInTheDocument();
-    // second block has a gap before its fixed start
-    expect(screen.getByText('60 min free before')).toBeInTheDocument();
+  });
+
+  it('adds typed lines to the end of the plan', async () => {
+    server([block('aaaaaaaaaaaaaaaaaaaaaaaa')]);
+    renderAt(`/today?date=${D}`);
+    await screen.findByText('0 of 1 done');
+    await userEvent.type(screen.getByPlaceholderText(/^Add: /), 'Maths 45, Gym 6pm{Enter}');
+    await waitFor(() =>
+      expect(
+        calls.filter((c) => c.method === 'POST' && c.url.endsWith('/blocks')).map((c) => c.body),
+      ).toEqual([
+        expect.objectContaining({ title: 'Maths', plannedMin: 45 }),
+        expect.objectContaining({ title: 'Gym', fixedStart: '18:00' }),
+      ]),
+    );
   });
 
   it('delete shows an undo toast that restores the block', async () => {
     server([block('aaaaaaaaaaaaaaaaaaaaaaaa')]);
     renderAt(`/today?date=${D}`);
-    await userEvent.click(await screen.findByRole('button', { name: /Show details of/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open Block aaaaaaaaaaaaaaaaaaaaaaaa' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete block' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
@@ -163,7 +172,8 @@ describe('Today page', () => {
   it('autosaves a title after typing stops', async () => {
     server([block('aaaaaaaaaaaaaaaaaaaaaaaa')]);
     renderAt(`/today?date=${D}`);
-    const title = await screen.findByDisplayValue('Block aaaaaaaaaaaaaaaaaaaaaaaa');
+    await userEvent.click(await screen.findByRole('button', { name: 'Open Block aaaaaaaaaaaaaaaaaaaaaaaa' }));
+    const title = screen.getByLabelText('Block title');
     await userEvent.clear(title);
     await userEvent.type(title, 'Deep work');
     await userEvent.tab();

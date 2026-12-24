@@ -57,6 +57,20 @@ const renderAt = (path: string) =>
 
 beforeEach(() => vi.unstubAllGlobals());
 
+/** Answers every other call: an empty day and empty lists in one. */
+const empty = {
+  date: '2026-12-14',
+  notes: '',
+  blocks: [],
+  score: { score: null, credit: 0, missed: 0, done: 0, total: 0, plannedMin: 0, qualifies: false },
+  items: [],
+  current: 0,
+  best: 0,
+  streakAt: 60,
+  freeDayOn: null,
+  today: { date: '2026-12-14', score: null, onLine: false },
+};
+
 describe('auth pages', () => {
   it('shows field errors from zod before calling the API', async () => {
     const fetch = mockFetch(() => ({ status: 401, body: { code: 'UNAUTHORIZED', message: 'no' } }));
@@ -72,13 +86,13 @@ describe('auth pages', () => {
         ? { status: 401, body: { code: 'UNAUTHORIZED', message: 'no' } }
         : url.includes('/auth/login')
           ? { status: 200, body: { accessToken: 'tok', user: me } }
-          : { status: 200, body: { items: [] } },
+          : { status: 200, body: empty },
     );
     renderAt('/login');
     await userEvent.type(await screen.findByLabelText('Email'), 'a@b.co');
     await userEvent.type(screen.getByLabelText('Password'), 'password123');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('No plan for this day yet')).toBeInTheDocument();
+    expect(await screen.findByText('Plan your day')).toBeInTheDocument();
     expect(screen.getByText(/Confirm your email/)).toBeInTheDocument();
   });
 
@@ -103,10 +117,10 @@ describe('auth pages', () => {
     mockFetch((url) =>
       url.endsWith('/auth/refresh')
         ? { status: 200, body: { accessToken: 'tok', user: { ...me, emailVerified: true } } }
-        : { status: 200, body: { items: [] } },
+        : { status: 200, body: empty },
     );
     renderAt('/login');
-    expect(await screen.findByText('No plan for this day yet')).toBeInTheDocument();
+    expect(await screen.findByText('Plan your day')).toBeInTheDocument();
   });
 
   it('protects app routes', async () => {

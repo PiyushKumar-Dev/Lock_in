@@ -8,6 +8,8 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { confetti } from '../../components/celebrate/confetti';
 import { DateButton } from '../../components/ui/DayPicker';
 import { MiniLock } from '../../components/ui/Icon';
+import { Button } from '../../components/ui/Button';
+import { Empty } from '../../components/ui/Empty';
 import { More } from '../../components/ui/More';
 import { dayMonth, relDay, weekdayLong } from '../../lib/dates';
 import { isHidden } from '../../lib/pages';
@@ -137,7 +139,12 @@ export function TodayPage() {
       </PageHeader>
       {!wide && strip}
 
-      {isToday ? (
+      {day.failed ? (
+        <Empty title="Your plan didn't load" mood="sleepy" className="mx-auto max-w-md">
+          <p>It is safe on the server. Check your connection, then try again.</p>
+          <Button onClick={() => void day.retry()}>Try again</Button>
+        </Empty>
+      ) : isToday ? (
         <div className="items-start gap-10 lg:grid lg:grid-cols-[23.5rem_minmax(0,1fr)] xl:gap-12">
           <div className="space-y-6 lg:sticky lg:top-8">
             {!session && <CatchUp date={date} nowMin={now.minutes} today={view} />}

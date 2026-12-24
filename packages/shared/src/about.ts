@@ -147,5 +147,5 @@ export function suggestionsFor(about: About): Suggestion[] {
 /** One line for a profile: "Student · JEE", "Student", "Half marathon", or null when nothing was said. */
 export function aboutLine(about: About | null | undefined): string | null {
   const role = about?.role && about.role !== 'other' ? ROLE_INFO[about.role].label : null;
-  return [role, about?.focus].filter(Boolean).join(' · ') || null;
+  return [role, about?.focus].filter(Boolean).join(', ') || null;
 }

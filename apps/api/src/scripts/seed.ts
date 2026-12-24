@@ -271,6 +271,7 @@ async function main() {
       priority: ((i % 3) + 1) as 1 | 2 | 3,
     })),
   );
+  await recomputeDay(String(demo), today); // today's tasks count in its score
 
   // Five friends, two waiting requests (one in, one out).
   const now = new Date();

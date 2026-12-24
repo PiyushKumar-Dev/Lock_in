@@ -115,12 +115,6 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   localStorage.setItem('lockin-offline-user', JSON.stringify(me)); // signed in before
   tasks = [];
-  // Recharts' ResponsiveContainer needs ResizeObserver, which jsdom lacks.
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
 });
 
 describe('Tasks page', () => {
@@ -129,7 +123,7 @@ describe('Tasks page', () => {
     server();
     renderAt('/tasks');
     const list = await screen.findByRole('list', { name: 'Tasks' });
-    expect(within(list).getByDisplayValue('Task a')).toBeInTheDocument();
+    expect(within(list).getByText('Task a')).toBeInTheDocument();
     expect(within(list).getByText(/Overdue/)).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('New task'), 'Read chapter 4{Enter}');
@@ -137,7 +131,7 @@ describe('Tasks page', () => {
       expect(calls.some((c) => c.method === 'POST' && c.body?.title === 'Read chapter 4')).toBe(true),
     );
 
-    await userEvent.click(within(list).getByLabelText('Mark "Task a" done'));
+    await userEvent.click(within(list).getByRole('button', { name: 'Mark Task a done' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.body?.done === true)).toBe(true));
   });
 
@@ -146,26 +140,24 @@ describe('Tasks page', () => {
     server();
     renderAt('/tasks');
     const list = await screen.findByRole('list', { name: 'Tasks' });
-    await userEvent.click(within(list).getByLabelText('Delete "Task a"'));
-    expect(within(list).queryByDisplayValue('Task a')).not.toBeInTheDocument();
+    await userEvent.click(within(list).getByRole('button', { name: 'Open Task a' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete "Task a"' }));
+    expect(screen.queryByText('Task a')).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    expect(await screen.findByDisplayValue('Task a')).toBeInTheDocument();
+    expect(await screen.findByText('Task a')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
   });
 
-  it('shows a budget box only for personal tasks and sends it', async () => {
+  it('shows a budget box only for personal tasks and saves it', async () => {
+    tasks = [task('a')];
     server();
     renderAt('/tasks');
-    await screen.findByLabelText('New task');
-    expect(screen.queryByLabelText('New task budget')).not.toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('New task scope'), 'personal');
-    await userEvent.type(screen.getByLabelText('New task budget'), '250');
-    await userEvent.type(screen.getByLabelText('New task'), 'New shoes{Enter}');
-    await waitFor(() =>
-      expect(
-        calls.some((c) => c.method === 'POST' && c.body?.budget === 250 && c.body.scope === 'personal'),
-      ).toBe(true),
-    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Open Task a' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Task a' }));
+    expect(sheet.queryByLabelText('Budget')).not.toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Personal' }));
+    await userEvent.type(await sheet.findByLabelText('Budget'), '250{Enter}');
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.body?.budget === 250)).toBe(true));
   });
 });
 
@@ -175,7 +167,7 @@ describe('Today tasks panel', () => {
     server();
     renderAt(`/today?date=${D}`);
     const panel = await screen.findByRole('region', { name: 'Tasks for this day' });
-    expect(await within(panel).findByDisplayValue('Task b')).toBeInTheDocument();
+    expect(await within(panel).findByText('Task b')).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes(`/tasks?for=${D}`))).toBe(true);
     await userEvent.type(within(panel).getByLabelText('New task'), 'Call bank{Enter}');
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.body?.due === D)).toBe(true));
@@ -194,11 +186,11 @@ describe('Week page', () => {
           from: monday,
           to: addDays(monday, 6),
           days: [dayStat(monday, 80)],
-          period: { ...period, score: 80 },
+          period: { ...period, score: 80, done: 2, total: 3 },
         };
     });
     renderAt('/week');
-    expect(await screen.findByText('80%', { selector: 'p' })).toBeInTheDocument();
+    expect(await screen.findByText('80%')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Add to Week goals'), 'Finish unit 3{Enter}');
     await waitFor(() => {
       const put = calls.find((c) => c.method === 'PUT');
@@ -227,20 +219,21 @@ describe('Month page', () => {
       if (c.url.includes('/stats/range')) return { from: '', to: '', days: [], period };
     });
     renderAt('/month');
-    expect(await screen.findByDisplayValue('Run 50 km')).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Status'), 'done');
+    expect(await screen.findByText('Run 50 km')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open Run 50 km' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() =>
       expect(
         calls.some((c) => c.method === 'PATCH' && c.body?.status === 'done' && c.body.progress === 100),
       ).toBe(true),
     );
-    await userEvent.click(screen.getByRole('button', { name: /Carry over unfinished/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Bring unfinished goals/ }));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/month-goals/carry'))).toBe(true));
   });
 });
 
 describe('Progress page', () => {
-  it('shows score rings with deltas, streaks and the yearly heatmap', async () => {
+  it('shows the scores with their change, streaks and the yearly heatmap', async () => {
     server((c) => {
       if (c.url.includes('/stats/summary'))
         return {
@@ -255,13 +248,21 @@ describe('Progress page', () => {
         return { from: today, to: today, days: [dayStat(today, 75)], period: { ...period, score: 75 } };
       if (c.url.includes('/stats/heatmap'))
         return { year: Number(today.slice(0, 4)), days: [{ date: today, score: 75 }] };
+      if (c.url.includes('/stats/streak'))
+        return {
+          current: 5,
+          best: 12,
+          streakAt: 60,
+          freeDayOn: null,
+          today: { date: today, score: 75, onLine: true },
+        };
     });
     renderAt('/progress');
-    expect(await screen.findByRole('img', { name: 'Today: 75%' })).toBeInTheDocument();
-    expect(screen.getByText(/\+15/)).toBeInTheDocument();
-    expect(screen.getByText(/-10/)).toBeInTheDocument();
-    expect(screen.getByText('no data for last month')).toBeInTheDocument();
-    expect(screen.getByText('12')).toBeInTheDocument(); // best streak
+    expect(await screen.findByText('Up 15')).toBeInTheDocument();
+    expect(screen.getByText('Down 10')).toBeInTheDocument();
+    expect(screen.getByText(/No score for last month/)).toBeInTheDocument();
+    expect(screen.getByText('5 days in a row')).toBeInTheDocument();
+    expect(screen.getByText('Your best is 12 days.')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /: 75%$/ })).toBeInTheDocument(); // heatmap cell
   });
 });

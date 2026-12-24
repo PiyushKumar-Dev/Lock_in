@@ -157,12 +157,14 @@ describe('profiles and privacy', () => {
     expect(friend.stats.mainGoal.title).toBe('Pass finals');
     expect(friend.stats.streak).toBeDefined();
     expect(friend.stats.heatmap).toEqual([{ date: today(), score: 50 }]);
+    expect(friend.stats.streakAt).toBe(60); // the line their locked days are measured against
 
     await b!.patch('/me/privacy', { showDayScore: false, showMainGoal: false, showHeatmap: false });
     const limited = (await a!.get('/users/user_2')).body.stats;
     expect(limited.today).toBeUndefined();
     expect(limited.mainGoal).toBeUndefined();
     expect(limited.heatmap).toBeUndefined();
+    expect(limited.streakAt).toBeUndefined();
     expect(limited.streak).toBeDefined();
   });
 

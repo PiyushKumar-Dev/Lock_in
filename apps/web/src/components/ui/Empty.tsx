@@ -17,7 +17,7 @@ export function Empty({
   return (
     <div className={cn('card px-5 py-8 text-center', className)}>
       <LockBuddy mood={mood} open={false} className="mx-auto w-24" />
-      <p className="mt-4 text-lg font-extrabold">{title}</p>
+      <h2 className="mt-4 text-lg font-extrabold">{title}</h2>
       {children && <div className="mx-auto mt-1 max-w-md space-y-3 text-muted">{children}</div>}
     </div>
   );

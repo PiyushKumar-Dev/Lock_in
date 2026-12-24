@@ -7,7 +7,7 @@ export const LOCKS = [
   { id: 'brass', name: 'Brass', days: 0 },
   { id: 'mint', name: 'Mint', days: 0 },
   { id: 'sky', name: 'Sky', days: 0 },
-  { id: 'bubblegum', name: 'Bubblegum', days: 0 },
+  { id: 'bubblegum', name: 'Candy', days: 0 },
   { id: 'tiger', name: 'Tiger', days: 3 },
   { id: 'lava', name: 'Lava', days: 7 },
   { id: 'galaxy', name: 'Galaxy', days: 14 },

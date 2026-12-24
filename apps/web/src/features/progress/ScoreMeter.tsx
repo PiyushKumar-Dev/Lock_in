@@ -7,6 +7,7 @@ export function ScoreMeter({
   previous,
   before,
   line,
+  running,
 }: {
   label: string;
   score: number | null;
@@ -14,6 +15,8 @@ export function ScoreMeter({
   /** What `previous` is, like "last week". */
   before: string;
   line: number;
+  /** The period has only just begun, so being lower than before is not bad news yet. */
+  running?: boolean;
 }) {
   const pct = Math.max(0, Math.min(100, score ?? 0));
   const change = score != null && previous != null ? score - previous : null;
@@ -50,6 +53,8 @@ export function ScoreMeter({
           )
         ) : change === 0 ? (
           `The same as ${before}`
+        ) : running && change < 0 ? (
+          `It was ${previous}% ${before}`
         ) : (
           <>
             <b className={cn(change > 0 ? 'text-good' : 'text-bad')}>
