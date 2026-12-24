@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { hhmm, loginSchema, objectId, signupSchema, timezone, ymd } from '../src/index.js';
+import {
+  hhmm,
+  loginSchema,
+  objectId,
+  resetPasswordSchema,
+  signupSchema,
+  timezone,
+  verifyEmailSchema,
+  ymd,
+} from '../src/index.js';
 
 describe('common schemas', () => {
   it('validates HH:mm', () => {
@@ -43,5 +52,13 @@ describe('auth schemas', () => {
   it('login requires both fields', () => {
     expect(loginSchema.safeParse({ email: 'a@b.co', password: '' }).success).toBe(false);
     expect(loginSchema.safeParse({ email: 'a@b.co', password: 'x' }).success).toBe(true);
+  });
+  it('email codes: six digits, spaces ignored', () => {
+    expect(verifyEmailSchema.parse({ email: 'a@b.co', code: ' 123 456 ' }).code).toBe('123456');
+    expect(verifyEmailSchema.safeParse({ email: 'a@b.co', code: '12345' }).success).toBe(false);
+    expect(verifyEmailSchema.safeParse({ email: 'a@b.co', code: '12a456' }).success).toBe(false);
+    expect(
+      resetPasswordSchema.safeParse({ email: 'a@b.co', code: '000111', password: 'long-enough-pw' }).success,
+    ).toBe(true);
   });
 });
