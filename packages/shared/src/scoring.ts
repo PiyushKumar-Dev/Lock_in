@@ -121,6 +121,13 @@ export function blockCredit(b: ScoreBlock, lateLost = 0): number {
   return P && A != null ? Math.max(0, Math.min(1, A / P)) : 0.5;
 }
 
+/** Minutes really spent on a block: the actual time if filled in, else the plan (half of it for "partly"). */
+export function spentMin(b: Pick<ScoreBlock, 'plannedMin' | 'actualMin' | 'status'>): number {
+  if (b.status !== 'done' && b.status !== 'partial') return 0;
+  const planned = num(b.plannedMin) ?? 0;
+  return num(b.actualMin) ?? (b.status === 'done' ? planned : Math.round(planned / 2));
+}
+
 /** The date a task is scored on: the day it was marked missed, else its due date. */
 export function taskScoreDate(t: ScoreTask): string | null {
   return t.missed && !t.done && t.missedOn ? t.missedOn : (t.due ?? null);

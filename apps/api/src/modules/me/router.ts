@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import {
   mainGoalPut,
-  nowIn,
   onboardingInput,
   privacyPatch,
   profilePatch,
   settingsPatch,
-  starterByKey,
+  type About,
   type MainGoalPut,
 } from '@lockin/shared';
 import { requireAuth } from '../../middleware/auth.js';
@@ -14,11 +13,10 @@ import { validate } from '../../middleware/validate.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { uid } from '../../lib/http.js';
 import { User } from '../../models/User.js';
-import { Day } from '../../models/Day.js';
 import { toMeDto } from '../auth/dto.js';
 import { refreshStreak, rescoreAll } from '../scores/service.js';
 import { addEvent } from '../activity/service.js';
-import { applyTemplate } from '../days/service.js';
+import { ensureCategories, type WantedCategory } from '../categories/service.js';
 
 /** Turns { a: 1 } into { 'prefix.a': 1 } so a partial update never wipes sibling fields. */
 const dotted = (prefix: string, o: Record<string, unknown>) =>
@@ -129,13 +127,16 @@ export function meRouter() {
       streakAt?: number;
       mainGoal?: MainGoalPut | null;
       profile?: string;
-      starter?: string | null;
+      about?: About;
+      categories?: WantedCategory[];
+      hiddenPages?: string[];
     };
-    if (b.starter && !starterByKey(b.starter)) throw badRequest('Unknown starter template');
     const set: Record<string, unknown> = { onboardedAt: new Date() };
     if (b.dayStart) set['settings.dayStart'] = b.dayStart;
     if (b.streakAt) set['settings.streakAt'] = b.streakAt;
     if (b.profile) set['privacy.profile'] = b.profile;
+    if (b.about) set.about = b.about;
+    if (b.hiddenPages) set['settings.hiddenPages'] = b.hiddenPages;
     if (b.mainGoal) set.mainGoal = goalDoc(b.mainGoal);
     const u = await User.findByIdAndUpdate(
       userId,
@@ -143,12 +144,7 @@ export function meRouter() {
       { returnDocument: 'after', runValidators: true },
     );
     if (!u) throw notFound('Account not found');
-    if (b.starter) {
-      const today = nowIn(u.timezone).date;
-      const existing = await Day.findOne({ userId, date: today }, { blocks: 1 }).lean();
-      if (!existing?.blocks?.length)
-        await applyTemplate(userId, today, { starter: b.starter, mode: 'replace' });
-    }
+    if (b.categories?.length) await ensureCategories(userId, b.categories);
     res.json(await me(userId));
   });
 

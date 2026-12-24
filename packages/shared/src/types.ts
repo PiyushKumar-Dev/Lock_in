@@ -1,5 +1,5 @@
 import type { About } from './about.js';
-import type { ErrorCode, ProfileVisibility } from './constants.js';
+import type { ErrorCode, HideablePage, ProfileVisibility } from './constants.js';
 
 export interface ApiError {
   code: ErrorCode;
@@ -18,6 +18,7 @@ export interface UserSettings {
   proteinTarget: number | null;
   kcalTarget: number | null;
   waterTarget: number | null;
+  hiddenPages: HideablePage[];
 }
 
 export interface PrivacySettings {

@@ -19,7 +19,7 @@ export async function apiUser(request: APIRequestContext, username: string) {
   expect(res.ok(), await res.text()).toBeTruthy();
   const { accessToken } = (await res.json()) as { accessToken: string };
   const done = await request.post('/api/v1/me/onboarding', {
-    data: { starter: null },
+    data: {},
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   expect(done.ok(), await done.text()).toBeTruthy();

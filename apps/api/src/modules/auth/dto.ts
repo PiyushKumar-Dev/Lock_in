@@ -22,6 +22,7 @@ export function toMeDto(u: UserDoc): MeDto {
       proteinTarget: s.proteinTarget ?? null,
       kcalTarget: s.kcalTarget ?? null,
       waterTarget: s.waterTarget ?? null,
+      hiddenPages: [...(s.hiddenPages ?? [])],
     },
     privacy: {
       profile: p.profile,

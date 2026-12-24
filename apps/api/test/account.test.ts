@@ -85,7 +85,7 @@ describe('main goal and onboarding', () => {
     expect((await me.post('/me/main-goal/achieve')).status).toBe(400);
   });
 
-  it('onboarding saves choices and puts the starter on an empty today', async () => {
+  it('onboarding saves who you are and what you track, and plans nothing for you', async () => {
     const { me } = await twoUsers();
     expect((await me.get('/me')).body.onboarded).toBe(false);
     const r = await me.post('/me/onboarding', {
@@ -93,17 +93,39 @@ describe('main goal and onboarding', () => {
       streakAt: 70,
       profile: 'public',
       mainGoal: { title: 'Crack GATE' },
-      starter: 'work-day',
+      about: { role: 'student', focus: ' JEE ' },
+      categories: [
+        { name: 'Physics', color: '#2563eb', icon: '⚛️', inSidebar: true },
+        { name: 'physics', color: '#0f766e' },
+      ],
+      hiddenPages: ['health'],
     });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       onboarded: true,
-      settings: { dayStart: '07:00', streakAt: 70 },
+      about: { role: 'student', focus: 'JEE' },
+      settings: { dayStart: '07:00', streakAt: 70, hiddenPages: ['health'] },
       privacy: { profile: 'public' },
       mainGoal: { title: 'Crack GATE' },
     });
-    expect((await me.get(`/days/${today()}`)).body.blocks.length).toBeGreaterThan(3);
-    expect((await me.post('/me/onboarding', { starter: 'nope' })).status).toBe(400);
+    expect((await me.get('/categories')).body.items).toMatchObject([
+      { name: 'Physics', icon: '⚛️', inSidebar: true },
+    ]);
+    expect((await me.get('/templates')).body.items).toEqual([]);
+    expect((await me.get(`/days/${today()}`)).body.blocks).toEqual([]);
+  });
+
+  it('accounts made before these questions keep every page and can answer later', async () => {
+    const { me } = await twoUsers();
+    await User.collection.updateMany({}, { $unset: { about: '', 'settings.hiddenPages': '' } });
+    const before = (await me.get('/me')).body;
+    expect(before.about).toEqual({ role: null, focus: null });
+    expect(before.settings.hiddenPages).toEqual([]);
+    const r = await me.patch('/me', { about: { role: 'creator', focus: 'Painting' } });
+    expect(r.body.about).toEqual({ role: 'creator', focus: 'Painting' });
+    expect((await me.patch('/me', { about: { role: 'wizard', focus: null } })).status).toBe(400);
+    const h = await me.patch('/me/settings', { hiddenPages: ['week'] });
+    expect(h.body.settings).toMatchObject({ dayStart: '06:00', hiddenPages: ['week'] });
   });
 });
 

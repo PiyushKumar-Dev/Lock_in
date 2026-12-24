@@ -6,7 +6,6 @@ export * from './schemas/auth.js';
 export * from './time.js';
 export * from './scoring.js';
 export * from './schemas/planning.js';
-export * from './starters.js';
 export * from './schemas/tracking.js';
 export * from './schemas/health.js';
 export * from './schemas/account.js';

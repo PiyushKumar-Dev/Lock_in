@@ -1,23 +1,19 @@
-/**
- * Generic starter day templates offered during onboarding and on an empty day.
- * Deliberately generic examples: nobody's real schedule. Users edit or ignore them.
- * `category` is a name; applying a starter finds or creates that category for the user.
- */
-export interface StarterBlock {
+/** Made-up days for the demo accounts that seed.ts creates. The app itself never offers ready-made days. */
+export interface SampleBlock {
   title: string;
   category: string;
   plannedMin: number;
   fixedStart?: string;
 }
 
-export interface StarterTemplate {
+export interface SamplePlan {
   key: string;
   name: string;
   description: string;
-  blocks: StarterBlock[];
+  blocks: SampleBlock[];
 }
 
-export const STARTER_CATEGORY_COLORS: Record<string, string> = {
+export const SAMPLE_COLORS: Record<string, string> = {
   Study: '#2563eb',
   Work: '#0f766e',
   Health: '#15803d',
@@ -26,7 +22,7 @@ export const STARTER_CATEGORY_COLORS: Record<string, string> = {
   Personal: '#7c3aed',
 };
 
-export const STARTER_TEMPLATES: StarterTemplate[] = [
+export const SAMPLE_PLANS: SamplePlan[] = [
   {
     key: 'student-library',
     name: 'Student library day',
@@ -96,5 +92,3 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     ],
   },
 ];
-
-export const starterByKey = (key: string) => STARTER_TEMPLATES.find((t) => t.key === key);

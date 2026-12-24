@@ -2,6 +2,7 @@ import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mong
 import {
   DEFAULT_PRIVACY,
   DEFAULT_SETTINGS,
+  HIDEABLE_PAGES,
   FOCUS_MAX,
   PROFILE_VISIBILITY,
   ROLES,
@@ -15,6 +16,7 @@ const settingsSchema = new Schema(
     proteinTarget: { type: Number, default: null, min: 0 },
     kcalTarget: { type: Number, default: null, min: 0 },
     waterTarget: { type: Number, default: null, min: 0 },
+    hiddenPages: { type: [{ type: String, enum: HIDEABLE_PAGES }], default: [] },
   },
   { _id: false },
 );
