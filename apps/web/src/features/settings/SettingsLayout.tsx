@@ -4,8 +4,8 @@ import { cn } from '../../lib/cn';
 const TABS = [
   ['profile', 'Profile'],
   ['day', 'Day & goal'],
-  ['categories', 'Categories'],
-  ['templates', 'Day templates'],
+  ['categories', 'Menu & categories'],
+  ['templates', 'Day formats'],
   ['numbers', 'Daily numbers'],
   ['privacy', 'Privacy'],
   ['data', 'Your data'],

@@ -1,7 +1,7 @@
 import { achieveAndCelebrate, GoalCelebration } from '../celebrate/GoalCelebration';
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { daysBetween } from '@lockin/shared';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { daysBetween, type CategoryDto } from '@lockin/shared';
 import { useUpdateMe } from '../../features/settings/useMe';
 import { todayFor } from '../../lib/dates';
 import { useAuth } from '../../auth/AuthProvider';
@@ -9,7 +9,10 @@ import { authApi } from '../../api/auth';
 import { cn } from '../../lib/cn';
 import { currentTheme, setTheme } from '../../lib/theme';
 import { Logo } from '../ui/Logo';
-import { MORE_ICON, NAV } from './nav';
+import { CategoryIcon } from '../../features/sections/CategoryIcon';
+import { AddCategory } from '../../features/sections/AddCategory';
+import { MORE_ICON } from './nav';
+import { useNav } from './useNav';
 import { useOnline } from '../../lib/offline';
 import { NotificationBell } from './NotificationBell';
 
@@ -177,9 +180,10 @@ function MainGoalStrip() {
 function PhoneBar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const main = NAV.filter((n) => n.mobile);
-  const rest = NAV.filter((n) => !n.mobile);
-  const inRest = rest.some((n) => pathname.startsWith(n.to));
+  const { pages, categories } = useNav();
+  const main = pages.filter((n) => n.mobile);
+  const rest = pages.filter((n) => !n.mobile);
+  const inRest = pathname.startsWith('/c/') || rest.some((n) => pathname.startsWith(n.to));
   const item = (active: boolean) =>
     cn(
       'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
@@ -194,7 +198,7 @@ function PhoneBar() {
             id="more-menu"
             aria-label="More pages"
             onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-            className="absolute inset-x-0 bottom-14 grid grid-cols-3 gap-1 rounded-t-2xl border-t border-line bg-surface p-3"
+            className="absolute inset-x-0 bottom-14 grid max-h-[70dvh] grid-cols-3 gap-1 overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-3"
           >
             {rest.map((n) => (
               <NavLink
@@ -212,12 +216,35 @@ function PhoneBar() {
                 {n.label}
               </NavLink>
             ))}
+            {categories.map((c) => (
+              <NavLink
+                key={c.id}
+                to={`/c/${c.id}`}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-3 text-xs font-medium',
+                    isActive ? 'bg-board text-white dark:bg-board-3' : 'text-ink hover:bg-line-2',
+                  )
+                }
+              >
+                <CategoryIcon icon={c.icon} color={c.color} />
+                <span className="max-w-full truncate">{c.name}</span>
+              </NavLink>
+            ))}
+            <Link
+              to="/settings/categories"
+              onClick={() => setOpen(false)}
+              className="col-span-3 rounded-xl py-3 text-center text-sm font-medium text-muted hover:bg-line-2 hover:text-ink"
+            >
+              Add or change categories
+            </Link>
           </nav>
         </div>
       )}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {main.map((n) => (
           <NavLink
@@ -244,7 +271,59 @@ function PhoneBar() {
   );
 }
 
+/** The categories a person added, under the app's own pages, with a way to add another right there. */
+function MyCategories({ items }: { items: CategoryDto[] }) {
+  const [adding, setAdding] = useState(false);
+  const navigate = useNavigate();
+  const row = 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors';
+  return (
+    <nav aria-label="My categories" className="space-y-0.5 border-t border-line-2 pt-3">
+      {items.map((c) => (
+        <NavLink
+          key={c.id}
+          to={`/c/${c.id}`}
+          className={({ isActive }) =>
+            cn(
+              row,
+              isActive ? 'bg-board text-white dark:bg-board-3' : 'text-muted hover:bg-line-2 hover:text-ink',
+            )
+          }
+        >
+          <CategoryIcon icon={c.icon} color={c.color} />
+          <span className="truncate">{c.name}</span>
+        </NavLink>
+      ))}
+      {adding ? (
+        <div className="py-1">
+          <AddCategory
+            autoFocus
+            onCancel={() => setAdding(false)}
+            onAdded={(c) => {
+              setAdding(false);
+              navigate(`/c/${c.id}`);
+            }}
+          />
+        </div>
+      ) : (
+        <button
+          onClick={() => setAdding(true)}
+          className={cn(row, 'w-full text-muted hover:bg-line-2 hover:text-ink')}
+        >
+          <span aria-hidden="true" className="grid size-5 place-items-center text-lg leading-none">
+            +
+          </span>
+          Add category
+        </button>
+      )}
+      <Link to="/settings/categories" className="block px-3 py-2 text-xs text-muted hover:underline">
+        Edit menu
+      </Link>
+    </nav>
+  );
+}
+
 export function AppShell() {
+  const { pages, categories } = useNav();
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[232px_1fr]">
       <a
@@ -257,25 +336,28 @@ export function AppShell() {
         <div className="px-2 pb-6">
           <Logo />
         </div>
-        <nav aria-label="Main" className="flex-1 space-y-0.5">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-board text-white dark:bg-board-3'
-                    : 'text-muted hover:bg-line-2 hover:text-ink',
-                )
-              }
-            >
-              {n.icon}
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="-mx-1 flex-1 space-y-3 overflow-y-auto px-1">
+          <nav aria-label="Main" className="space-y-0.5">
+            {pages.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-board text-white dark:bg-board-3'
+                      : 'text-muted hover:bg-line-2 hover:text-ink',
+                  )
+                }
+              >
+                {n.icon}
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <MyCategories items={categories} />
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-col pb-16 md:pb-0">

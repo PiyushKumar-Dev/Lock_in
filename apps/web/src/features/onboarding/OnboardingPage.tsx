@@ -1,7 +1,6 @@
-import { InviteLink } from '../../components/social/InviteLink';
 import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { STARTER_TEMPLATES, fmtDur, type ProfileVisibility } from '@lockin/shared';
+import { suggestionsFor, type About, type ProfileVisibility, type Suggestion } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { accountApi } from '../../api/account';
 import { HttpError } from '../../api/client';
@@ -10,8 +9,11 @@ import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Logo } from '../../components/ui/Logo';
 import { cn } from '../../lib/cn';
+import { colorAt } from '../sections/look';
+import { AboutFields, chip } from './AboutFields';
 
-const STEPS = ['Your day', 'Main goal', 'Privacy', 'Invite friends', 'First plan'] as const;
+const STEPS = ['What do you do?', 'What do you want to keep up with?', 'Your main goal'] as const;
+const MAX_PICKS = 20;
 
 function Choice({
   checked,
@@ -43,8 +45,9 @@ function Choice({
 }
 
 /**
- * First-run setup, shown once after sign-up. Five short steps; everything can be changed later in Settings.
- * Nothing is saved until the last step, then one POST /me/onboarding stores it all.
+ * First-run setup, shown once after sign-up: three short, skippable screens about the person. Everything can
+ * be changed later. Nothing is saved until the last one, then one POST /me/onboarding stores it all.
+ * It never makes a plan for them; scoring settings keep their defaults and live in Settings.
  */
 export function OnboardingPage() {
   const { user, setUser } = useAuth();
@@ -52,31 +55,47 @@ export function OnboardingPage() {
   const from = (useLocation().state as { from?: string } | null)?.from;
   const next = from && from.startsWith('/') && !from.startsWith('//') ? from : '/today';
   const [step, setStep] = useState(0);
-  const [dayStart, setDayStart] = useState(user?.settings.dayStart ?? '06:00');
-  const [streakAt, setStreakAt] = useState(String(user?.settings.streakAt ?? 60));
+  const [about, setAbout] = useState<About>({ role: null, focus: null });
+  const [picks, setPicks] = useState<Suggestion[]>([]);
+  const [own, setOwn] = useState('');
+  const [health, setHealth] = useState<boolean | null>(null);
   const [goal, setGoal] = useState({ title: '', targetDate: '', company: '' });
   const [profile, setProfile] = useState<ProfileVisibility>(user?.privacy.profile ?? 'friends');
-  const [starter, setStarter] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (!user) return null;
-  if (user.onboarded) return <Navigate to="/today" replace />;
+  if (user.onboarded) return <Navigate to={next} replace />;
 
-  const streakNum = Number(streakAt);
-  const streakOk = /^\d+$/.test(streakAt) && streakNum >= 1 && streakNum <= 100;
-  const canNext = step !== 0 || (streakOk && /^\d\d:\d\d$/.test(dayStart));
+  const wantsHealth = health ?? about.role === 'athlete';
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const picked = (name: string) => picks.some((p) => same(p.name, name));
+  const suggested = suggestionsFor(about);
+  // Their own ideas, and picks kept from before they changed an answer, stay visible.
+  const choices = [...suggested, ...picks.filter((p) => !suggested.some((x) => same(x.name, p.name)))];
+  const toggle = (x: Suggestion) =>
+    setPicks((ps) =>
+      ps.some((p) => same(p.name, x.name)) ? ps.filter((p) => !same(p.name, x.name)) : [...ps, x],
+    );
+  const addOwn = () => {
+    const name = own.trim();
+    if (name && !picked(name) && picks.length < MAX_PICKS)
+      setPicks([...picks, suggested.find((x) => same(x.name, name)) ?? { name, icon: '' }]);
+    setOwn('');
+  };
+  const skipping =
+    (step === 0 && !about.role) || (step === 1 && !picks.length && !own.trim() && !wantsHealth);
 
   const finish = async () => {
     setBusy(true);
     setError(null);
     try {
       const me = await accountApi.onboarding({
-        dayStart,
-        streakAt: streakNum,
+        about,
+        categories: picks.map((p, i) => ({ ...p, color: colorAt(i), inSidebar: true })),
+        hiddenPages: wantsHealth ? [] : ['health'],
         mainGoal: goal.title.trim() ? goal : null,
         profile,
-        starter,
       });
       setUser(me);
       navigate(next, { replace: true });
@@ -92,12 +111,12 @@ export function OnboardingPage() {
         <Logo />
         <div>
           <p className="text-sm text-muted">
-            Step {step + 1} of {STEPS.length}
+            {step === 0
+              ? `Welcome, ${user.displayName.split(' ')[0]}. Three quick questions to make this yours.`
+              : `Step ${step + 1} of ${STEPS.length}`}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {step === 0 ? `Welcome, ${user.displayName.split(' ')[0]}` : STEPS[step]}
-          </h1>
-          <ol className="mt-3 grid grid-cols-4 gap-1" aria-hidden="true">
+          <h1 className="text-2xl font-semibold tracking-tight">{STEPS[step]}</h1>
+          <ol className="mt-3 grid grid-cols-3 gap-1" aria-hidden="true">
             {STEPS.map((s, i) => (
               <li
                 key={s}
@@ -110,133 +129,114 @@ export function OnboardingPage() {
         <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
           {error && <Alert>{error}</Alert>}
 
-          {step === 0 && (
-            <>
-              <p className="text-sm text-muted">
-                Lock-in scores each day from your plan. Two things decide how: when your day starts, and the
-                score that counts as a good day.
-              </p>
-              <TextField
-                label="My day starts at"
-                type="time"
-                value={dayStart}
-                onChange={(e) => setDayStart(e.target.value)}
-                hint="Anything before this time counts as the day before. Night owls pick a later time."
-              />
-              <TextField
-                label="A good day scores at least"
-                inputMode="numeric"
-                value={streakAt}
-                onChange={(e) => setStreakAt(e.target.value)}
-                error={streakOk ? undefined : '1 to 100'}
-                hint="Days at or above this line build your streak. 60 is a good start."
-              />
-            </>
-          )}
+          {step === 0 && <AboutFields value={about} onChange={setAbout} />}
 
           {step === 1 && (
             <>
               <p className="text-sm text-muted">
-                The one big thing you're working towards. It stays at the top of every page with a countdown.
-                You can skip this.
+                Tap what matters to you, or add your own. Each one gets a page in your menu, and you can add,
+                rename or remove them whenever you like.
               </p>
-              <TextField
-                label="Goal"
-                placeholder="e.g. Pass the final exam"
-                maxLength={120}
-                value={goal.title}
-                onChange={(e) => setGoal({ ...goal, title: e.target.value })}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Target date (optional)"
-                  type="date"
-                  value={goal.targetDate}
-                  onChange={(e) => setGoal({ ...goal, targetDate: e.target.value })}
-                />
-                <TextField
-                  label="Where or with whom (optional)"
-                  maxLength={80}
-                  value={goal.company}
-                  onChange={(e) => setGoal({ ...goal, company: e.target.value })}
-                />
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Things to keep up with">
+                {choices.map((x) => (
+                  <button
+                    key={x.name}
+                    type="button"
+                    aria-pressed={picked(x.name)}
+                    disabled={!picked(x.name) && picks.length >= MAX_PICKS}
+                    onClick={() => toggle(x)}
+                    className={chip(picked(x.name))}
+                  >
+                    {x.icon && <span aria-hidden="true">{x.icon} </span>}
+                    {x.name}
+                  </button>
+                ))}
               </div>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addOwn();
+                }}
+              >
+                <input
+                  value={own}
+                  onChange={(e) => setOwn(e.target.value)}
+                  maxLength={30}
+                  aria-label="Add your own"
+                  placeholder="Add your own, e.g. Guitar"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
+                />
+                <Button type="submit" variant="secondary" disabled={!own.trim()}>
+                  Add
+                </Button>
+              </form>
+              <label className="flex cursor-pointer items-start gap-3 border-t border-line-2 pt-4 text-sm">
+                <input
+                  type="checkbox"
+                  checked={wantsHealth}
+                  onChange={(e) => setHealth(e.target.checked)}
+                  className="mt-0.5 size-4 accent-board dark:accent-gold"
+                />
+                <span>
+                  <span className="font-medium">Show the Health page</span>
+                  <span className="block text-xs text-muted">Track food, workouts and body weight.</span>
+                </span>
+              </label>
             </>
           )}
 
           {step === 2 && (
-            <div role="radiogroup" aria-label="Who can see your profile" className="space-y-2">
+            <>
               <p className="text-sm text-muted">
-                Who can see your scores and streak? Your health data and notes are always private.
+                The one big thing you're working towards. It stays on top with a countdown. You can leave it
+                empty.
               </p>
-              <Choice
-                name="vis"
-                checked={profile === 'public'}
-                onChange={() => setProfile('public')}
-                title="Everyone"
+              <TextField
+                label="Goal"
+                placeholder={about.focus ? `e.g. ${about.focus}` : 'e.g. Finish what I started'}
+                maxLength={120}
+                value={goal.title}
+                onChange={(e) => setGoal({ ...goal, title: e.target.value })}
+              />
+              <TextField
+                label="By when? (optional)"
+                type="date"
+                value={goal.targetDate}
+                onChange={(e) => setGoal({ ...goal, targetDate: e.target.value })}
+              />
+              <div
+                role="radiogroup"
+                aria-label="Who can see your progress"
+                className="space-y-2 border-t border-line-2 pt-4"
               >
-                Show up on public leaderboards.
-              </Choice>
-              <Choice
-                name="vis"
-                checked={profile === 'friends'}
-                onChange={() => setProfile('friends')}
-                title="Friends only"
-              >
-                Only people you accept as friends.
-              </Choice>
-              <Choice
-                name="vis"
-                checked={profile === 'private'}
-                onChange={() => setProfile('private')}
-                title="Just me"
-              >
-                Nobody else sees your profile.
-              </Choice>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted">
-                Lock-in is better with people who keep you honest. Send friends your link; when they open it
-                and press <b>Add friend</b>, you'll see each other on the leaderboard. Your username is{' '}
-                <b>@{user.username}</b>.
-              </p>
-              <InviteLink />
-              <p className="text-xs text-muted">
-                You can skip this and find people later on the Friends page.
-              </p>
-            </div>
-          )}
-
-          {step === 4 && (
-            <div role="radiogroup" aria-label="First plan" className="space-y-2">
-              <p className="text-sm text-muted">
-                Start today from an example plan, or with a blank page. Examples are just a starting point;
-                edit anything.
-              </p>
-              <Choice
-                name="starter"
-                checked={starter === null}
-                onChange={() => setStarter(null)}
-                title="Blank day"
-              >
-                Add your own blocks.
-              </Choice>
-              {STARTER_TEMPLATES.map((t) => (
+                <p className="text-sm font-medium">Who can see your progress?</p>
                 <Choice
-                  key={t.key}
-                  name="starter"
-                  checked={starter === t.key}
-                  onChange={() => setStarter(t.key)}
-                  title={t.name}
+                  name="vis"
+                  checked={profile === 'public'}
+                  onChange={() => setProfile('public')}
+                  title="Everyone"
                 >
-                  {t.description} {t.blocks.length} blocks,{' '}
-                  {fmtDur(t.blocks.reduce((a, b) => a + b.plannedMin, 0))}.
+                  Show up on public leaderboards.
                 </Choice>
-              ))}
-            </div>
+                <Choice
+                  name="vis"
+                  checked={profile === 'friends'}
+                  onChange={() => setProfile('friends')}
+                  title="Friends only"
+                >
+                  Only people you accept as friends.
+                </Choice>
+                <Choice
+                  name="vis"
+                  checked={profile === 'private'}
+                  onChange={() => setProfile('private')}
+                  title="Just me"
+                >
+                  Nobody else sees your profile.
+                </Choice>
+              </div>
+            </>
           )}
         </div>
 
@@ -249,8 +249,13 @@ export function OnboardingPage() {
             <span />
           )}
           {step < STEPS.length - 1 ? (
-            <Button disabled={!canNext} onClick={() => setStep(step + 1)}>
-              {step === 1 && !goal.title.trim() ? 'Skip' : 'Next'}
+            <Button
+              onClick={() => {
+                addOwn(); // something typed but not added yet still counts
+                setStep(step + 1);
+              }}
+            >
+              {skipping ? 'Skip' : 'Next'}
             </Button>
           ) : (
             <Button loading={busy} onClick={finish}>

@@ -17,6 +17,7 @@ import { HttpError } from './api/client';
 import { ToastProvider } from './components/feedback/Toast';
 import { TodayPage } from './features/today/TodayPage';
 import { SettingsLayout } from './features/settings/SettingsLayout';
+import { AboutPanel } from './features/settings/AboutPanel';
 import { CategoriesPanel } from './features/settings/CategoriesPanel';
 import { TemplatesPanel } from './features/settings/TemplatesPanel';
 
@@ -74,6 +75,9 @@ const JoinGroupPage = lazy(() =>
 const LeaderboardPage = lazy(() =>
   import('./features/leaderboard/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
 );
+const CategoryPage = lazy(() =>
+  import('./features/sections/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+);
 const page = (el: ReactNode) => (
   <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-line-2" aria-busy="true" />}>
     {el}
@@ -107,6 +111,7 @@ export function AppRoutes() {
           <Route element={<AppShell />}>
             <Route path="/today" element={<TodayPage />} />
             <Route path="/tasks" element={page(<TasksPage />)} />
+            <Route path="/c/:id" element={page(<CategoryPage />)} />
             <Route path="/week" element={page(<WeekPage />)} />
             <Route path="/month" element={page(<MonthPage />)} />
             <Route path="/progress" element={page(<ProgressPage />)} />
@@ -124,7 +129,15 @@ export function AppRoutes() {
             </Route>
             <Route path="/settings" element={<SettingsLayout />}>
               <Route index element={<Navigate to="profile" replace />} />
-              <Route path="profile" element={page(<ProfilePanel />)} />
+              <Route
+                path="profile"
+                element={page(
+                  <div className="space-y-6">
+                    <ProfilePanel />
+                    <AboutPanel />
+                  </div>,
+                )}
+              />
               <Route path="day" element={page(<DayGoalsPanel />)} />
               <Route path="categories" element={<CategoriesPanel />} />
               <Route path="templates" element={<TemplatesPanel />} />

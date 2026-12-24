@@ -134,9 +134,9 @@ export function LandingPage() {
           title="Your day as a timeline, not a to-do pile"
           art={
             <div className={card}>
-              <p className="mb-3 text-sm font-semibold">Start from a template</p>
+              <p className="mb-3 text-sm font-semibold">Your own kinds of day</p>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                {['Library day', 'Work day', 'Exam day', 'Sunday reset'].map((t) => (
+                {['Exam day', 'Match day', 'Studio day', 'Slow Sunday'].map((t) => (
                   <span key={t} className="rounded-lg border border-line px-3 py-2">
                     {t}
                   </span>
@@ -146,7 +146,7 @@ export function LandingPage() {
           }
         >
           <p>
-            Lay out blocks with real times and lengths. Drag to reorder, save a good day as a template, copy
+            Lay out blocks with real times and lengths. Drag to reorder, save a good day as a format, copy
             yesterday.
           </p>
           <p>Add tasks for the day, week or month, and set one main goal with a countdown.</p>

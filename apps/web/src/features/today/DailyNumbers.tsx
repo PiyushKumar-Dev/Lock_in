@@ -6,13 +6,29 @@ import { EditableNumber } from '../../components/ui/Editable';
 import { cn } from '../../lib/cn';
 
 /** Today's "daily numbers" plus one-line links to the day's nutrition and workout. */
-export function DailyNumbers({ date, proteinTarget }: { date: string; proteinTarget: number | null }) {
+export function DailyNumbers({
+  date,
+  proteinTarget,
+  showHealth = true,
+}: {
+  date: string;
+  proteinTarget: number | null;
+  showHealth?: boolean;
+}) {
   const qc = useQueryClient();
   const metrics = useQuery({ queryKey: hk.metrics, queryFn: healthApi.metrics });
   const key = hk.metricLogs(date, date);
   const log = useQuery({ queryKey: key, queryFn: () => healthApi.metricLogs(date, date) });
-  const diet = useQuery({ queryKey: hk.diet(date), queryFn: () => healthApi.diet(date) });
-  const workout = useQuery({ queryKey: hk.workout(date), queryFn: () => healthApi.workout(date) });
+  const diet = useQuery({
+    queryKey: hk.diet(date),
+    queryFn: () => healthApi.diet(date),
+    enabled: showHealth,
+  });
+  const workout = useQuery({
+    queryKey: hk.workout(date),
+    queryFn: () => healthApi.workout(date),
+    enabled: showHealth,
+  });
   const values = log.data?.[0]?.values ?? {};
 
   const save = useMutation({
@@ -84,16 +100,18 @@ export function DailyNumbers({ date, proteinTarget }: { date: string; proteinTar
           .
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-line-2 pt-3 text-sm">
-        <Link to={`/health/nutrition${q}`} className="text-muted hover:text-ink hover:underline">
-          Protein: <b className="text-ink">{diet.data?.protein ?? 0} g</b>
-          {proteinTarget ? ` of ${proteinTarget} g` : ''}
-        </Link>
-        <Link to={`/health/workouts${q}`} className="text-muted hover:text-ink hover:underline">
-          Exercise:{' '}
-          <b className="text-ink">{ex.length ? `${exDone} of ${ex.length} done` : 'nothing logged'}</b>
-        </Link>
-      </div>
+      {showHealth && (
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-line-2 pt-3 text-sm">
+          <Link to={`/health/nutrition${q}`} className="text-muted hover:text-ink hover:underline">
+            Protein: <b className="text-ink">{diet.data?.protein ?? 0} g</b>
+            {proteinTarget ? ` of ${proteinTarget} g` : ''}
+          </Link>
+          <Link to={`/health/workouts${q}`} className="text-muted hover:text-ink hover:underline">
+            Exercise:{' '}
+            <b className="text-ink">{ex.length ? `${exDone} of ${ex.length} done` : 'nothing logged'}</b>
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

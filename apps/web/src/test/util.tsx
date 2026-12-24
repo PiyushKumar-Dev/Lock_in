@@ -19,7 +19,14 @@ export const baseMe = {
   timezone: 'UTC',
   emailVerified: true,
   onboarded: true,
-  settings: { dayStart: '06:00', streakAt: 60, proteinTarget: 120, kcalTarget: null, waterTarget: 3 },
+  settings: {
+    dayStart: '06:00',
+    streakAt: 60,
+    proteinTarget: 120,
+    kcalTarget: null,
+    waterTarget: 3,
+    hiddenPages: [] as string[],
+  },
   privacy: {
     profile: 'friends',
     showDayScore: true,

@@ -3,8 +3,10 @@ import type {
   BlockPatch,
   CategoryDto,
   CategoryInput,
+  CategoryPageDto,
+  CategoryPagePut,
+  CategoryPatch,
   DayDto,
-  StarterTemplate,
   StreakDto,
   TemplateDto,
   TemplateInput,
@@ -33,19 +35,22 @@ export const planningApi = {
   reorder: (date: string, ids: string[]) =>
     api<DayDto>(`/days/${date}/blocks/reorder`, { method: 'POST', json: { ids } }),
   start: (date: string, id: string) => api<DayDto>(`/days/${date}/blocks/${id}/start`, { method: 'POST' }),
-  applyTemplate: (date: string, src: { templateId: string } | { starter: string }, mode: Mode = 'replace') =>
-    api<DayDto>(`/days/${date}/apply-template`, { method: 'POST', json: { ...src, mode } }),
+  applyTemplate: (date: string, templateId: string, mode: Mode = 'replace') =>
+    api<DayDto>(`/days/${date}/apply-template`, { method: 'POST', json: { templateId, mode } }),
   copyFrom: (date: string, src: string, mode: Mode = 'replace') =>
     api<DayDto>(`/days/${date}/copy-from/${src}`, { method: 'POST', json: { mode } }),
 
   categories: () => api<{ items: CategoryDto[] }>('/categories').then((r) => r.items),
   addCategory: (c: CategoryInput) => api<CategoryDto>('/categories', { method: 'POST', json: c }),
-  patchCategory: (id: string, c: Partial<CategoryInput> & { position?: number }) =>
+  patchCategory: (id: string, c: CategoryPatch) =>
     api<CategoryDto>(`/categories/${id}`, { method: 'PATCH', json: c }),
+  orderCategories: (ids: string[]) => api<void>('/categories/order', { method: 'PUT', json: { ids } }),
+  categoryPage: (id: string) => api<CategoryPageDto>(`/categories/${id}`),
+  putCategoryPage: (id: string, p: CategoryPagePut) =>
+    api<CategoryPageDto>(`/categories/${id}/page`, { method: 'PUT', json: p }),
   deleteCategory: (id: string) => api<void>(`/categories/${id}`, { method: 'DELETE' }),
 
   templates: () => api<{ items: TemplateDto[] }>('/templates').then((r) => r.items),
-  starters: () => api<{ items: StarterTemplate[] }>('/templates/starters').then((r) => r.items),
   addTemplate: (t: TemplateInput) => api<TemplateDto>('/templates', { method: 'POST', json: t }),
   patchTemplate: (id: string, t: Partial<TemplateInput>) =>
     api<TemplateDto>(`/templates/${id}`, { method: 'PATCH', json: t }),
@@ -59,8 +64,9 @@ export const planningApi = {
 export const qk = {
   day: (date: string) => ['day', date] as const,
   categories: ['categories'] as const,
+  /** Kept apart from the list, which is saved for offline use; notes are not. */
+  categoryPage: (id: string) => ['categoryPage', id] as const,
   templates: ['templates'] as const,
-  starters: ['starters'] as const,
   streak: ['streak'] as const,
 };
 

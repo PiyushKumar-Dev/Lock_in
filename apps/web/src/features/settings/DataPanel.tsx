@@ -13,7 +13,7 @@ import { Card } from './Card';
 
 const LABELS: Record<keyof ImportCounts, string> = {
   categories: 'Categories',
-  templates: 'Day templates',
+  templates: 'Day formats',
   days: 'Planned days',
   tasks: 'Tasks',
   weeks: 'Week plans',
