@@ -1,19 +1,11 @@
 import { Types } from 'mongoose';
-import {
-  nowIn,
-  starterByKey,
-  STARTER_CATEGORY_COLORS,
-  MAX_BLOCKS_PER_DAY,
-  type BlockDto,
-  type BlockPatch,
-  type DayDto,
-} from '@lockin/shared';
+import { nowIn, MAX_BLOCKS_PER_DAY, type BlockDto, type BlockPatch, type DayDto } from '@lockin/shared';
 import { Day } from '../../models/Day.js';
 import { Template } from '../../models/Template.js';
 import { User } from '../../models/User.js';
 import { AppError, badRequest, notFound } from '../../lib/errors.js';
 import { recomputeDay } from '../scores/service.js';
-import { assertOwnCategories, ensureCategories } from '../categories/service.js';
+import { assertOwnCategories } from '../categories/service.js';
 
 type BlockLike = {
   _id: Types.ObjectId;
@@ -168,39 +160,19 @@ const fresh = (
 export async function applyTemplate(
   userId: string,
   date: string,
-  opts: { templateId?: string; starter?: string; mode: 'replace' | 'append' },
+  opts: { templateId: string; mode: 'replace' | 'append' },
 ) {
-  let incoming: NewBlock[];
-  if (opts.starter) {
-    const st = starterByKey(opts.starter);
-    if (!st) throw notFound('Starter template not found');
-    const names = [...new Set(st.blocks.map((b) => b.category))];
-    const ids = await ensureCategories(
-      userId,
-      names.map((n) => ({ name: n, color: STARTER_CATEGORY_COLORS[n] ?? '#64748b' })),
-    );
-    incoming = st.blocks.map((b) =>
-      fresh({
-        title: b.title,
-        categoryId: ids.get(b.category.toLowerCase()) ?? null,
-        plannedMin: b.plannedMin,
-        fixedStart: b.fixedStart ?? null,
-        notes: '',
-      }),
-    );
-  } else {
-    const t = await Template.findOne({ _id: opts.templateId, userId }).lean();
-    if (!t) throw notFound('Template not found');
-    incoming = t.blocks.map((b) =>
-      fresh({
-        title: b.title ?? '',
-        categoryId: b.categoryId ? String(b.categoryId) : null,
-        plannedMin: b.plannedMin ?? null,
-        fixedStart: b.fixedStart ?? null,
-        notes: b.notes ?? '',
-      }),
-    );
-  }
+  const t = await Template.findOne({ _id: opts.templateId, userId }).lean();
+  if (!t) throw notFound('Day format not found');
+  const incoming = t.blocks.map((b) =>
+    fresh({
+      title: b.title ?? '',
+      categoryId: b.categoryId ? String(b.categoryId) : null,
+      plannedMin: b.plannedMin ?? null,
+      fixedStart: b.fixedStart ?? null,
+      notes: b.notes ?? '',
+    }),
+  );
   const base = opts.mode === 'append' ? await current(userId, date) : [];
   return writeBlocks(userId, date, [...base, ...incoming]);
 }

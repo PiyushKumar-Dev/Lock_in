@@ -8,8 +8,8 @@ import { HttpError } from '../../api/client';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
 import { DateNav } from '../../components/ui/DateNav';
-import { cn } from '../../lib/cn';
 import { longDate, relDay } from '../../lib/dates';
+import { isHidden } from '../../lib/pages';
 import { useNow } from '../../lib/useNow';
 import { BlockList } from './BlockList';
 import { DayHero } from './DayHero';
@@ -19,6 +19,7 @@ import { confetti } from '../../components/celebrate/confetti';
 import { DayNotes } from './DayNotes';
 import { DailyNumbers } from './DailyNumbers';
 import { trackingApi, tk } from '../../api/tracking';
+import { EmptyDayFormats, FormatPicker } from '../formats/FormatPicker';
 import { TodayTasks } from '../tasks/TodayTasks';
 
 export function TodayPage() {
@@ -163,7 +164,11 @@ export function TodayPage() {
 
       <TodayTasks date={date} today={clockNow.date} tasks={taskItems ?? []} loading={tasks.isLoading} />
 
-      <DailyNumbers date={date} proteinTarget={user?.settings.proteinTarget ?? null} />
+      <DailyNumbers
+        date={date}
+        proteinTarget={user?.settings.proteinTarget ?? null}
+        showHealth={!isHidden(user, 'health')}
+      />
 
       <DayNotes key={date} notes={day.day.notes} onSave={day.setNotes} />
     </div>
@@ -171,39 +176,6 @@ export function TodayPage() {
 }
 
 type ReplaceWith = ReturnType<typeof useDay>['replaceWith'];
-
-function TemplatePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const templates = useQuery({ queryKey: qk.templates, queryFn: planningApi.templates });
-  const starters = useQuery({ queryKey: qk.starters, queryFn: planningApi.starters, staleTime: Infinity });
-  return (
-    <select
-      aria-label="Template"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
-    >
-      <option value="">Choose a template…</option>
-      {!!templates.data?.length && (
-        <optgroup label="My templates">
-          {templates.data.map((t) => (
-            <option key={t.id} value={`t:${t.id}`}>
-              {t.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      <optgroup label="Starter templates">
-        {(starters.data ?? []).map((s) => (
-          <option key={s.key} value={`s:${s.key}`}>
-            {s.name}
-          </option>
-        ))}
-      </optgroup>
-    </select>
-  );
-}
-
-const srcOf = (v: string) => (v.startsWith('t:') ? { templateId: v.slice(2) } : { starter: v.slice(2) });
 
 function Toolbar({
   date,
@@ -214,27 +186,21 @@ function Toolbar({
   onAdd: () => void;
   replaceWith: ReplaceWith;
 }) {
-  const [tpl, setTpl] = useState('');
   const [from, setFrom] = useState(addDays(date, -1));
   const [saving, setSaving] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
 
-  const applyTemplate = (mode: 'replace' | 'append') => {
-    replaceWith(() => planningApi.applyTemplate(date, srcOf(tpl), mode), 'apply the template');
-    setOpen(false);
-  };
-
   const saveTemplate = async () => {
     if (!saving?.trim()) return;
     try {
       await planningApi.templateFromDay(date, saving.trim());
       qc.invalidateQueries({ queryKey: qk.templates });
-      toast.show(`Saved "${saving.trim()}" as a template`);
+      toast.show(`Saved "${saving.trim()}" as a day format`);
       setSaving(null);
     } catch (e) {
-      toast.show(e instanceof HttpError ? e.message : 'Could not save the template', { tone: 'error' });
+      toast.show(e instanceof HttpError ? e.message : 'Could not save the day format', { tone: 'error' });
     }
   };
 
@@ -252,7 +218,7 @@ function Toolbar({
         </Button>
         {saving === null ? (
           <Button variant="ghost" onClick={() => setSaving('')}>
-            Save as template
+            Save as day format
           </Button>
         ) : (
           <form
@@ -267,8 +233,8 @@ function Toolbar({
               value={saving}
               onChange={(e) => setSaving(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && setSaving(null)}
-              placeholder="Template name"
-              aria-label="Template name"
+              placeholder="Day format name"
+              aria-label="Day format name"
               maxLength={60}
               className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
             />
@@ -284,16 +250,8 @@ function Toolbar({
       {open && (
         <div id="reuse-plan" className="grid gap-4 rounded-xl bg-line-2 p-4 md:grid-cols-2">
           <div className="space-y-2">
-            <p className="text-sm font-semibold">From a template</p>
-            <div className="flex flex-wrap gap-2">
-              <TemplatePicker value={tpl} onChange={setTpl} />
-              <Button variant="secondary" disabled={!tpl} onClick={() => applyTemplate('replace')}>
-                Replace this day
-              </Button>
-              <Button variant="secondary" disabled={!tpl} onClick={() => applyTemplate('append')}>
-                Add to end
-              </Button>
-            </div>
+            <p className="text-sm font-semibold">From a day format</p>
+            <FormatPicker date={date} onApplied={() => setOpen(false)} />
           </div>
           <div className="space-y-2">
             <p className="text-sm font-semibold">From another day</p>
@@ -332,14 +290,12 @@ function EmptyDay({
   onAdd: () => void;
   replaceWith: ReplaceWith;
 }) {
-  const templates = useQuery({ queryKey: qk.templates, queryFn: planningApi.templates });
-  const starters = useQuery({ queryKey: qk.starters, queryFn: planningApi.starters, staleTime: Infinity });
   const yesterday = addDays(date, -1);
   return (
     <section className="rounded-xl border border-line bg-surface p-6 sm:p-8">
       <h2 className="text-lg font-semibold">No plan for this day yet</h2>
       <p className="mt-1 text-sm text-muted">
-        Add blocks one at a time, reuse one of your templates, copy yesterday, or start from an example.
+        Every day can be different. Add blocks one at a time, copy yesterday, or use a day format you saved.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={onAdd}>Add first block</Button>
@@ -350,45 +306,8 @@ function EmptyDay({
           Copy yesterday's plan
         </Button>
       </div>
-      {!!templates.data?.length && (
-        <>
-          <h3 className="mt-6 text-sm font-semibold">My templates</h3>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {templates.data.map((t) => (
-              <Button
-                key={t.id}
-                variant="secondary"
-                onClick={() =>
-                  replaceWith(
-                    () => planningApi.applyTemplate(date, { templateId: t.id }),
-                    'apply the template',
-                  )
-                }
-              >
-                {t.name}
-              </Button>
-            ))}
-          </div>
-        </>
-      )}
-      <h3 className="mt-6 text-sm font-semibold">Start from an example</h3>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(starters.data ?? []).map((s) => (
-          <button
-            key={s.key}
-            onClick={() =>
-              replaceWith(() => planningApi.applyTemplate(date, { starter: s.key }), 'apply the template')
-            }
-            className={cn(
-              'rounded-xl border border-line p-4 text-left transition-colors hover:border-brand-ink hover:bg-line-2',
-            )}
-          >
-            <p className="font-medium">{s.name}</p>
-            <p className="mt-1 text-sm text-muted">{s.description}</p>
-            <p className="mt-2 text-xs text-muted">{s.blocks.length} blocks</p>
-          </button>
-        ))}
-      </div>
+      <h3 className="mt-6 mb-2 text-sm font-semibold">My day formats</h3>
+      <EmptyDayFormats date={date} />
     </section>
   );
 }

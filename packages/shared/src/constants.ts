@@ -13,12 +13,26 @@ export const MAX_CODE_TRIES = 5; // wrong guesses allowed per emailed code
 export const PROFILE_VISIBILITY = ['public', 'friends', 'private'] as const;
 export type ProfileVisibility = (typeof PROFILE_VISIBILITY)[number];
 
+/** Pages a person can take out of their menu. Today and Settings always stay. */
+export const HIDEABLE_PAGES = [
+  'progress',
+  'week',
+  'month',
+  'tasks',
+  'health',
+  'friends',
+  'groups',
+  'leaderboard',
+] as const;
+export type HideablePage = (typeof HIDEABLE_PAGES)[number];
+
 export const DEFAULT_SETTINGS = {
   dayStart: '06:00',
   streakAt: 60,
   proteinTarget: null as number | null,
   kcalTarget: null as number | null,
   waterTarget: null as number | null,
+  hiddenPages: [] as HideablePage[],
 };
 
 export const DEFAULT_PRIVACY = {
@@ -28,6 +42,7 @@ export const DEFAULT_PRIVACY = {
   showWeekScore: true,
   showHeatmap: true,
   showMainGoal: true,
+  showAbout: true,
   shareDayPlan: false,
 };
 

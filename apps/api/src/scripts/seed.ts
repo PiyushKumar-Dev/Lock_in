@@ -5,7 +5,7 @@
  *   npm run seed            (from the repo root, or inside apps/api)
  *
  * Creates ONE demo account plus TEN made-up people, all with generic names and generic example plans
- * from the starter templates (nobody's real data):
+ * from the sample plans (nobody's real data):
  *   - demo@example.com / username "demo": 30 days of plans and scores, a few tasks, a main goal,
  *     five friends, and owner of the group "Demo study group".
  *   - ten sample people (sample_*@example.com) with 30 days each, at different consistency levels,
@@ -17,13 +17,8 @@
  * development default printed at the end.
  */
 import { Types } from 'mongoose';
-import {
-  addDays,
-  nowIn,
-  STARTER_CATEGORY_COLORS,
-  STARTER_TEMPLATES,
-  type StarterTemplate,
-} from '@lockin/shared';
+import { addDays, nowIn } from '@lockin/shared';
+import { SAMPLE_COLORS, SAMPLE_PLANS, type SamplePlan } from './samplePlans.js';
 import { connectDb, disconnectDb } from '../db/connect.js';
 import { hashPassword } from '../lib/password.js';
 import { User, userDataModels } from '../models/registry.js';
@@ -45,18 +40,23 @@ const PASSWORD = process.env.DEMO_PASSWORD || 'demo-password-123';
 
 /** Generic made-up people. `rate` = how often a block gets done; `skip` = how often a day is skipped. */
 const PEOPLE = [
-  { username: 'demo', displayName: 'Demo Student', rate: 0.82, skip: 0.08, starter: 'student-library' },
-  { username: 'sample_aarav', displayName: 'Aarav Mehta', rate: 0.9, skip: 0.05, starter: 'student-library' },
-  { username: 'sample_diya', displayName: 'Diya Nair', rate: 0.86, skip: 0.1, starter: 'exam-day' },
-  { username: 'sample_kabir', displayName: 'Kabir Shah', rate: 0.75, skip: 0.12, starter: 'work-day' },
-  { username: 'sample_meera', displayName: 'Meera Iyer', rate: 0.95, skip: 0.03, starter: 'student-library' },
-  { username: 'sample_rohan', displayName: 'Rohan Das', rate: 0.6, skip: 0.2, starter: 'work-day' },
-  { username: 'sample_sara', displayName: 'Sara Khan', rate: 0.8, skip: 0.15, starter: 'exam-day' },
-  { username: 'sample_vikram', displayName: 'Vikram Rao', rate: 0.7, skip: 0.25, starter: 'work-day' },
-  { username: 'sample_anya', displayName: 'Anya Gupta', rate: 0.88, skip: 0.06, starter: 'student-library' },
-  { username: 'sample_ishaan', displayName: 'Ishaan Verma', rate: 0.55, skip: 0.3, starter: 'work-day' },
-  { username: 'sample_zoya', displayName: 'Zoya Ali', rate: 0.92, skip: 0.08, starter: 'exam-day' },
+  { username: 'demo', displayName: 'Demo Student', rate: 0.82, skip: 0.08, plan: 'student-library' },
+  { username: 'sample_aarav', displayName: 'Aarav Mehta', rate: 0.9, skip: 0.05, plan: 'student-library' },
+  { username: 'sample_diya', displayName: 'Diya Nair', rate: 0.86, skip: 0.1, plan: 'exam-day' },
+  { username: 'sample_kabir', displayName: 'Kabir Shah', rate: 0.75, skip: 0.12, plan: 'work-day' },
+  { username: 'sample_meera', displayName: 'Meera Iyer', rate: 0.95, skip: 0.03, plan: 'student-library' },
+  { username: 'sample_rohan', displayName: 'Rohan Das', rate: 0.6, skip: 0.2, plan: 'work-day' },
+  { username: 'sample_sara', displayName: 'Sara Khan', rate: 0.8, skip: 0.15, plan: 'exam-day' },
+  { username: 'sample_vikram', displayName: 'Vikram Rao', rate: 0.7, skip: 0.25, plan: 'work-day' },
+  { username: 'sample_anya', displayName: 'Anya Gupta', rate: 0.88, skip: 0.06, plan: 'student-library' },
+  { username: 'sample_ishaan', displayName: 'Ishaan Verma', rate: 0.55, skip: 0.3, plan: 'work-day' },
+  { username: 'sample_zoya', displayName: 'Zoya Ali', rate: 0.92, skip: 0.08, plan: 'exam-day' },
 ] as const;
+const ABOUT = {
+  'student-library': { role: 'student', focus: 'College' },
+  'exam-day': { role: 'student', focus: 'Board exams' },
+  'work-day': { role: 'employee', focus: 'Learning a new skill' },
+} as const;
 const emailOf = (username: string) => `${username.replace('_', '.')}@example.com`;
 
 /** Same numbers every run (so screenshots and demos are repeatable). */
@@ -83,7 +83,7 @@ async function wipe(ids: Types.ObjectId[]) {
 async function makeDay(
   userId: string,
   date: string,
-  tpl: StarterTemplate,
+  tpl: SamplePlan,
   cats: Map<string, string>,
   rand: () => number,
   rate: number,
@@ -139,6 +139,8 @@ async function main() {
       emailVerified: true,
       onboardedAt: joined,
       privacy: { profile: n === 0 ? 'friends' : 'public' },
+      country: n % 4 === 3 ? 'NP' : 'IN',
+      about: ABOUT[p.plan],
       bio: n === 0 ? 'Demo account. Everything here is sample data.' : 'Sample person for the demo.',
     });
     // createdAt is managed by Mongoose, so set "joined a month ago" directly in the collection.
@@ -146,12 +148,12 @@ async function main() {
     const id = String(user._id);
     ids.push(id);
 
-    const tpl = STARTER_TEMPLATES.find((t) => t.key === p.starter)!;
+    const tpl = SAMPLE_PLANS.find((t) => t.key === p.plan)!;
     const cats = await ensureCategories(
       id,
       [...new Set(tpl.blocks.map((b) => b.category))].map((name) => ({
         name,
-        color: STARTER_CATEGORY_COLORS[name] ?? '#64748b',
+        color: SAMPLE_COLORS[name] ?? '#64748b',
       })),
     );
     const rand = rng(1000 + n * 77);

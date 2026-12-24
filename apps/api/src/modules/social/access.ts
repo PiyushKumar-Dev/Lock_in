@@ -9,8 +9,9 @@ import { Friendship, pairKey } from '../../models/Friendship.js';
  * - "public" profiles: any signed-in person sees the stats the owner chose to show.
  * - "friends" profiles: only accepted friends see stats; others see just the name and picture,
  *   so they can still send a friend request.
- * - "private" profiles: nobody else sees anything; they don't appear in search and can't be sent a
- *   request (they can still send requests themselves, and their accepted friends still see stats).
+ * - "private" profiles: nobody else sees any progress, friends included. They don't appear in search or on
+ *   other people's leaderboards and can't be sent a request (they can still send requests themselves).
+ *   Accepted friends can still open the page, but see only the name and picture.
  */
 
 export const oid = (id: string) => new Types.ObjectId(id);
@@ -39,7 +40,24 @@ export interface Link {
 /** How `viewer` relates to `target`. */
 export async function linkBetween(viewer: string, target: string): Promise<Link> {
   if (viewer === target) return { relation: 'self', requestId: null, blockedByOther: false };
-  const f = await Friendship.findOne({ pair: pairKey(viewer, target) }).lean();
+  return linkFrom(await Friendship.findOne({ pair: pairKey(viewer, target) }).lean(), viewer);
+}
+
+/** The same for several people at once, by their id. People you have no history with are left out. */
+export async function linksTo(viewer: string, targets: Types.ObjectId[]): Promise<Map<string, Link>> {
+  const rows = await Friendship.find({
+    pair: { $in: targets.map((t) => pairKey(viewer, String(t))) },
+  }).lean();
+  return new Map(
+    rows.map((f) => [
+      String(f.requester) === viewer ? String(f.addressee) : String(f.requester),
+      linkFrom(f, viewer),
+    ]),
+  );
+}
+
+type Row = { _id: unknown; requester: unknown; status: string; blockedBy?: unknown };
+function linkFrom(f: Row | null, viewer: string): Link {
   if (!f || f.status === 'declined') return { relation: 'none', requestId: null, blockedByOther: false };
   if (f.status === 'blocked') {
     const mine = String(f.blockedBy) === viewer;
@@ -66,6 +84,7 @@ export function canOpenProfile(visibility: PrivacySettings['profile'], link: Lin
 export function canSeeStats(visibility: PrivacySettings['profile'], link: Link) {
   if (link.relation === 'self') return true;
   if (link.blockedByOther || link.relation === 'blocked') return false;
+  if (visibility === 'private') return false;
   if (visibility === 'public') return true;
   return link.relation === 'friends';
 }

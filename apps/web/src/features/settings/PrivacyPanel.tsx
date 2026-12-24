@@ -1,23 +1,19 @@
-import type { PrivacySettings, ProfileVisibility } from '@lockin/shared';
+import type { PrivacySettings } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { accountApi } from '../../api/account';
+import { SharingChoice } from '../../components/social/SharingChoice';
 import { cn } from '../../lib/cn';
 import { Card } from './Card';
 import { useUpdateMe } from './useMe';
-
-const VIS: Array<[ProfileVisibility, string, string]> = [
-  ['public', 'Public', 'Anyone signed in can see your profile and you can show up on public leaderboards.'],
-  ['friends', 'Friends only', 'Only people you have accepted as friends can see your profile.'],
-  ['private', 'Private', 'Nobody else sees your profile or your place on leaderboards.'],
-];
 
 const TOGGLES: Array<[keyof Omit<PrivacySettings, 'profile'>, string]> = [
   ['showDayScore', "Today's day score"],
   ['showStreak', 'Your streak'],
   ['showWeekScore', 'Your week score'],
-  ['showHeatmap', 'Your year heatmap'],
+  ['showHeatmap', 'Your daily history (year heatmap and weekly or monthly report)'],
+  ['showAbout', "What you're working on"],
   ['showMainGoal', 'Your main goal'],
-  ['shareDayPlan', 'Your day plan (block titles, not notes)'],
+  ['shareDayPlan', 'Your day plan for friends (block titles, not notes)'],
 ];
 
 export function PrivacyPanel() {
@@ -28,34 +24,11 @@ export function PrivacyPanel() {
 
   return (
     <div className="space-y-6">
-      <Card title="Who can see your profile">
-        <div role="radiogroup" aria-label="Profile visibility" className="space-y-2">
-          {VIS.map(([value, label, help]) => (
-            <label
-              key={value}
-              className={cn(
-                'flex cursor-pointer gap-3 rounded-lg border p-3',
-                p.profile === value ? 'border-brand-ink bg-brand-ink/5' : 'border-line',
-              )}
-            >
-              <input
-                type="radio"
-                name="profile"
-                value={value}
-                checked={p.profile === value}
-                onChange={() => save.mutate({ profile: value })}
-                className="mt-1 accent-brand-3"
-              />
-              <span>
-                <span className="block text-sm font-medium">{label}</span>
-                <span className="block text-xs text-muted">{help}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+      <Card title="Who can see your progress">
+        <SharingChoice />
       </Card>
       <Card
-        title="What people who can see your profile see"
+        title="What they can see"
         intro="Your health data (meals, workouts, body), notes and tasks are never shared."
       >
         <ul className="divide-y divide-line-2">

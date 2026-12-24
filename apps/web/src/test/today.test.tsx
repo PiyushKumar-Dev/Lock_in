@@ -47,6 +47,7 @@ const block = (id: string, over: object = {}) => ({
 });
 const score = { score: 0, credit: 0, missed: 0, done: 0, total: 2, plannedMin: 120, qualifies: false };
 
+const formats = [{ id: 'f'.repeat(24), name: 'Exam day', blocks: [{ title: 'Paper', plannedMin: 180 }] }];
 let calls: Array<{ url: string; method: string; body: unknown }> = [];
 function server(dayBlocks: object[]) {
   calls = [];
@@ -75,8 +76,7 @@ function server(dayBlocks: object[]) {
         });
       if (url.includes('/stats/streak'))
         return json({ current: 4, best: 9, streakAt: 60, today: { date: D, score: 0, onLine: false } });
-      if (url.includes('/templates/starters'))
-        return json({ items: [{ key: 'work-day', name: 'Work day', description: 'x', blocks: [{}, {}] }] });
+      if (url.endsWith('/templates')) return json({ items: formats });
       return json({ items: [] });
     }),
   );
@@ -101,16 +101,21 @@ beforeEach(() => {
 });
 
 describe('Today page', () => {
-  it('empty day offers starters and applies one', async () => {
+  it('an empty day offers only the formats you made, and uses one with a tap', async () => {
     server([]);
     renderAt(`/today?date=${D}`);
-    await userEvent.click(await screen.findByRole('button', { name: /Work day/ }));
+    const mine = await screen.findByRole('group', { name: 'My day formats' });
+    expect(
+      within(mine)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Exam day']);
+    await userEvent.click(within(mine).getByRole('button', { name: 'Exam day' }));
     await waitFor(() =>
-      expect(
-        calls.some(
-          (c) => c.url.includes('/apply-template') && (c.body as { starter: string }).starter === 'work-day',
-        ),
-      ).toBe(true),
+      expect(calls.find((c) => c.url.includes('/apply-template'))?.body).toEqual({
+        templateId: 'f'.repeat(24),
+        mode: 'replace',
+      }),
     );
   });
 

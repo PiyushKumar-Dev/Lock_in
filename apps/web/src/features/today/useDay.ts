@@ -68,7 +68,7 @@ export function useDay(date: string) {
       inflight.current--;
       if (inflight.current === 0) {
         qc.invalidateQueries({ queryKey: qk.streak });
-        qc.invalidateQueries({ queryKey: qk.categories }); // applying a starter can create categories
+        qc.invalidateQueries({ queryKey: qk.categories });
         qc.invalidateQueries({ queryKey: ['range'] });
       }
     },

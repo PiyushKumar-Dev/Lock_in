@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nowIn } from '@lockin/shared';
+import { addDays, mondayOf, nowIn } from '@lockin/shared';
 import { people } from './helpers.js';
 import { User } from '../src/models/User.js';
 import { Friendship } from '../src/models/Friendship.js';
@@ -29,7 +29,16 @@ describe('search', () => {
       username: 'user_2',
       displayName: 'User 2',
       avatarUrl: null,
+      relation: 'none',
+      requestId: null,
     });
+    const r = await a!.post('/friends/requests', { username: 'user_2' });
+    expect((await a!.get('/users/search?q=user')).body.items[0]).toMatchObject({
+      relation: 'request_sent',
+      requestId: r.body.id,
+    });
+    await b!.post(`/friends/requests/${r.body.id}/accept`);
+    expect((await a!.get('/users/search?q=user')).body.items[0].relation).toBe('friends');
     expect((await a!.get('/users/search?q=@user_2')).body.items).toHaveLength(1);
     expect((await a!.get('/users/search?q=.*')).body.items).toHaveLength(0); // regex is escaped
     expect((await a!.get('/users/search?q=')).status).toBe(400);
@@ -163,6 +172,59 @@ describe('profiles and privacy', () => {
     await b!.patch('/me/privacy', { profile: 'private' });
     expect((await a!.get('/users/user_2')).status).toBe(404);
     expect((await b!.get('/users/user_2')).body.relation).toBe('self');
+  });
+
+  it('what they work on and their country follow the same rules', async () => {
+    const [a, b] = await people(2);
+    await b!.patch('/me', { country: 'IN', about: { role: 'student', focus: 'JEE' } });
+    const see = async () => (await a!.get('/users/user_2')).body;
+    expect((await see()).country).toBeNull();
+    expect((await see()).stats.about).toBeUndefined();
+    await befriend(a!, b!);
+    expect(await see()).toMatchObject({
+      country: 'IN',
+      stats: { about: { role: 'student', focus: 'JEE' } },
+    });
+    await b!.patch('/me/privacy', { showAbout: false });
+    expect((await see()).stats.about).toBeUndefined();
+    expect((await b!.get('/users/user_2')).body.stats.about.focus).toBe('JEE'); // you see your own
+  });
+
+  it('report: friends see each day so far, unless the daily history is switched off', async () => {
+    const [a, b] = await people(2);
+    await User.collection.updateMany({}, { $set: { createdAt: new Date(Date.now() - 90 * 86_400_000) } });
+    const score = (date: string, s: number) =>
+      DailyScore.create({ userId: b!.id, date, score: s, credit: 1, total: 1, done: 1 });
+    await score(today(), 80);
+    await score(addDays(mondayOf(today()), -2), 40);
+    const url = '/users/user_2/report?period=week';
+    expect((await a!.get(url)).status).toBe(404); // not friends yet
+    await befriend(a!, b!);
+
+    const rep = (await a!.get(url)).body;
+    expect(rep).toMatchObject({
+      period: 'week',
+      from: mondayOf(today()),
+      to: today(),
+      summary: { average: 80, activeDays: 1, best: { date: today(), score: 80 } },
+      previous: { average: 40, activeDays: 1 },
+    });
+    expect(rep.days.at(-1)).toEqual({ date: today(), score: 80 });
+    expect((await a!.get('/users/user_2/report?period=month')).body.from).toBe(`${today().slice(0, 7)}-01`);
+    expect((await a!.get('/users/user_2/report?period=all')).status).toBe(400);
+
+    // Today's score has its own switch, so it is left out of the history too.
+    await b!.patch('/me/privacy', { showDayScore: false });
+    expect((await a!.get(url)).body.summary.activeDays).toBe(0);
+    const heat = (await a!.get('/users/user_2')).body.stats.heatmap as Array<{ date: string }>;
+    expect(heat.map((d) => d.date)).not.toContain(today());
+    expect((await b!.get(url)).body.summary.activeDays).toBe(1);
+
+    await b!.patch('/me/privacy', { showDayScore: true, showHeatmap: false });
+    expect((await a!.get(url)).status).toBe(404);
+    await b!.patch('/me/privacy', { showHeatmap: true });
+    await b!.post(`/friends/${a!.id}/block`);
+    expect((await a!.get(url)).status).toBe(404);
   });
 
   it('shows pending request ids and groups in common', async () => {

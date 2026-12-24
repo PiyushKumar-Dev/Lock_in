@@ -1,6 +1,6 @@
 # API reference: how it works
 
-Lock-in's API has **120 endpoints**, all under `/api/v1`. You don't need to read code to see them: the
+Lock-in's API has **123 endpoints**, all under `/api/v1`. You don't need to read code to see them: the
 server publishes a complete, interactive reference.
 
 ## Where to see it
@@ -56,7 +56,7 @@ routes.ts ──► every router and its URL prefix (the app mounts exactly this
 - The list of endpoints that work **without** signing in is pinned exactly (health, sign-up, login,
   refresh, logout, verify, resend, forgot, reset, username check, and the secret-protected cron URL).
   Accidentally making a private endpoint public fails the test.
-- Spot checks that schemas really reach the docs, and that `/api/openapi.json` has all 120 operations.
+- Spot checks that schemas really reach the docs, and that `/api/openapi.json` has all 123 operations.
 
 ## Adding an endpoint (checklist)
 

@@ -1,9 +1,22 @@
 import { z } from 'zod';
-import { PROFILE_VISIBILITY } from '../constants.js';
+import { FOCUS_MAX, ROLES } from '../about.js';
+import { HIDEABLE_PAGES, PROFILE_VISIBILITY } from '../constants.js';
+import { countryCode } from '../countries.js';
 import { displayName, password, username } from './auth.js';
 import { hhmm, timezone, ymd } from './common.js';
+import { categoryInput } from './planning.js';
 
 const nullableNum = (max: number) => z.number().min(0).max(max).nullable();
+
+export const aboutInput = z.strictObject({
+  role: z.enum(ROLES).nullable(),
+  focus: z
+    .string()
+    .trim()
+    .max(FOCUS_MAX)
+    .nullable()
+    .transform((v) => v || null),
+});
 
 export const profilePatch = z.strictObject({
   displayName: displayName.optional(),
@@ -18,8 +31,15 @@ export const profilePatch = z.strictObject({
     .nullable()
     .optional(),
   timezone: timezone.optional(),
+  country: countryCode.nullable().optional(),
+  about: aboutInput.optional(),
 });
 export type ProfilePatch = z.input<typeof profilePatch>;
+
+const hiddenPages = z
+  .array(z.enum(HIDEABLE_PAGES))
+  .max(HIDEABLE_PAGES.length)
+  .transform((v) => [...new Set(v)]);
 
 export const settingsPatch = z.strictObject({
   dayStart: hhmm.optional(),
@@ -28,6 +48,7 @@ export const settingsPatch = z.strictObject({
   kcalTarget: nullableNum(20000).optional(),
   /** Litres per day. */
   waterTarget: nullableNum(20).optional(),
+  hiddenPages: hiddenPages.optional(),
 });
 export type SettingsPatch = z.input<typeof settingsPatch>;
 
@@ -38,6 +59,7 @@ export const privacyPatch = z.strictObject({
   showWeekScore: z.boolean().optional(),
   showHeatmap: z.boolean().optional(),
   showMainGoal: z.boolean().optional(),
+  showAbout: z.boolean().optional(),
   shareDayPlan: z.boolean().optional(),
 });
 export type PrivacyPatch = z.input<typeof privacyPatch>;
@@ -54,8 +76,12 @@ export const onboardingInput = z.strictObject({
   streakAt: z.number().int().min(1).max(100).optional(),
   mainGoal: mainGoalPut.nullable().optional(),
   profile: z.enum(PROFILE_VISIBILITY).optional(),
-  /** Starter template key to put on today's plan (only if today is still empty). */
-  starter: z.string().max(40).nullable().optional(),
+  about: aboutInput.optional(),
+  /** What they chose to keep track of. Names they already have are left alone. */
+  categories: z.array(categoryInput).max(20).optional(),
+  hiddenPages: hiddenPages.optional(),
+  /** Ignored. Copies of the website cached before day formats still send it. */
+  starter: z.unknown().optional(),
 });
 export type OnboardingInput = z.input<typeof onboardingInput>;
 

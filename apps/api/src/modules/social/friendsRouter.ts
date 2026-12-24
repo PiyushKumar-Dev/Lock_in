@@ -55,12 +55,13 @@ export function friendsRouter() {
     const items: FriendDto[] = rows.flatMap((f) => {
       const u = byId.get(otherOf(f, me));
       if (!u) return [];
+      const open = u.privacy?.profile !== 'private';
       return [
         {
           user: toCard(u),
           since: (f.acceptedAt ?? (f as unknown as { updatedAt: Date }).updatedAt).toISOString(),
-          today: u.privacy?.showDayScore ? (scoreBy.get(String(u._id)) ?? null) : undefined,
-          streak: u.privacy?.showStreak ? (u.stats?.currentStreak ?? 0) : undefined,
+          today: open && u.privacy?.showDayScore ? (scoreBy.get(String(u._id)) ?? null) : undefined,
+          streak: open && u.privacy?.showStreak ? (u.stats?.currentStreak ?? 0) : undefined,
         },
       ];
     });

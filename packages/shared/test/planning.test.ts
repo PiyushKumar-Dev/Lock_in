@@ -4,8 +4,9 @@ import {
   blockInput,
   blockPatch,
   dayPut,
-  STARTER_TEMPLATES,
-  starterByKey,
+  categoryPatch,
+  onboardingInput,
+  settingsPatch,
 } from '../src/index.js';
 
 describe('planning schemas', () => {
@@ -29,21 +30,17 @@ describe('planning schemas', () => {
   it('caps a day at 60 blocks', () => {
     expect(dayPut.safeParse({ blocks: Array.from({ length: 61 }, () => ({})) }).success).toBe(false);
   });
-  it('apply-template needs exactly one source', () => {
+  it('applies only a format the person made: ready-made days are gone', () => {
     expect(applyTemplateInput.safeParse({}).success).toBe(false);
-    expect(applyTemplateInput.safeParse({ starter: 'sunday' }).success).toBe(true);
-    expect(
-      applyTemplateInput.safeParse({ starter: 'sunday', templateId: '64b7f0c2a1b2c3d4e5f60718' }).success,
-    ).toBe(false);
+    expect(applyTemplateInput.safeParse({ starter: 'sunday' }).success).toBe(false);
+    expect(applyTemplateInput.safeParse({ templateId: '64b7f0c2a1b2c3d4e5f60718' }).success).toBe(true);
   });
-  it('ships four generic starters with valid blocks', () => {
-    expect(STARTER_TEMPLATES.map((t) => t.key)).toEqual([
-      'student-library',
-      'work-day',
-      'exam-day',
-      'sunday',
-    ]);
-    expect(starterByKey('nope')).toBeUndefined();
-    for (const t of STARTER_TEMPLATES) for (const b of t.blocks) expect(b.plannedMin).toBeGreaterThan(0);
+  it('changing one thing about a category leaves its icon and place in the menu alone', () => {
+    expect(categoryPatch.parse({ name: 'Painting' })).toEqual({ name: 'Painting' });
+  });
+  it('hides each page once, and never Today or Settings', () => {
+    expect(settingsPatch.parse({ hiddenPages: ['health', 'health'] })).toEqual({ hiddenPages: ['health'] });
+    expect(settingsPatch.safeParse({ hiddenPages: ['today'] }).success).toBe(false);
+    expect(onboardingInput.safeParse({ starter: null }).success).toBe(true); // old cached website
   });
 });

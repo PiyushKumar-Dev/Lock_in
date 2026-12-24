@@ -11,7 +11,7 @@ import { HttpError } from '../../api/client';
 import { useToast } from '../../components/feedback/Toast';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/Field';
+import { PasswordField, TextField } from '../../components/ui/Field';
 import { applyServerErrors } from '../../lib/forms';
 import { Card } from './Card';
 
@@ -87,25 +87,22 @@ function PasswordCard() {
     <Card title="Change password" intro="Other devices signed in to your account will be signed out.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && <Alert>{error}</Alert>}
-        <TextField
+        <PasswordField
           label="Current password"
-          type="password"
           autoComplete="current-password"
           error={errors.current?.message}
           {...register('current')}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
+          <PasswordField
             label="New password"
-            type="password"
             autoComplete="new-password"
             error={errors.next?.message}
             hint="At least 8 characters."
             {...register('next')}
           />
-          <TextField
+          <PasswordField
             label="New password again"
-            type="password"
             autoComplete="new-password"
             error={errors.again?.message}
             {...register('again')}
@@ -163,9 +160,8 @@ function DeleteCard() {
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="off"
           />
-          <TextField
+          <PasswordField
             label="Your password"
-            type="password"
             autoComplete="current-password"
             value={pw}
             onChange={(e) => setPw(e.target.value)}

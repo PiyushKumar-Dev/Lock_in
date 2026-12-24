@@ -7,7 +7,7 @@ import { email, emailCode, password } from '@lockin/shared';
 import { authApi } from '../../api/auth';
 import { applyServerErrors } from '../../lib/forms';
 import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/Field';
+import { PasswordField, TextField } from '../../components/ui/Field';
 import { Alert } from '../../components/ui/Alert';
 import { AuthLayout } from './AuthLayout';
 
@@ -78,16 +78,14 @@ export function ResetPasswordPage() {
           error={errors.code?.message}
           {...register('code')}
         />
-        <TextField
+        <PasswordField
           label="New password"
-          type="password"
           autoComplete="new-password"
           error={errors.password?.message}
           {...register('password')}
         />
-        <TextField
+        <PasswordField
           label="Repeat password"
-          type="password"
           autoComplete="new-password"
           error={errors.confirm?.message}
           {...register('confirm')}

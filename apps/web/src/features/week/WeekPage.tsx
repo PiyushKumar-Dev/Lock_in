@@ -10,6 +10,7 @@ import { shortDate, todayFor, weekdayShort } from '../../lib/dates';
 import { scoreTone } from '../../lib/score';
 import { useSyncedDoc } from '../../lib/useSyncedDoc';
 import { ReadoutCard } from '../today/Readout';
+import { isHidden } from '../../lib/pages';
 import { healthApi, hk } from '../../api/health';
 import { WeekNumbers } from './WeekNumbers';
 
@@ -49,11 +50,14 @@ export function WeekPage() {
     queryFn: () => trackingApi.range(monday, sunday),
   });
   const byDate = new Map((range.data?.days ?? []).map((d) => [d.date, d]));
+  const showHealth = !isHidden(user, 'health');
   const diet = useQuery({
+    enabled: showHealth,
     queryKey: hk.dietRange(monday, sunday),
     queryFn: () => healthApi.dietRange(monday, sunday),
   });
   const workouts = useQuery({
+    enabled: showHealth,
     queryKey: hk.workoutRange(monday, sunday),
     queryFn: () => healthApi.workoutRange(monday, sunday),
   });
@@ -106,12 +110,16 @@ export function WeekPage() {
           sub={`of ${week.goals.length} done`}
         />
         <ReadoutCard label="Day checklists" value={`${countDone(items)}`} sub={`of ${items.length} done`} />
-        <ReadoutCard label="Workout days" value={worked.size} sub="of 7" />
-        <ReadoutCard
-          label="Protein on target"
-          value={proteinDays ?? '–'}
-          sub={proteinDays == null ? 'set a target in Settings' : 'of 7 days'}
-        />
+        {showHealth && (
+          <>
+            <ReadoutCard label="Workout days" value={worked.size} sub="of 7" />
+            <ReadoutCard
+              label="Protein on target"
+              value={proteinDays ?? '–'}
+              sub={proteinDays == null ? 'set a target in Settings' : 'of 7 days'}
+            />
+          </>
+        )}
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-4">

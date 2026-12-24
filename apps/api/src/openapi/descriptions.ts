@@ -76,9 +76,13 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
 
   // ---- Your account
   'GET /me': { s: 'Your account', r: 'MeDto' },
-  'PATCH /me': { s: 'Edit profile (name, username, bio, picture link, time zone)', r: 'MeDto', e: [409] },
+  'PATCH /me': {
+    s: 'Edit profile (name, username, bio, picture link, time zone, country, what you do)',
+    r: 'MeDto',
+    e: [409],
+  },
   'PATCH /me/settings': {
-    s: 'Edit day start, streak line and health targets',
+    s: 'Edit day start, streak line, health targets and hidden pages',
     r: 'MeDto',
     d: 'A new day start re-scores all your days.',
   },
@@ -87,20 +91,42 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   'POST /me/main-goal/achieve': { s: 'Mark the main goal achieved', r: 'MeDto', e: [404] },
   'POST /me/main-goal/reopen': { s: 'Reopen the main goal', r: 'MeDto', e: [404] },
   'DELETE /me/main-goal': { s: 'Remove the main goal', r: 'MeDto' },
-  'POST /me/onboarding': { s: 'Save first-run setup', r: 'MeDto' },
+  'POST /me/onboarding': {
+    s: 'Save first-run setup',
+    r: 'MeDto',
+    d: 'Every field is optional. `categories` creates the ones you do not have yet.',
+  },
 
   // ---- Planning
   'GET /categories': { s: 'Your categories', r: '{ items: CategoryDto[] }' },
   'POST /categories': { s: 'Add a category', r: 'CategoryDto', code: 201, e: [409] },
+  'PUT /categories/order': {
+    s: 'Set the order of your categories (every id, once)',
+    code: 204,
+  },
+  'GET /categories/{id}': {
+    s: 'A category’s page: notes, list, time spent and latest blocks',
+    r: 'CategoryPageDto',
+    e: [404],
+  },
+  'PUT /categories/{id}/page': {
+    s: 'Save the notes and list on a category’s page',
+    r: 'CategoryPageDto',
+    e: [404],
+  },
   'PATCH /categories/{id}': { s: 'Edit a category', r: 'CategoryDto', e: [404, 409] },
   'DELETE /categories/{id}': { s: 'Delete a category (blocks keep no category)', code: 204, e: [404] },
-  'GET /templates/starters': { s: 'The 4 generic starter templates', r: '{ items: StarterTemplate[] }' },
-  'GET /templates': { s: 'Your templates', r: '{ items: TemplateDto[] }' },
-  'GET /templates/{id}': { s: 'One template', r: 'TemplateDto', e: [404] },
-  'POST /templates': { s: 'Create a template', r: 'TemplateDto', code: 201, e: [409] },
-  'POST /templates/from-day/{date}': { s: 'Save a day as a template', r: 'TemplateDto', code: 201, e: [409] },
-  'PATCH /templates/{id}': { s: 'Edit a template', r: 'TemplateDto', e: [404, 409] },
-  'DELETE /templates/{id}': { s: 'Delete a template', code: 204, e: [404] },
+  'GET /templates': { s: 'Your day formats', r: '{ items: TemplateDto[] }' },
+  'GET /templates/{id}': { s: 'One day format', r: 'TemplateDto', e: [404] },
+  'POST /templates': { s: 'Create a day format', r: 'TemplateDto', code: 201, e: [409] },
+  'POST /templates/from-day/{date}': {
+    s: 'Save a day as a day format',
+    r: 'TemplateDto',
+    code: 201,
+    e: [409],
+  },
+  'PATCH /templates/{id}': { s: 'Edit a day format', r: 'TemplateDto', e: [404, 409] },
+  'DELETE /templates/{id}': { s: 'Delete a day format', code: 204, e: [404] },
   'GET /days/{date}': { s: 'One day: blocks, notes and score', r: 'DayDto' },
   'PUT /days/{date}': { s: 'Replace a whole day', r: 'DayDto' },
   'PATCH /days/{date}': { s: 'Edit the day notes', r: 'DayDto' },
@@ -170,14 +196,20 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- People
   'GET /users/search': {
     s: 'Find people by name or username',
-    r: 'Paginated<UserCardDto>',
-    d: 'Leaves out you, private profiles, unconfirmed emails and anyone blocked either way.',
+    r: 'Paginated<PersonDto>',
+    d: 'Each result says how you are connected (friends, request sent…). Leaves out you, private profiles, unconfirmed emails and anyone blocked either way.',
   },
   'GET /users/{username}': {
     s: 'A profile',
     r: 'ProfileDto',
     e: [404],
     d: 'Only the numbers the owner shares. Private profiles and blocks answer 404.',
+  },
+  'GET /users/{username}/report': {
+    s: 'Someone’s week or month so far, day by day',
+    r: 'ReportDto',
+    e: [404],
+    d: 'Follows the "daily history" switch (showHeatmap); 404 when it is not shared with you.',
   },
   'GET /users/{username}/day/{date}': {
     s: 'A friend’s shared plan for a day',
@@ -242,10 +274,10 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
 
   // ---- Community
   'GET /leaderboards': {
-    s: 'A leaderboard (friends, a group, or global)',
+    s: 'A leaderboard (friends, a group, your country, or global)',
     r: 'LeaderboardDto',
     e: [404],
-    d: 'Ranked by Consistency Score; cached 60 s. Only confirmed emails; global shows public profiles only.',
+    d: 'Ranked by Consistency Score; cached 60 s. Only confirmed emails; global and country show public profiles only, and country is always the one you chose.',
   },
   'GET /feed': { s: 'Activity from friends or one group', r: 'Paginated<FeedEventDto>', e: [404] },
   'POST /events/{id}/react': { s: 'React 👏 🔥 or 💪 (replaces yours)', code: 204, e: [404] },

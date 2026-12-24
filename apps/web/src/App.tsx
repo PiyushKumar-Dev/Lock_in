@@ -26,6 +26,9 @@ const SettingsLayout = lazy(() =>
 const CategoriesPanel = lazy(() =>
   import('./features/settings/CategoriesPanel').then((m) => ({ default: m.CategoriesPanel })),
 );
+const AboutPanel = lazy(() =>
+  import('./features/settings/AboutPanel').then((m) => ({ default: m.AboutPanel })),
+);
 const TemplatesPanel = lazy(() =>
   import('./features/settings/TemplatesPanel').then((m) => ({ default: m.TemplatesPanel })),
 );
@@ -82,6 +85,9 @@ const JoinGroupPage = lazy(() =>
 const LeaderboardPage = lazy(() =>
   import('./features/leaderboard/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
 );
+const CategoryPage = lazy(() =>
+  import('./features/sections/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+);
 const page = (el: ReactNode) => (
   <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-line-2" aria-busy="true" />}>
     {el}
@@ -121,6 +127,7 @@ export function AppRoutes() {
           >
             <Route path="/today" element={page(<TodayPage />)} />
             <Route path="/tasks" element={page(<TasksPage />)} />
+            <Route path="/c/:id" element={page(<CategoryPage />)} />
             <Route path="/week" element={page(<WeekPage />)} />
             <Route path="/month" element={page(<MonthPage />)} />
             <Route path="/progress" element={page(<ProgressPage />)} />
@@ -138,7 +145,15 @@ export function AppRoutes() {
             </Route>
             <Route path="/settings" element={page(<SettingsLayout />)}>
               <Route index element={<Navigate to="profile" replace />} />
-              <Route path="profile" element={page(<ProfilePanel />)} />
+              <Route
+                path="profile"
+                element={page(
+                  <div className="space-y-6">
+                    <ProfilePanel />
+                    <AboutPanel />
+                  </div>,
+                )}
+              />
               <Route path="day" element={page(<DayGoalsPanel />)} />
               <Route path="categories" element={page(<CategoriesPanel />)} />
               <Route path="templates" element={page(<TemplatesPanel />)} />

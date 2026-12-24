@@ -678,3 +678,59 @@ now only "done" and red only "missed". Every value is a token at the top of `src
 
 **Speed.** The signed-in pages are no longer part of the first download (`App.tsx`), which cut the first script
 from about 165 kB to 131 kB compressed.
+
+## Sharing, reports and country leaderboards (24 Dec 2026)
+
+Piyush asked for a way to see the password while typing, Instagram-like profiles, progress shared with friends
+or with everyone, and leaderboards for friends, country and the world, like Free Fire. Friends, requests,
+privacy switches and the friends and global boards already existed, so this fills the gaps.
+
+- **Show password:** `PasswordField` in `components/ui/Field.tsx` is a `TextField` with an eye button. Every
+  password box uses it: sign in, sign up, reset, change password, delete account. It starts hidden.
+- **Country:** `users.country` is a two-letter ISO code or null. People pick it themselves (Settings → Profile
+  or the Country tab); it is never guessed. `packages/shared/src/countries.ts` holds the codes, and the browser
+  supplies the names. Existing accounts have none and need no migration.
+- **Country leaderboard:** `GET /leaderboards?scope=country` always uses your own country. It follows the
+  global board's rule (public profiles, confirmed emails). `notListed` now says `no_country` or `not_public`.
+- **Report:** `GET /users/:username/report?period=week|month` gives each day's score, the average, the days
+  scored, the best day and the period before. The profile shows it with your own numbers underneath. It holds
+  nothing the year heatmap didn't already show, so it follows the same switch (`showHeatmap`, now labelled
+  "daily history").
+- **Profiles** show what someone works on (`about`, from the setup questions; switch `showAbout`), their country
+  and their main goal at the top. Your own profile has the "Who can see your progress" choice on it.
+- **Find people** shows Friends, Request sent or Accept request instead of always offering Add friend.
+
+**Two privacy gaps closed.** The settings page promised that with a private profile "nobody else sees your
+profile or your place on leaderboards", but accepted friends still saw the numbers, and friends and group
+boards still listed the person. Private now means only you: `canSeeStats` answers no, and the friends list,
+feed, day plan and boards leave the progress out. Second, switching off "Today's day score" still showed
+today's square in the heatmap; it is now left out there and in the report. Changing privacy or country clears
+the board cache, so it takes effect at once.
+
+## Made for each person (24 Dec 2026)
+
+Piyush pointed out that the app still felt built for one kind of person. It now asks who you are, gives you no
+ready-made days, and lets you decide what is in the menu.
+
+- **Setup** is three short screens: what you do (student, working professional, athlete, artist, business, at
+  home, something else) and what you're working on; what you want to keep up with; your main goal and who can
+  see your progress. Everything can be skipped. Suggestions depend on the answers (NEET offers Biology), but
+  nothing is chosen for you. Day start and the streak line moved out of setup; they keep their defaults and
+  live in Settings → Day & goal.
+- **Day formats** replace templates on screen. The four ready-made days are gone from the app and the API; the
+  demo seed keeps private copies. You name a kind of day, build it, use it, duplicate it, change it, delete it.
+  Days already planned are copies, so changing or deleting a format never alters them. Using a format on a
+  planned day, and deleting a format, can both be undone.
+- **Categories became sections of the menu.** Rather than add a second idea next to categories, a category can
+  now have a place in the menu, an icon, and its own page with time spent, a list and notes. Blocks on Today in
+  that category count towards it automatically.
+- **Hide pages you don't use** (Settings → Menu & categories). Hiding Health also removes its numbers from Today
+  and Week. Hiding deletes nothing.
+
+**Existing accounts** need no migration. The new fields (`about`, `settings.hiddenPages`, and on categories
+`icon`, `inSidebar`, `notes`, `items`) are optional and read as empty when missing, so older accounts keep every
+page, category, format and day. Tests remove these fields from saved rows and check exactly that.
+
+**Worth knowing:** `categoryPatch` is written out by hand instead of using zod's `.partial()`. In zod 4 a
+`.default()` inside an optional field is still filled in, so renaming a category would have silently taken it
+out of the menu. Deleting a category now also clears it from month goals.

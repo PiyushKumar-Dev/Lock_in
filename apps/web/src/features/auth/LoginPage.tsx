@@ -7,7 +7,7 @@ import { authApi } from '../../api/auth';
 import { useAuth } from '../../auth/AuthProvider';
 import { applyServerErrors } from '../../lib/forms';
 import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/Field';
+import { PasswordField, TextField } from '../../components/ui/Field';
 import { Alert } from '../../components/ui/Alert';
 import { AuthLayout } from './AuthLayout';
 
@@ -58,9 +58,8 @@ export function LoginPage() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}

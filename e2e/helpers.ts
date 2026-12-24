@@ -19,7 +19,7 @@ export async function apiUser(request: APIRequestContext, username: string) {
   expect(res.ok(), await res.text()).toBeTruthy();
   const { accessToken } = (await res.json()) as { accessToken: string };
   const done = await request.post('/api/v1/me/onboarding', {
-    data: { starter: null },
+    data: {},
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   expect(done.ok(), await done.text()).toBeTruthy();
@@ -29,7 +29,7 @@ export async function apiUser(request: APIRequestContext, username: string) {
 export async function login(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/today');
 }

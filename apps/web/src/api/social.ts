@@ -6,7 +6,10 @@ import type {
   GroupInput,
   GroupInviteDto,
   Paginated,
+  PersonDto,
   ProfileDto,
+  ReportDto,
+  ReportPeriod,
   SharedDayDto,
   UserCardDto,
 } from '@lockin/shared';
@@ -16,10 +19,12 @@ const items = <T>(p: Promise<{ items: T[] }>) => p.then((r) => r.items);
 
 export const socialApi = {
   search: (q: string, cursor?: string) =>
-    api<Paginated<UserCardDto>>(
+    api<Paginated<PersonDto>>(
       `/users/search?q=${encodeURIComponent(q)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
     ),
   profile: (username: string) => api<ProfileDto>(`/users/${encodeURIComponent(username)}`),
+  report: (username: string, period: ReportPeriod) =>
+    api<ReportDto>(`/users/${encodeURIComponent(username)}/report?period=${period}`),
   sharedDay: (username: string, date: string) =>
     api<SharedDayDto>(`/users/${encodeURIComponent(username)}/day/${date}`),
 
@@ -61,6 +66,7 @@ export const sk = {
   blocked: ['friends', 'blocked'] as const,
   search: (q: string) => ['search', q] as const,
   profile: (u: string) => ['profile', u] as const,
+  report: (u: string, p: ReportPeriod) => ['profile', u, 'report', p] as const,
   sharedDay: (u: string, d: string) => ['profile', u, 'day', d] as const,
   groups: ['groups'] as const,
   group: (id: string) => ['groups', id] as const,

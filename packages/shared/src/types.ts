@@ -1,4 +1,5 @@
-import type { ErrorCode, ProfileVisibility } from './constants.js';
+import type { About } from './about.js';
+import type { ErrorCode, HideablePage, ProfileVisibility } from './constants.js';
 
 export interface ApiError {
   code: ErrorCode;
@@ -17,6 +18,7 @@ export interface UserSettings {
   proteinTarget: number | null;
   kcalTarget: number | null;
   waterTarget: number | null;
+  hiddenPages: HideablePage[];
 }
 
 export interface PrivacySettings {
@@ -26,6 +28,8 @@ export interface PrivacySettings {
   showWeekScore: boolean;
   showHeatmap: boolean;
   showMainGoal: boolean;
+  /** What you're working on (role and focus) on your profile. */
+  showAbout: boolean;
   shareDayPlan: boolean;
 }
 
@@ -45,7 +49,10 @@ export interface MeDto {
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
+  about: About;
   timezone: string;
+  /** Two-letter ISO country code, or null when not given. Puts you on that country's leaderboard. */
+  country: string | null;
   emailVerified: boolean;
   onboarded: boolean;
   settings: UserSettings;

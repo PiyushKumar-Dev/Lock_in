@@ -5,6 +5,10 @@ import { planningApi, qk } from '../../api/planning';
 import { HttpError } from '../../api/client';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
+import { useAuth } from '../../auth/AuthProvider';
+import { todayFor } from '../../lib/dates';
+import { useNavigate } from 'react-router-dom';
+import { useApplyFormat } from '../formats/useApplyFormat';
 
 const blank = (): TemplateBlockDto => ({
   title: '',
@@ -22,11 +26,13 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
   const [rows, setRows] = useState<TemplateBlockDto[]>(t.blocks.length ? t.blocks : [blank()]);
   const set = (i: number, p: Partial<TemplateBlockDto>) =>
     setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...p } : r)));
+  const swap = (i: number, j: number) =>
+    setRows((rs) => rs.map((x, k) => (k === i ? rs[j]! : k === j ? rs[i]! : x)));
   const save = useMutation({
     mutationFn: () => planningApi.patchTemplate(t.id, { name: name.trim(), blocks: rows }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.templates });
-      toast.show('Template saved');
+      toast.show('Day format saved');
       onDone();
     },
     onError: (e) => toast.show(e instanceof HttpError ? e.message : 'Could not save', { tone: 'error' }),
@@ -102,10 +108,21 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
                     className={input}
                   />
                 </td>
-                <td className="w-10 py-1">
+                <td className="py-1 whitespace-nowrap">
+                  {([-1, 1] as const).map((by) => (
+                    <button
+                      key={by}
+                      onClick={() => swap(i, i + by)}
+                      disabled={i + by < 0 || i + by >= rows.length}
+                      className="inline-grid size-8 place-items-center rounded-md text-muted hover:text-ink disabled:opacity-30"
+                      aria-label={by < 0 ? 'Move block up' : 'Move block down'}
+                    >
+                      {by < 0 ? '↑' : '↓'}
+                    </button>
+                  ))}
                   <button
                     onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))}
-                    className="grid size-8 place-items-center rounded-md text-muted hover:text-bad"
+                    className="inline-grid size-8 place-items-center rounded-md text-muted hover:text-bad"
                     aria-label="Remove block"
                   >
                     ×
@@ -125,7 +142,7 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
           Cancel
         </Button>
         <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim()}>
-          Save template
+          Save day format
         </Button>
       </div>
     </div>
@@ -136,6 +153,9 @@ export function TemplatesPanel() {
   const qc = useQueryClient();
   const toast = useToast();
   const list = useQuery({ queryKey: qk.templates, queryFn: planningApi.templates });
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const use = useApplyFormat(todayFor(user?.timezone), () => navigate('/today'));
   const [open, setOpen] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const onErr = (e: unknown) =>
@@ -149,17 +169,31 @@ export function TemplatesPanel() {
     },
     onError: onErr,
   });
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.templates });
+  const create = ({ name, blocks }: Pick<TemplateDto, 'name' | 'blocks'>) =>
+    planningApi.addTemplate({ name, blocks }).then(refresh, onErr);
   const del = useMutation({
-    mutationFn: planningApi.deleteTemplate,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.templates }),
+    mutationFn: (t: TemplateDto) => planningApi.deleteTemplate(t.id),
+    onSuccess: (_r, t) => {
+      refresh();
+      toast.show(`Deleted "${t.name}"`, { ms: 10_000, action: { label: 'Undo', run: () => create(t) } });
+    },
     onError: onErr,
   });
+  /** "Exam day" → "Exam day 2", then 3…: names must be unique. */
+  const copyName = (name: string) => {
+    const taken = new Set(list.data?.map((t) => t.name.toLowerCase()));
+    let n = 2;
+    while (taken.has(`${name.slice(0, 56)} ${n}`.toLowerCase())) n++;
+    return `${name.slice(0, 56)} ${n}`;
+  };
 
   return (
     <section className="max-w-4xl space-y-4">
       <p className="text-sm text-muted">
-        Templates are reusable day plans. Make one here, or plan a day on the Today page and press "Save as
-        template".
+        Every day is different. Build the kinds of day you have, such as a class day, a match day or an exam
+        day, and put one on any date with one tap. You can also plan a day on Today and press "Save as day
+        format". Changing or deleting a format never touches days you already planned.
       </p>
       <form
         className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-4"
@@ -169,12 +203,12 @@ export function TemplatesPanel() {
         }}
       >
         <label className="flex-1 space-y-1.5 text-sm font-medium">
-          New template
+          New day format
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={60}
-            placeholder="e.g. Gym day"
+            placeholder="Name this kind of day"
             className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm font-normal"
           />
         </label>
@@ -186,14 +220,14 @@ export function TemplatesPanel() {
         <div className="h-32 animate-pulse rounded-xl bg-line-2" />
       ) : !list.data?.length ? (
         <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-          No templates yet.
+          No day formats yet. Name your first kind of day above.
         </p>
       ) : (
         <ul className="space-y-2">
           {list.data.map((t) => (
             <li key={t.id} className="rounded-xl border border-line bg-surface">
-              <div className="flex items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+                <div className="min-w-40 flex-1">
                   <p className="truncate font-medium">{t.name}</p>
                   <p className="text-xs text-muted">
                     {t.blocks.length} blocks ·{' '}
@@ -201,6 +235,13 @@ export function TemplatesPanel() {
                     planned
                   </p>
                 </div>
+                <Button
+                  onClick={() => use.mutate({ format: t })}
+                  disabled={!t.blocks.length || use.isPending}
+                  aria-label={`Use ${t.name} today`}
+                >
+                  Use today
+                </Button>
                 <Button
                   variant="secondary"
                   onClick={() => setOpen(open === t.id ? null : t.id)}
@@ -210,8 +251,15 @@ export function TemplatesPanel() {
                 </Button>
                 <Button
                   variant="ghost"
+                  onClick={() => create({ name: copyName(t.name), blocks: t.blocks })}
+                  aria-label={`Duplicate ${t.name}`}
+                >
+                  Duplicate
+                </Button>
+                <Button
+                  variant="ghost"
                   className="text-bad"
-                  onClick={() => del.mutate(t.id)}
+                  onClick={() => del.mutate(t)}
                   aria-label={`Delete ${t.name}`}
                 >
                   Delete

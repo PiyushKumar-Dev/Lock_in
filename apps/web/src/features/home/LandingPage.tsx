@@ -118,7 +118,7 @@ export function LandingPage() {
           </h2>
           <p className="mt-4 max-w-xl text-white/75">
             Every block has a real start and a real length, so you can see when the day is full. Drag to
-            reorder. Save a good day as a template and use it again tomorrow.
+            reorder. Save a good day as your own day format and use it again tomorrow.
           </p>
         </div>
         <div aria-hidden="true" className="mx-auto mt-10 max-w-6xl overflow-x-auto px-5 sm:px-6">

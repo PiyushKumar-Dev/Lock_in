@@ -8,7 +8,7 @@ import { authApi } from '../../api/auth';
 import { useAuth } from '../../auth/AuthProvider';
 import { applyServerErrors } from '../../lib/forms';
 import { Button } from '../../components/ui/Button';
-import { SelectField, TextField } from '../../components/ui/Field';
+import { PasswordField, SelectField, TextField } from '../../components/ui/Field';
 import { Alert } from '../../components/ui/Alert';
 import { useDebounced } from '../../lib/useDebounced';
 import { AuthLayout } from './AuthLayout';
@@ -106,9 +106,8 @@ export function SignupPage() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
           error={errors.password?.message}
           hint="At least 8 characters."

@@ -7,6 +7,7 @@ import {
   periodScore,
   schedule,
   scorePct,
+  spentMin,
   taskScoreDate,
   type BlockStatus,
   type ScoreBlock,
@@ -334,5 +335,16 @@ describe('matches the original tracker exactly (randomised)', () => {
       expect(d.credit).toBeCloseTo(l.credit, 10);
       expect(d.missed).toBe(l.missed);
     }
+  });
+});
+
+describe('spentMin', () => {
+  it('counts actual minutes, else the plan, and nothing for a block that did not happen', () => {
+    expect(spentMin({ plannedMin: 60, status: 'done' })).toBe(60);
+    expect(spentMin({ plannedMin: 60, actualMin: 40, status: 'done' })).toBe(40);
+    expect(spentMin({ plannedMin: 45, status: 'partial' })).toBe(23);
+    expect(spentMin({ plannedMin: null, status: 'done' })).toBe(0);
+    expect(spentMin({ plannedMin: 60, actualMin: 30, status: 'missed' })).toBe(0);
+    expect(spentMin({ plannedMin: 60, status: 'pending' })).toBe(0);
   });
 });

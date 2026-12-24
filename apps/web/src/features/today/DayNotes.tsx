@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react';
 
-export function DayNotes({ notes, onSave }: { notes: string; onSave: (n: string) => void }) {
+export function DayNotes({
+  notes,
+  onSave,
+  placeholder = 'Anything worth remembering about this day',
+}: {
+  notes: string;
+  onSave: (n: string) => void;
+  placeholder?: string;
+}) {
   const [draft, setDraft] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const commit = (v: string) => {
@@ -16,7 +24,7 @@ export function DayNotes({ notes, onSave }: { notes: string; onSave: (n: string)
         id="day-notes"
         rows={4}
         maxLength={5000}
-        placeholder="Anything worth remembering about this day"
+        placeholder={placeholder}
         value={draft ?? notes}
         onChange={(e) => {
           const v = e.target.value;

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import {
   dateParams,
   idParams,
-  STARTER_TEMPLATES,
   templateFromDay,
   templateInput,
   templatePatch,
@@ -16,7 +15,7 @@ import { Template } from '../../models/Template.js';
 import { Day } from '../../models/Day.js';
 import { assertOwnCategories } from '../categories/service.js';
 
-const MAX_TEMPLATES = 30;
+const MAX_TEMPLATES = 60;
 
 type TemplateLike = {
   _id: unknown;
@@ -42,14 +41,10 @@ export const toTemplateDto = (t: TemplateLike): TemplateDto => ({
   })),
 });
 
+/** Day formats: the kinds of day a person has built and saved. Called "templates" in the code and database. */
 export function templatesRouter() {
   const r = Router();
   r.use(requireAuth);
-
-  /** Generic starter templates (not stored per user). */
-  r.get('/starters', (_req, res) => {
-    res.json({ items: STARTER_TEMPLATES });
-  });
 
   r.get('/', async (req, res) => {
     const items = await Template.find({ userId: uid(req) })
@@ -60,14 +55,14 @@ export function templatesRouter() {
 
   r.get('/:id', validate({ params: idParams }), async (req, res) => {
     const t = await Template.findOne({ _id: params<{ id: string }>(req).id, userId: uid(req) }).lean();
-    if (!t) throw notFound('Template not found');
+    if (!t) throw notFound('Day format not found');
     res.json(toTemplateDto(t));
   });
 
   r.post('/', validate({ body: templateInput }), async (req, res) => {
     const userId = uid(req);
     if ((await Template.countDocuments({ userId })) >= MAX_TEMPLATES)
-      throw badRequest(`You can have up to ${MAX_TEMPLATES} templates`);
+      throw badRequest(`You can have up to ${MAX_TEMPLATES} day formats`);
     await assertOwnCategories(
       userId,
       req.body.blocks.map((b: { categoryId: string | null }) => b.categoryId),
@@ -82,7 +77,7 @@ export function templatesRouter() {
     const day = await Day.findOne({ userId, date: params<{ date: string }>(req).date }).lean();
     if (!day?.blocks.length) throw badRequest('That day has no blocks to save');
     if ((await Template.countDocuments({ userId })) >= MAX_TEMPLATES)
-      throw badRequest(`You can have up to ${MAX_TEMPLATES} templates`);
+      throw badRequest(`You can have up to ${MAX_TEMPLATES} day formats`);
     const blocks = [...day.blocks]
       .sort((a, b) => a.position - b.position)
       .map((b) => ({
@@ -108,13 +103,13 @@ export function templatesRouter() {
       { $set: req.body },
       { returnDocument: 'after', runValidators: true },
     );
-    if (!t) throw notFound('Template not found');
+    if (!t) throw notFound('Day format not found');
     res.json(toTemplateDto(t));
   });
 
   r.delete('/:id', validate({ params: idParams }), async (req, res) => {
     const t = await Template.findOneAndDelete({ _id: params<{ id: string }>(req).id, userId: uid(req) });
-    if (!t) throw notFound('Template not found');
+    if (!t) throw notFound('Day format not found');
     res.status(204).end();
   });
 

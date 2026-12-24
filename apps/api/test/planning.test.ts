@@ -3,6 +3,7 @@ import request from 'supertest';
 import { addDays, nowIn } from '@lockin/shared';
 import { app, signup } from './helpers.js';
 import { DailyScore } from '../src/models/DailyScore.js';
+import { Category } from '../src/models/Category.js';
 import { User } from '../src/models/User.js';
 
 const D = '2026-12-14';
@@ -147,24 +148,11 @@ describe('days and blocks', () => {
 });
 
 describe('templates', () => {
-  it('lists generic starters and applying one creates its categories', async () => {
+  it('has no ready-made days: a new account starts with nothing', async () => {
     const { me } = await two();
-    const st = await me.get('/templates/starters');
-    expect(st.body.items.map((t: { key: string }) => t.key)).toContain('work-day');
-    const res = await me.post(`/days/${D}/apply-template`, { starter: 'work-day' });
-    expect(res.status).toBe(200);
-    expect(res.body.blocks.length).toBeGreaterThan(5);
-    expect(
-      res.body.blocks.every(
-        (b: { status: string; categoryId: string }) => b.status === 'pending' && b.categoryId,
-      ),
-    ).toBe(true);
-    const cats = (await me.get('/categories')).body.items.map((c: { name: string }) => c.name);
-    expect(cats).toEqual(expect.arrayContaining(['Work', 'Health', 'Routine']));
-    // applying again reuses the same categories
-    await me.post(`/days/${D}/apply-template`, { starter: 'work-day', mode: 'append' });
-    expect((await me.get('/categories')).body.items).toHaveLength(cats.length);
-    expect((await me.post(`/days/${D}/apply-template`, { starter: 'nope' })).status).toBe(404);
+    expect((await me.get('/templates')).body.items).toEqual([]);
+    expect((await me.get('/categories')).body.items).toEqual([]);
+    expect((await me.post(`/days/${D}/apply-template`, { starter: 'work-day' })).status).toBe(400);
   });
 
   it('save a day as a template, edit it, apply it, delete it', async () => {
@@ -300,5 +288,88 @@ describe("nobody can touch another user's data", () => {
     ]) {
       expect((await anon.get(path)).status).toBe(401);
     }
+  });
+});
+
+describe('category pages', () => {
+  const today = () => nowIn('Asia/Kolkata').date;
+
+  it('goes in the menu with an icon, and renaming it keeps both', async () => {
+    const { me } = await two();
+    const c = (
+      await me.post('/categories', { name: 'Painting', color: '#c11574', icon: '🎨', inSidebar: true })
+    ).body;
+    expect(c).toMatchObject({ icon: '🎨', inSidebar: true });
+    const r = await me.patch(`/categories/${c.id}`, { name: 'Oil painting' });
+    expect(r.body).toMatchObject({ name: 'Oil painting', icon: '🎨', inSidebar: true });
+  });
+
+  it('works for categories saved before icons and pages existed', async () => {
+    const { me } = await two();
+    const made = (await me.post('/categories', { name: 'Study', color: '#2563eb' })).body;
+    await Category.collection.updateOne(
+      { name: 'Study' },
+      { $unset: { icon: '', inSidebar: '', notes: '', items: '' } },
+    );
+    expect((await me.get('/categories')).body.items[0]).toEqual({
+      id: made.id,
+      name: 'Study',
+      color: '#2563eb',
+      icon: '',
+      inSidebar: false,
+      position: 0,
+    });
+    expect((await me.get(`/categories/${made.id}`)).body).toMatchObject({ notes: '', items: [], recent: [] });
+  });
+
+  it('adds up the time spent, and leaves future and unfinished blocks out', async () => {
+    const { me } = await two();
+    const { id } = (await me.post('/categories', { name: 'Painting', color: '#c11574' })).body;
+    await me.put(`/days/${today()}`, {
+      blocks: [
+        { title: 'Sketch', categoryId: id, plannedMin: 60, status: 'done' },
+        { title: 'Colour', categoryId: id, plannedMin: 40, status: 'partial' },
+        { title: 'Varnish', categoryId: id, plannedMin: 30 },
+        { title: 'Lunch', plannedMin: 45, status: 'done' },
+      ],
+    });
+    await me.put(`/days/${addDays(today(), -60)}`, {
+      blocks: [{ title: 'Old one', categoryId: id, plannedMin: 90, actualMin: 100, status: 'done' }],
+    });
+    await me.put(`/days/${addDays(today(), 1)}`, {
+      blocks: [{ title: 'Tomorrow', categoryId: id, plannedMin: 60, status: 'done' }],
+    });
+    const p = (await me.get(`/categories/${id}`)).body;
+    expect(p.time).toEqual({ week: 80, month: 80, total: 180 });
+    expect(p.recent.map((x: { title: string }) => x.title)).toEqual([
+      'Varnish',
+      'Colour',
+      'Sketch',
+      'Old one',
+    ]);
+  });
+
+  it('saves notes and a list, and nobody else can open or change them', async () => {
+    const { me, other } = await two();
+    const { id } = (await me.post('/categories', { name: 'Painting', color: '#c11574' })).body;
+    const page = { notes: 'Buy blue', items: [{ title: 'Finish the lake' }, { title: ' ' }] };
+    const r = await me.put(`/categories/${id}/page`, page);
+    expect(r.body.notes).toBe('Buy blue');
+    expect(r.body.items).toMatchObject([{ title: 'Finish the lake', done: false }]);
+    expect((await other.get(`/categories/${id}`)).status).toBe(404);
+    expect((await other.put(`/categories/${id}/page`, page)).status).toBe(404);
+    // The list everyone's pickers use never carries the private notes.
+    expect((await me.get('/categories')).body.items[0]).not.toHaveProperty('notes');
+  });
+
+  it('keeps your own order', async () => {
+    const { me } = await two();
+    const ids: string[] = [];
+    for (const name of ['A', 'B', 'C'])
+      ids.push((await me.post('/categories', { name, color: '#2563eb' })).body.id);
+    const next = [ids[2]!, ids[0]!, ids[1]!];
+    expect((await me.put('/categories/order', { ids: next })).status).toBe(204);
+    expect((await me.get('/categories')).body.items.map((c: { id: string }) => c.id)).toEqual(next);
+    expect((await me.put('/categories/order', { ids: ids.slice(1) })).status).toBe(400);
   });
 });

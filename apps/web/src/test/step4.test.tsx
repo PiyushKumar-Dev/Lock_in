@@ -10,34 +10,37 @@ describe('Onboarding', () => {
     const me = { ...baseMe, onboarded: false };
     server(me, { 'POST /me/onboarding': () => ({ ...me, onboarded: true }) });
     renderAt('/today');
-    expect(await screen.findByRole('heading', { name: 'Welcome, Test' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'What do you do?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeInTheDocument();
 
-    const streak = screen.getByLabelText('A good day scores at least');
-    await userEvent.clear(streak);
-    await userEvent.type(streak, '0');
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-    await userEvent.clear(streak);
-    await userEvent.type(streak, '70');
+    await userEvent.click(screen.getByRole('button', { name: 'Student' }));
+    await userEvent.click(screen.getByRole('button', { name: 'NEET' }));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    await userEvent.type(screen.getByLabelText('Goal'), 'Finish the course');
+    // The exam's own subjects are offered, but nothing is chosen for them.
+    const offered = screen.getByRole('group', { name: 'Things to keep up with' });
+    expect(within(offered).queryAllByRole('button', { pressed: true })).toEqual([]);
+    await userEvent.click(within(offered).getByRole('button', { name: /Biology/ }));
+    await userEvent.type(screen.getByLabelText('Add your own'), 'Guitar{Enter}');
+    expect(within(offered).getByRole('button', { name: 'Guitar', pressed: true })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Add your own'), 'Painting'); // typed, never pressed Add
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    await userEvent.type(screen.getByLabelText('Goal'), 'Get into a medical college');
     await userEvent.click(screen.getByLabelText(/Just me/));
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Invite friends' })).toBeInTheDocument();
-    expect(screen.getByText(/\/u\/tester$/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.click(screen.getByLabelText(/Work day/));
     await userEvent.click(screen.getByRole('button', { name: 'Start using Lock-in' }));
 
     await waitFor(() => expect(sent('POST', '/me/onboarding')).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: /Welcome/ })).toBeNull());
     expect(sent('POST', '/me/onboarding')[0]!.body).toEqual({
-      dayStart: '06:00',
-      streakAt: 70,
-      mainGoal: { title: 'Finish the course', targetDate: '', company: '' },
+      about: { role: 'student', focus: 'NEET' },
+      categories: [
+        { name: 'Biology', icon: '🧬', color: expect.any(String), inSidebar: true },
+        { name: 'Guitar', icon: '', color: expect.any(String), inSidebar: true },
+        { name: 'Painting', icon: '🎨', color: expect.any(String), inSidebar: true },
+      ],
+      hiddenPages: ['health'],
+      mainGoal: { title: 'Get into a medical college', targetDate: '', company: '' },
       profile: 'private',
-      starter: 'work-day',
     });
     expect(await screen.findByRole('main')).toBeInTheDocument();
   });
@@ -46,7 +49,7 @@ describe('Onboarding', () => {
     server(baseMe);
     renderAt('/welcome');
     expect(await screen.findByRole('main')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /Welcome/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'What do you do?' })).toBeNull();
   });
 });
 
@@ -94,7 +97,7 @@ describe('Privacy', () => {
     server(baseMe);
     renderAt('/settings/privacy');
     await userEvent.click(await screen.findByRole('switch', { name: 'Your streak' }));
-    await userEvent.click(screen.getByLabelText(/Public/));
+    await userEvent.click(screen.getByLabelText(/Everyone/));
     await waitFor(() => expect(sent('PATCH', '/me/privacy')).toHaveLength(2));
     expect(sent('PATCH', '/me/privacy').map((c) => c.body)).toEqual([
       { showStreak: false },

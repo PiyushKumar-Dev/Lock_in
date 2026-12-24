@@ -1,5 +1,13 @@
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
-import { DEFAULT_PRIVACY, DEFAULT_SETTINGS, PROFILE_VISIBILITY, USERNAME_RE } from '@lockin/shared';
+import {
+  DEFAULT_PRIVACY,
+  DEFAULT_SETTINGS,
+  HIDEABLE_PAGES,
+  FOCUS_MAX,
+  PROFILE_VISIBILITY,
+  ROLES,
+  USERNAME_RE,
+} from '@lockin/shared';
 
 const settingsSchema = new Schema(
   {
@@ -8,6 +16,7 @@ const settingsSchema = new Schema(
     proteinTarget: { type: Number, default: null, min: 0 },
     kcalTarget: { type: Number, default: null, min: 0 },
     waterTarget: { type: Number, default: null, min: 0 },
+    hiddenPages: { type: [{ type: String, enum: HIDEABLE_PAGES }], default: [] },
   },
   { _id: false },
 );
@@ -20,7 +29,17 @@ const privacySchema = new Schema(
     showWeekScore: { type: Boolean, default: DEFAULT_PRIVACY.showWeekScore },
     showHeatmap: { type: Boolean, default: DEFAULT_PRIVACY.showHeatmap },
     showMainGoal: { type: Boolean, default: DEFAULT_PRIVACY.showMainGoal },
+    showAbout: { type: Boolean, default: DEFAULT_PRIVACY.showAbout },
     shareDayPlan: { type: Boolean, default: DEFAULT_PRIVACY.shareDayPlan },
+  },
+  { _id: false },
+);
+
+/** What the person told us in setup. Both stay null for accounts made before this existed. */
+const aboutSchema = new Schema(
+  {
+    role: { type: String, enum: [...ROLES, null], default: null },
+    focus: { type: String, default: null, maxlength: FOCUS_MAX },
   },
   { _id: false },
 );
@@ -57,7 +76,10 @@ const userSchema = new Schema(
     displayName: { type: String, required: true, trim: true, maxlength: 40 },
     avatarUrl: { type: String, default: null, maxlength: 500 },
     bio: { type: String, default: null, maxlength: 160 },
+    about: { type: aboutSchema, default: () => ({}) },
     timezone: { type: String, required: true },
+    /** ISO country code the person chose, for the country leaderboard. Never guessed. */
+    country: { type: String, default: null, match: /^[A-Z]{2}$/ },
     emailVerified: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, default: null, select: false },
@@ -76,6 +98,7 @@ userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ username: 1 }, { unique: true });
 userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 userSchema.index({ 'privacy.profile': 1, emailVerified: 1 }); // global boards + search eligibility
+userSchema.index({ country: 1, 'privacy.profile': 1 }); // country boards
 userSchema.index({ timezone: 1 }); // hourly cron fan-out by local time
 
 export type UserAttrs = InferSchemaType<typeof userSchema>;

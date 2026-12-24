@@ -26,7 +26,7 @@ Other documents:
 
 - [deployment.md](deployment.md): how Lock-in goes live (Vercel, Render, Atlas, Brevo) and the CI/CD
   pipeline (GitHub Actions checks, Vercel and Render deploy main after the checks pass, Jenkins checks and smoke-tests), step by step.
-- [api.md](api.md): the API reference (all 120 endpoints at `/api/docs`), how it is generated from the
+- [api.md](api.md): the API reference (all 123 endpoints at `/api/docs`), how it is generated from the
   code, and how to try signed-in endpoints.
 - [security-review.md](security-review.md): the code and security review of 17 Dec 2026: what was
   checked, every problem found and how it was fixed, and the risks accepted on purpose.

@@ -122,9 +122,9 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
             "You're not on this board yet: confirm your email first (see the banner at the top)."
           ) : (
             <>
-              Your profile is private, so you don't appear on the global board.{' '}
+              You're not on this board, because only people who share with everyone are.{' '}
               <Link to="/settings/privacy" className="font-medium underline underline-offset-4">
-                Privacy settings
+                Change who sees your progress
               </Link>
             </>
           )}

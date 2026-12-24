@@ -12,7 +12,6 @@ export default defineConfig({
         'src/schemas/planning.ts',
         'src/schemas/tracking.ts',
         'src/schemas/account.ts',
-        'src/starters.ts',
       ],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
