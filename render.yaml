@@ -8,9 +8,9 @@ services:
     plan: free
     region: singapore # closest to India; change if your users are elsewhere
     branch: main
-    # Jenkins deploys (via the deploy hook) only after every check has passed, so Render doesn't
-    # deploy on its own when you push.
-    autoDeployTrigger: 'off'
+    # Deploy each push to main, but only after its GitHub checks (CI) have passed. A red commit never
+    # goes live. Jenkins can still force a redeploy through the deploy hook (DEPLOY parameter).
+    autoDeployTrigger: checksPass
     # --include=dev: the TypeScript build tools are devDependencies and NODE_ENV=production would skip them.
     buildCommand: npm ci --include=dev && npm run build -w @lockin/shared && npm run build -w @lockin/api
     startCommand: npm start -w @lockin/api

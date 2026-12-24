@@ -609,3 +609,16 @@ summary, `/stats/streak`, `/me` and profiles all give the same number. New test 
 Not bugs, for the record: every full page load asks `/auth/refresh` first, so signed-out pages show one 401
 in the browser console (that is how the app learns you're signed out); and the leaderboards stay empty for
 unconfirmed accounts by design.
+
+### Deploys straight from GitHub (24 Dec 2026)
+
+Piyush wanted the website to update from GitHub by itself instead of clicking **Create Deployment**. Now:
+
+- `apps/web/vercel.json`: `git.deploymentEnabled` is `{ "*": false, "main": true }`, so every push to `main`
+  deploys the site and other branches (Dependabot's) don't. Vercel's **Deployment Checks** (a dashboard
+  setting) hold the switch-over until the GitHub Actions checks are green.
+- `render.yaml`: `autoDeployTrigger: checksPass`, so Render deploys `main` after GitHub's checks pass. The
+  existing service needs the same setting picked once in its dashboard (Auto-Deploy → After CI Checks Pass).
+- `Jenkinsfile`: the two deploy stages now only run when the new `DEPLOY` parameter is ticked, so Jenkins
+  doesn't deploy the same commit a second time; its smoke test waits up to 20 minutes for Render.
+- `docs/deployment.md` explains the new flow and that the website and API go live a few minutes apart.

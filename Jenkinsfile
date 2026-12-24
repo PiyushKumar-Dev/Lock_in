@@ -1,10 +1,15 @@
 // Lock-in CI/CD pipeline (Jenkins declarative pipeline).
 //
 // Every branch: install → quality checks (format, lint, typecheck, in parallel) → tests → build →
-// dependency audit. On `main` only, and only if all of that passed: deploy the API to Render, deploy
-// the website to Vercel, then smoke-test both. Setup: docs/deployment.md, section "Jenkins".
+// dependency audit. On `main`: smoke-test the live site once Render and Vercel have put this commit live.
 //
-// Credentials it uses (Jenkins → Manage Jenkins → Credentials, kind "Secret text"):
+// Deploying (since 24 Dec 2026): Vercel and Render deploy `main` themselves, straight from GitHub, once the
+// GitHub Actions checks pass. Jenkins does NOT deploy by default, so the same commit never goes out twice.
+// The deploy stages are still here for a manual redeploy: "Build with Parameters" → tick DEPLOY.
+// Setup: docs/deployment.md, section "Jenkins".
+//
+// Credentials it uses (Jenkins → Manage Jenkins → Credentials, kind "Secret text"; the first four only
+// matter when you tick DEPLOY):
 //   render-deploy-hook   Render → lock-in-api → Settings → Deploy Hook (a URL)
 //   vercel-token         Vercel → Account Settings → Tokens
 //   vercel-org-id        orgId from apps/web/.vercel/project.json after `npx vercel link`
@@ -20,6 +25,11 @@ pipeline {
     timeout(time: 45, unit: 'MINUTES')
     buildDiscarder(logRotator(numToKeepStr: '20'))
     disableConcurrentBuilds()
+  }
+
+  parameters {
+    booleanParam(name: 'DEPLOY', defaultValue: false,
+      description: 'Also push this build to Render and Vercel (normally they deploy from GitHub on their own)')
   }
 
   // Jenkins on your PC can't receive GitHub webhooks (it isn't on the internet), so it checks the
@@ -89,7 +99,7 @@ pipeline {
     }
 
     stage('Deploy API (Render)') {
-      when { branch 'main' }
+      when { allOf { branch 'main'; expression { params.DEPLOY } } }
       steps {
         withCredentials([string(credentialsId: 'render-deploy-hook', variable: 'RENDER_HOOK')]) {
           sh 'curl --fail --silent --show-error -X POST "$RENDER_HOOK" > /dev/null && echo "Render deploy started"'
@@ -98,7 +108,7 @@ pipeline {
     }
 
     stage('Deploy website (Vercel)') {
-      when { branch 'main' }
+      when { allOf { branch 'main'; expression { params.DEPLOY } } }
       steps {
         withCredentials([
           string(credentialsId: 'vercel-token', variable: 'VERCEL_TOKEN'),
@@ -122,15 +132,15 @@ pipeline {
           string(credentialsId: 'lockin-site-url', variable: 'SITE_URL'),
           string(credentialsId: 'lockin-api-url', variable: 'API_URL')
         ]) {
-          // Render takes a few minutes to build. /health reports the commit it runs (RENDER_GIT_COMMIT),
+          // Render deploys after the GitHub checks pass and then takes a few minutes to build (up to 20 min here). /health reports the commit it runs (RENDER_GIT_COMMIT),
           // so wait until it reports this build's commit, then check the website and that the website
           // reaches the API through its /api rewrite.
           sh '''
             want=$(echo "$GIT_COMMIT" | cut -c1-7)
-            for i in $(seq 1 40); do
+            for i in $(seq 1 60); do
               got=$(curl --silent --max-time 20 "$API_URL/health" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{}})")
               if [ "$got" = "$want" ]; then echo "API is running $want"; break; fi
-              echo "Waiting for the new API version ($i/40): running '${got:-none}', want '$want'"; sleep 20
+              echo "Waiting for the new API version ($i/60): running '${got:-none}', want '$want'"; sleep 20
             done
             [ "$got" = "$want" ] || { echo "API never switched to $want"; exit 1; }
             curl --fail --silent --show-error --max-time 20 "$API_URL/health"
