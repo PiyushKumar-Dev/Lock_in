@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FOCUS_MAX, ROLES } from '../about.js';
 import { HIDEABLE_PAGES, PROFILE_VISIBILITY } from '../constants.js';
+import { countryCode } from '../countries.js';
 import { displayName, password, username } from './auth.js';
 import { hhmm, timezone, ymd } from './common.js';
 import { categoryInput } from './planning.js';
@@ -30,6 +31,7 @@ export const profilePatch = z.strictObject({
     .nullable()
     .optional(),
   timezone: timezone.optional(),
+  country: countryCode.nullable().optional(),
   about: aboutInput.optional(),
 });
 export type ProfilePatch = z.input<typeof profilePatch>;
@@ -57,6 +59,7 @@ export const privacyPatch = z.strictObject({
   showWeekScore: z.boolean().optional(),
   showHeatmap: z.boolean().optional(),
   showMainGoal: z.boolean().optional(),
+  showAbout: z.boolean().optional(),
   shareDayPlan: z.boolean().optional(),
 });
 export type PrivacyPatch = z.input<typeof privacyPatch>;

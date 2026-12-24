@@ -28,6 +28,8 @@ export interface PrivacySettings {
   showWeekScore: boolean;
   showHeatmap: boolean;
   showMainGoal: boolean;
+  /** What you're working on (role and focus) on your profile. */
+  showAbout: boolean;
   shareDayPlan: boolean;
 }
 
@@ -49,6 +51,8 @@ export interface MeDto {
   bio: string | null;
   about: About;
   timezone: string;
+  /** Two-letter ISO country code, or null when not given. Puts you on that country's leaderboard. */
+  country: string | null;
   emailVerified: boolean;
   onboarded: boolean;
   settings: UserSettings;

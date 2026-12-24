@@ -76,7 +76,7 @@ function Page({ id }: { id: string }) {
           value={cat.name}
           maxLength={30}
           onCommit={(v) => v.trim() && cats.patch.mutate({ id, name: v.trim() })}
-          className="h-11 max-w-sm flex-1 px-1 text-2xl font-semibold tracking-tight"
+          className="h-11! max-w-sm flex-1 px-1! text-2xl! font-semibold tracking-tight"
         />
         <input
           type="color"

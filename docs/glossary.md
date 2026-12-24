@@ -73,6 +73,7 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **Main goal**: the one big goal shown at the top of every page with a countdown to its target date.
 - **Daily numbers** (metrics): anything you count each day (pages read, steps, screen time), with an optional
   target and whether higher or lower is better. Logged on Today, summed on Week.
+- **Day format**: a kind of day you built and saved (exam day, match day) to use again. The code and database call it a _template_.
 - **Onboarding**: the short setup at `/welcome` that a new account sees once.
 - **Dry run**: running the import without saving anything, to show a preview of what would come in.
 - **Merge vs replace** (import): merge adds only what you don't have yet; replace deletes your plans, tasks
@@ -81,7 +82,8 @@ Short, plain definitions of the words used in these docs and in the code. Groupe
 - **Registry** (`models/registry.ts`): the list of every collection holding a user's data, so export, replace
   and delete-account never miss one.
 - **Relation**: how you relate to someone: yourself, friends, request sent, request received, none, or blocked.
-- **Profile visibility**: public (any signed-in person), friends only (default), or private (only friends).
+- **Profile visibility**: public (any signed-in person), friends only (default), or private (only you; friends see just your name and picture).
+- **Report**: someone's week or month so far, day by day, on their profile. Part of their "daily history".
 - **Invite code**: 6 characters (no look-alike letters) that let someone join a group; the owner can replace it.
 - **Card** (`UserCardDto`): the minimum shown about a person in lists: name, username, picture.
 - **Consistency Score (CS)**: the leaderboard number: 70% your average day score + 30% how many days you showed up.

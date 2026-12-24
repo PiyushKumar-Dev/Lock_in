@@ -146,6 +146,7 @@ function FindPeople() {
   const add = useSocialAction(socialApi.sendRequest, (r) =>
     r.status === 'accepted' ? "They'd already asked you. You're now friends!" : 'Request sent',
   );
+  const accept = useSocialAction(socialApi.accept, "You're now friends");
   return (
     <div className="space-y-4">
       <input
@@ -170,15 +171,25 @@ function FindPeople() {
               key={u.id}
               user={u}
               actions={
-                <Button
-                  variant="secondary"
-                  className="h-8 px-3 text-xs"
-                  loading={add.isPending && add.variables === u.username}
-                  onClick={() => add.mutate(u.username)}
-                  aria-label={`Add ${u.displayName} as a friend`}
-                >
-                  Add friend
-                </Button>
+                u.relation === 'friends' || u.relation === 'request_sent' ? (
+                  <span className="text-sm text-muted">
+                    {u.relation === 'friends' ? 'Friends' : 'Request sent'}
+                  </span>
+                ) : u.relation === 'request_received' ? (
+                  <Button className="h-8 px-3 text-xs" onClick={() => accept.mutate(u.requestId!)}>
+                    Accept request
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    className="h-8 px-3 text-xs"
+                    loading={add.isPending && add.variables === u.username}
+                    onClick={() => add.mutate(u.username)}
+                    aria-label={`Add ${u.displayName} as a friend`}
+                  >
+                    Add friend
+                  </Button>
+                )
               }
             />
           ))}
@@ -232,7 +243,13 @@ export function FriendsPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Friends</h1>
-          <p className="text-sm text-muted">Friends can see the numbers you share in Settings → Privacy.</p>
+          <p className="text-sm text-muted">
+            See how your friends are doing. You choose what they see of yours in{' '}
+            <Link to="/settings/privacy" className="underline underline-offset-4">
+              Settings → Privacy
+            </Link>
+            .
+          </p>
         </div>
         <Link to="/groups" className="text-sm font-medium underline underline-offset-4">
           Your groups →

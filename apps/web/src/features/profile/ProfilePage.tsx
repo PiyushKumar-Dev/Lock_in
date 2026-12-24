@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { daysBetween, nowIn, type ProfileDto } from '@lockin/shared';
+import { aboutLine, daysBetween, nowIn, type ProfileDto } from '@lockin/shared';
 import { socialApi, sk } from '../../api/social';
 import { HttpError } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
@@ -9,6 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { ReadoutCard } from '../today/Readout';
 import { YearHeatmap } from '../progress/YearHeatmap';
 import { useSocialAction } from '../friends/useSocial';
+import { ReportCard } from './ReportCard';
+import { SharingChoice } from '../../components/social/SharingChoice';
+import { countryName } from '../../lib/countries';
 import { monthLabel } from '../../lib/dates';
 
 function RelationButtons({ p }: { p: ProfileDto }) {
@@ -93,6 +96,8 @@ export function ProfilePage() {
   const p = q.data!;
   const s = p.stats;
   const goal = s.mainGoal;
+  const about = aboutLine(s.about);
+  const first = p.displayName.split(' ')[0];
   const today = s.today?.date ?? nowIn(user?.timezone ?? 'UTC').date;
   const daysLeft = goal?.targetDate && !goal.done ? daysBetween(today, goal.targetDate) : null;
 
@@ -100,12 +105,17 @@ export function ProfilePage() {
     <div className="max-w-4xl space-y-6">
       <header className="flex flex-wrap items-start gap-4">
         <Avatar name={p.displayName} url={p.avatarUrl} size="lg" />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 basis-56 space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{p.displayName}</h1>
           <p className="text-sm text-muted">
             @{p.username} · {p.friendCount} {p.friendCount === 1 ? 'friend' : 'friends'} · joined{' '}
             {monthLabel(p.joinedAt.slice(0, 7))}
           </p>
+          {(about || p.country) && (
+            <p className="text-sm font-medium">
+              {[about, p.country && countryName(p.country)].filter(Boolean).join(' · ')}
+            </p>
+          )}
           {p.bio && <p className="text-sm">{p.bio}</p>}
           {p.relation === 'friends' && <p className="text-xs font-medium text-good">Friends</p>}
           {p.groupsInCommon.length > 0 && (
@@ -129,18 +139,42 @@ export function ProfilePage() {
         <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
           {p.relation === 'blocked'
             ? "You've blocked this person."
-            : `${p.displayName.split(' ')[0]} shares their progress with friends only.`}
+            : p.visibility === 'private'
+              ? `${first} keeps their progress private.`
+              : `${first} shares their progress with friends only.`}
         </p>
       ) : (
         <>
           {p.relation === 'self' && (
-            <p className="text-sm text-muted">
-              This is how your profile looks to people allowed to see it. Choose what they see in{' '}
-              <Link to="/settings/privacy" className="underline underline-offset-4">
-                Settings → Privacy
-              </Link>
-              .
-            </p>
+            <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+              <h2 className="font-semibold">Who can see your progress</h2>
+              <SharingChoice />
+              <p className="text-sm text-muted">
+                Choose exactly which numbers they see in{' '}
+                <Link to="/settings/privacy" className="underline underline-offset-4">
+                  Settings → Privacy
+                </Link>
+                .
+              </p>
+            </section>
+          )}
+          {goal && (
+            <section className="rounded-xl border border-line bg-surface p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Main goal</p>
+              <p className="mt-1 font-medium">
+                {goal.title}
+                {goal.company && <span className="text-muted"> · {goal.company}</span>}
+              </p>
+              <p className="text-sm text-muted">
+                {goal.done
+                  ? 'Achieved 🎉'
+                  : daysLeft != null
+                    ? daysLeft >= 0
+                      ? `${daysLeft} days left`
+                      : `${-daysLeft} days past the target date`
+                    : 'No target date'}
+              </p>
+            </section>
           )}
           <section aria-label="Shared numbers" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {s.today && (
@@ -162,24 +196,6 @@ export function ProfilePage() {
               />
             )}
           </section>
-          {goal && (
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Main goal</p>
-              <p className="mt-1 font-medium">
-                {goal.title}
-                {goal.company && <span className="text-muted"> · {goal.company}</span>}
-              </p>
-              <p className="text-sm text-muted">
-                {goal.done
-                  ? 'Achieved 🎉'
-                  : daysLeft != null
-                    ? daysLeft >= 0
-                      ? `${daysLeft} days left`
-                      : `${-daysLeft} days past the target date`
-                    : 'No target date'}
-              </p>
-            </section>
-          )}
           {s.sharesDayPlan && (p.relation === 'friends' || p.relation === 'self') && (
             <Link
               to={`/u/${p.username}/day/${today}`}
@@ -188,6 +204,7 @@ export function ProfilePage() {
               See {p.relation === 'self' ? 'your' : 'their'} plan for today →
             </Link>
           )}
+          {s.heatmap && <ReportCard username={p.username} name={first!} self={p.relation === 'self'} />}
           {s.heatmap && (
             <section className="rounded-xl border border-line bg-surface p-4">
               <h2 className="mb-3 font-semibold">{today.slice(0, 4)}</h2>

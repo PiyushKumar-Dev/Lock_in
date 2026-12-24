@@ -4,7 +4,7 @@ import { objectId } from './common.js';
 import type { UserCardDto } from './social.js';
 
 // ---------- leaderboards
-export const LEADERBOARD_SCOPES = ['friends', 'group', 'global'] as const;
+export const LEADERBOARD_SCOPES = ['friends', 'group', 'country', 'global'] as const;
 export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
 export const leaderboardQuery = z
   .strictObject({
@@ -38,11 +38,13 @@ export interface LeaderboardDto {
   scope: LeaderboardScope;
   period: (typeof PERIODS)[number];
   groupId: string | null;
+  /** The country this board is for (scope "country"): always your own. */
+  country: string | null;
   rows: LeaderboardRowDto[];
   /** Your own row (so it can be pinned at the bottom when you're off-screen), or null if you're not on it. */
   me: LeaderboardRowDto | null;
   /** Why you aren't on this board, if you aren't. */
-  notListed: 'unverified' | 'private' | null;
+  notListed: 'unverified' | 'no_country' | 'not_public' | null;
   total: number;
   nextCursor: string | null;
   updatedAt: string;

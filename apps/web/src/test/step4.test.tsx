@@ -97,7 +97,7 @@ describe('Privacy', () => {
     server(baseMe);
     renderAt('/settings/privacy');
     await userEvent.click(await screen.findByRole('switch', { name: 'Your streak' }));
-    await userEvent.click(screen.getByLabelText(/Public/));
+    await userEvent.click(screen.getByLabelText(/Everyone/));
     await waitFor(() => expect(sent('PATCH', '/me/privacy')).toHaveLength(2));
     expect(sent('PATCH', '/me/privacy').map((c) => c.body)).toEqual([
       { showStreak: false },

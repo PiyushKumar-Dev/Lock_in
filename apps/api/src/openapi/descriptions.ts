@@ -77,7 +77,7 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- Your account
   'GET /me': { s: 'Your account', r: 'MeDto' },
   'PATCH /me': {
-    s: 'Edit profile (name, username, bio, picture link, time zone, what you do)',
+    s: 'Edit profile (name, username, bio, picture link, time zone, country, what you do)',
     r: 'MeDto',
     e: [409],
   },
@@ -196,14 +196,20 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
   // ---- People
   'GET /users/search': {
     s: 'Find people by name or username',
-    r: 'Paginated<UserCardDto>',
-    d: 'Leaves out you, private profiles, unconfirmed emails and anyone blocked either way.',
+    r: 'Paginated<PersonDto>',
+    d: 'Each result says how you are connected (friends, request sent…). Leaves out you, private profiles, unconfirmed emails and anyone blocked either way.',
   },
   'GET /users/{username}': {
     s: 'A profile',
     r: 'ProfileDto',
     e: [404],
     d: 'Only the numbers the owner shares. Private profiles and blocks answer 404.',
+  },
+  'GET /users/{username}/report': {
+    s: 'Someone’s week or month so far, day by day',
+    r: 'ReportDto',
+    e: [404],
+    d: 'Follows the "daily history" switch (showHeatmap); 404 when it is not shared with you.',
   },
   'GET /users/{username}/day/{date}': {
     s: 'A friend’s shared plan for a day',
@@ -268,10 +274,10 @@ export const ROUTE_DOCS: Record<string, RouteDoc> = {
 
   // ---- Community
   'GET /leaderboards': {
-    s: 'A leaderboard (friends, a group, or global)',
+    s: 'A leaderboard (friends, a group, your country, or global)',
     r: 'LeaderboardDto',
     e: [404],
-    d: 'Ranked by Consistency Score; cached 60 s. Only confirmed emails; global shows public profiles only.',
+    d: 'Ranked by Consistency Score; cached 60 s. Only confirmed emails; global and country show public profiles only, and country is always the one you chose.',
   },
   'GET /feed': { s: 'Activity from friends or one group', r: 'Paginated<FeedEventDto>', e: [404] },
   'POST /events/{id}/react': { s: 'React 👏 🔥 or 💪 (replaces yours)', code: 204, e: [404] },

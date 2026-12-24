@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { USERNAME_RE, type ProfileVisibility } from '../constants.js';
+import type { About } from '../about.js';
+import { REPORT_PERIODS, type ReportSummary } from '../report.js';
 import type { MainGoal } from '../types.js';
 import { objectId, ymd } from './common.js';
 
@@ -17,6 +19,7 @@ export const usernameParams = z.strictObject({
   username: z.string().trim().toLowerCase().regex(USERNAME_RE, 'Not a valid username'),
 });
 export const userDayParams = usernameParams.extend({ date: ymd });
+export const reportQuery = z.strictObject({ period: z.enum(REPORT_PERIODS).default('week') });
 export const userIdParams = z.strictObject({ userId: objectId });
 export const searchQuery = z.strictObject({
   q: z.string().trim().min(1, 'Type at least 1 character').max(40),
@@ -50,18 +53,28 @@ export interface UserCardDto {
   avatarUrl: string | null;
 }
 
+/** A search result: the person plus how you're connected, so the list shows the right button. */
+export interface PersonDto extends UserCardDto {
+  relation: Relation;
+  requestId: string | null;
+}
+
 export interface ProfileStatsDto {
   /** Each field is present only if that person's privacy settings allow it. */
   today?: { date: string; score: number | null };
   streak?: { current: number; best: number };
   week?: { monday: string; score: number | null };
   mainGoal?: MainGoal | null;
+  /** What they're working on (role and focus). */
+  about?: About;
   heatmap?: Array<{ date: string; score: number | null }>;
   sharesDayPlan?: boolean;
 }
 
 export interface ProfileDto extends UserCardDto {
   bio: string | null;
+  /** Two-letter country code, if they gave one and you may see their progress. */
+  country: string | null;
   visibility: ProfileVisibility;
   relation: Relation;
   /** Id of the pending friend request between you, if any (to accept, decline or cancel it). */
@@ -72,6 +85,18 @@ export interface ProfileDto extends UserCardDto {
   friendCount: number;
   groupsInCommon: Array<{ id: string; name: string }>;
   joinedAt: string;
+}
+
+/** Someone's week or month so far. Only sent when they share their daily history with you. */
+export interface ReportDto {
+  period: (typeof REPORT_PERIODS)[number];
+  from: string;
+  to: string;
+  /** Every day of the period so far; null = no score that day. */
+  days: Array<{ date: string; score: number | null }>;
+  summary: ReportSummary;
+  /** The whole week or month before, or null if they hadn't joined yet. */
+  previous: ReportSummary | null;
 }
 
 export interface FriendDto {

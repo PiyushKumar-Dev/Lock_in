@@ -29,6 +29,7 @@ const privacySchema = new Schema(
     showWeekScore: { type: Boolean, default: DEFAULT_PRIVACY.showWeekScore },
     showHeatmap: { type: Boolean, default: DEFAULT_PRIVACY.showHeatmap },
     showMainGoal: { type: Boolean, default: DEFAULT_PRIVACY.showMainGoal },
+    showAbout: { type: Boolean, default: DEFAULT_PRIVACY.showAbout },
     shareDayPlan: { type: Boolean, default: DEFAULT_PRIVACY.shareDayPlan },
   },
   { _id: false },
@@ -77,6 +78,8 @@ const userSchema = new Schema(
     bio: { type: String, default: null, maxlength: 160 },
     about: { type: aboutSchema, default: () => ({}) },
     timezone: { type: String, required: true },
+    /** ISO country code the person chose, for the country leaderboard. Never guessed. */
+    country: { type: String, default: null, match: /^[A-Z]{2}$/ },
     emailVerified: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, default: null, select: false },
@@ -95,6 +98,7 @@ userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ username: 1 }, { unique: true });
 userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 userSchema.index({ 'privacy.profile': 1, emailVerified: 1 }); // global boards + search eligibility
+userSchema.index({ country: 1, 'privacy.profile': 1 }); // country boards
 userSchema.index({ timezone: 1 }); // hourly cron fan-out by local time
 
 export type UserAttrs = InferSchemaType<typeof userSchema>;

@@ -35,6 +35,8 @@ type Author = { _id: Types.ObjectId; privacy?: Record<string, unknown> | null };
 /** The event types each author lets others see (you always see all of your own). */
 function allowedTypes(a: Author, viewer: string): EventType[] {
   if (String(a._id) === viewer) return ALL_TYPES;
+  // A private profile shares no progress. Joining a group stays visible: its members can see each other anyway.
+  if (a.privacy?.profile === 'private') return ['group_join'];
   return ALL_TYPES.filter((t) => SWITCH[t] === null || a.privacy?.[SWITCH[t]!] !== false);
 }
 

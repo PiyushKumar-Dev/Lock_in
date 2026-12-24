@@ -17,6 +17,7 @@ export const baseMe = {
   bio: null,
   about: { role: null, focus: null },
   timezone: 'UTC',
+  country: null as string | null,
   emailVerified: true,
   onboarded: true,
   settings: {
@@ -34,6 +35,7 @@ export const baseMe = {
     showWeekScore: true,
     showHeatmap: true,
     showMainGoal: true,
+    showAbout: true,
     shareDayPlan: false,
   },
   mainGoal: null as null | Record<string, unknown>,
