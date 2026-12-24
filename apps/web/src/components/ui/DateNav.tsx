@@ -12,7 +12,7 @@ export function DateNav({
   onChange: (d: string) => void;
 }) {
   return (
-    <nav className="flex items-center gap-2" aria-label="Choose day">
+    <nav className="flex flex-wrap items-center gap-2" aria-label="Choose day">
       <Button variant="secondary" onClick={() => onChange(addDays(date, -1))} aria-label="Previous day">
         ←
       </Button>

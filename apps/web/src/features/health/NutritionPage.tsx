@@ -24,8 +24,7 @@ import { useSyncedDoc } from '../../lib/useSyncedDoc';
 import { ReadoutCard } from '../today/Readout';
 import { MiniBarChart } from './MiniBarChart';
 
-const field =
-  'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-board-3 dark:focus:border-gold';
+const field = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
 const mealOrder = (m: Meal) => MEALS.indexOf(m);
 const withTotals = (d: DietDayDto): DietDayDto => ({
   ...d,
@@ -92,7 +91,7 @@ export function NutritionPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted">{relDay(date, today) ?? 'Nutrition'}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{longDate(date)}</h1>
+          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
         </div>
         <DateNav date={date} today={today} onChange={setDate} />
       </header>
@@ -131,7 +130,7 @@ export function NutritionPage() {
               onClick={() => setMeal(m)}
               className={cn(
                 'h-8 rounded-md px-3 text-sm font-medium text-muted',
-                meal === m ? 'bg-board text-white dark:bg-gold dark:text-board' : 'hover:bg-line-2',
+                meal === m ? 'bg-brand text-white' : 'hover:bg-line-2',
               )}
             >
               {m}
@@ -145,7 +144,7 @@ export function NutritionPage() {
                 key={f.id}
                 onClick={() => add({ name: f.name, protein: f.protein, kcal: f.kcal })}
                 title={`Add to ${meal}`}
-                className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-board-3 hover:bg-line-2 dark:hover:border-gold"
+                className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-ink hover:bg-line-2"
               >
                 <span>{f.name}</span>
                 <b className="tabular-nums">{f.protein} g</b>

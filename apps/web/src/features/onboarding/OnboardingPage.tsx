@@ -30,10 +30,10 @@ function Choice({
     <label
       className={cn(
         'flex cursor-pointer gap-3 rounded-lg border p-3',
-        checked ? 'border-board-3 bg-board-3/5 dark:border-gold' : 'border-line',
+        checked ? 'border-brand-ink bg-brand-ink/5' : 'border-line',
       )}
     >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 accent-board-3" />
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 accent-brand-3" />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{title}</span>
         {children && <span className="block text-xs text-muted">{children}</span>}
@@ -94,15 +94,12 @@ export function OnboardingPage() {
           <p className="text-sm text-muted">
             Step {step + 1} of {STEPS.length}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl">
             {step === 0 ? `Welcome, ${user.displayName.split(' ')[0]}` : STEPS[step]}
           </h1>
           <ol className="mt-3 grid grid-cols-4 gap-1" aria-hidden="true">
             {STEPS.map((s, i) => (
-              <li
-                key={s}
-                className={cn('h-1.5 rounded-full', i <= step ? 'bg-board-3 dark:bg-gold' : 'bg-line')}
-              />
+              <li key={s} className={cn('h-1.5 rounded-full', i <= step ? 'bg-brand' : 'bg-line')} />
             ))}
           </ol>
         </div>

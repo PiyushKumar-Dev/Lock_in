@@ -1,26 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  addDays,
-  dayTotals,
-  freeGaps,
-  nowIn,
-  schedule,
-  taskScoreDate,
-  ymd,
-  type CategoryDto,
-} from '@lockin/shared';
+import { addDays, dayTotals, nowIn, schedule, taskScoreDate, ymd, type CategoryDto } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { planningApi, qk } from '../../api/planning';
 import { HttpError } from '../../api/client';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
+import { DateNav } from '../../components/ui/DateNav';
 import { cn } from '../../lib/cn';
-import { clock, longDate, relDay } from '../../lib/dates';
+import { longDate, relDay } from '../../lib/dates';
 import { useNow } from '../../lib/useNow';
-import { BlockTable } from './BlockTable';
-import { ReadoutCard } from './Readout';
+import { BlockList } from './BlockList';
+import { DayHero } from './DayHero';
 import { Timeline } from './Timeline';
 import { useDay } from './useDay';
 import { confetti } from '../../components/celebrate/confetti';
@@ -72,16 +64,6 @@ export function TodayPage() {
   if (nowMin != null && timings.length && nowMin < Math.min(...timings.map((t) => t.start))) nowMin += 1440; // past midnight
   const currentIndex = nowMin == null ? -1 : timings.findIndex((t) => nowMin! >= t.start && nowMin! < t.end);
 
-  const savedSum = timings.reduce((a, t) => a + (t.saved ?? 0), 0);
-  const lostSum = Math.round(timings.reduce((a, t) => a + t.lost, 0));
-  const lateN = timings.filter((t) => t.late > 0).length;
-  const missedN = blocks.filter((b) => b.status === 'missed').length;
-  const partialN = blocks.filter((b) => b.status === 'partial').length;
-  const doneN = blocks.filter((b) => b.status === 'done').length;
-  const overlap = timings.reduce((a, t) => a + Math.max(0, -t.gap), 0);
-  const ys = yesterday.data?.score.score ?? null;
-  const diff = (score ?? 0) - (ys ?? 0);
-
   const focusBlock = (id: string) =>
     document.querySelector<HTMLInputElement>(`#block-${id} input[aria-label="Block title"]`)?.focus();
   const addAndFocus = (index?: number) => {
@@ -94,90 +76,33 @@ export function TodayPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted">{relDay(date, clockNow.date) ?? 'Plan'}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{longDate(date)}</h1>
+          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
         </div>
-        <nav className="flex items-center gap-2" aria-label="Choose day">
-          <Button variant="secondary" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
-            ←
-          </Button>
-          <Button variant="secondary" onClick={() => setDate(clockNow.date)} disabled={isToday}>
-            Today
-          </Button>
-          <Button variant="secondary" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
-            →
-          </Button>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-            aria-label="Go to date"
-            className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
-          />
-        </nav>
+        <DateNav date={date} today={clockNow.date} onChange={setDate} />
       </header>
 
       {day.isLoading ? (
         <div className="space-y-3" aria-busy="true">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-            {Array.from({ length: 7 }, (_, i) => (
-              <div key={i} className="h-20 animate-pulse rounded-xl bg-line-2" />
-            ))}
-          </div>
+          <div className="h-72 animate-pulse rounded-3xl bg-line-2" />
           <div className="h-64 animate-pulse rounded-xl bg-line-2" />
         </div>
       ) : blocks.length === 0 ? (
         <EmptyDay date={date} onAdd={() => addAndFocus()} replaceWith={day.replaceWith} />
       ) : (
         <>
-          <section aria-label="Day summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-            <ReadoutCard
-              label="Progress"
-              value={`${score ?? 0}%`}
-              sub={ys == null ? 'no plan yesterday' : `yesterday ${ys}%`}
-              tone={ys != null && diff > 0 ? 'good' : undefined}
-            />
-            <ReadoutCard
-              label="Streak"
-              value={streak.data?.current ?? '–'}
-              sub={`days · best ${streak.data?.best ?? 0}`}
-            />
-            <ReadoutCard
-              label="Blocks done"
-              value={`${doneN}`}
-              sub={`of ${blocks.length}${partialN ? `, ${partialN} partly` : ''}`}
-            />
-            <ReadoutCard
-              label={savedSum < 0 ? 'Running over' : 'Time saved'}
-              value={`${Math.abs(savedSum)}`}
-              sub="min"
-              tone={savedSum > 0 ? 'good' : savedSum < 0 ? 'bad' : undefined}
-            />
-            <ReadoutCard
-              label="Time lost"
-              value={`${lostSum}`}
-              sub={`min${missedN ? `, ${missedN} missed` : ''}${lateN ? `, ${lateN} late` : ''}`}
-              tone={lostSum ? 'bad' : undefined}
-            />
-            <ReadoutCard
-              label={overlap ? 'Free / overlap' : 'Free gaps'}
-              value={`${freeGaps(timings)}`}
-              sub={overlap ? `min free, ${overlap} min overlap` : 'min'}
-            />
-            {isToday ? (
-              <ReadoutCard
-                label="Now"
-                tone="now"
-                value={currentIndex >= 0 ? blocks[currentIndex]!.title || 'Untitled block' : '—'}
-                sub={currentIndex >= 0 ? `until ${clock(timings[currentIndex]!.end)}` : 'No block right now'}
-              />
-            ) : (
-              <ReadoutCard
-                label="Planned"
-                value={`${Math.round((totals.plannedMin / 60) * 10) / 10}`}
-                sub="hours"
-              />
-            )}
-          </section>
+          <DayHero
+            blocks={blocks}
+            timings={timings}
+            score={score}
+            yesterday={yesterday.data?.score.score ?? null}
+            streak={streak.data}
+            plannedMin={totals.plannedMin}
+            nowMin={nowMin}
+            currentIndex={currentIndex}
+            isPast={date < clockNow.date}
+            onDone={(id) => day.patch(id, { status: 'done' })}
+            onStart={(id) => day.start(id, nowIn(tz).time)}
+          />
 
           <section aria-label="Timeline of the day" className="rounded-xl border border-line bg-surface p-3">
             <Timeline
@@ -191,7 +116,7 @@ export function TodayPage() {
 
           <Toolbar date={date} onAdd={() => addAndFocus()} replaceWith={day.replaceWith} />
 
-          <BlockTable
+          <BlockList
             blocks={blocks}
             timings={timings}
             currentIndex={currentIndex}
@@ -204,21 +129,35 @@ export function TodayPage() {
               remove: day.remove,
             }}
           />
-          <p className="text-sm text-muted">
-            Set <b>Status</b> when a block ends. <b>Done</b>: minutes under plan count as saved. <b>Partly</b>
-            : the shortfall counts as lost. <b>Missed</b> counts against today. Press <b>Start</b> when you
-            begin; late minutes count as lost even if you finish. Typing real minutes in <b>Actual</b> moves
-            every later block; <b>Fixed start</b> pins a block to a clock time.
-            {!categories.data?.length && (
-              <>
-                {' '}
-                <Link to="/settings/categories" className="font-medium text-board-3 underline dark:text-gold">
-                  Add categories
-                </Link>{' '}
-                to colour your blocks.
-              </>
-            )}
-          </p>
+          <details className="text-sm text-muted">
+            <summary className="w-fit font-medium text-ink">How your score works</summary>
+            <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5">
+              <li>
+                Tick a block when you finish it. Finishing under the planned minutes counts as time saved.
+              </li>
+              <li>
+                Choose <b>Partly</b> if you did some of it: you get credit for the minutes you did.
+              </li>
+              <li>
+                <b>Missed</b> counts against the day.
+              </li>
+              <li>
+                Press <b>Start</b> when you begin. Late minutes count as lost, even if you finish.
+              </li>
+              <li>
+                Actual minutes move every later block. A fixed start pins a block to a clock time. Both are
+                under a block's arrow.
+              </li>
+            </ul>
+          </details>
+          {!categories.data?.length && (
+            <p className="text-sm text-muted">
+              <Link to="/settings/categories" className="font-medium text-brand-ink underline">
+                Add categories
+              </Link>{' '}
+              to colour your blocks.
+            </p>
+          )}
         </>
       )}
 
@@ -278,8 +217,14 @@ function Toolbar({
   const [tpl, setTpl] = useState('');
   const [from, setFrom] = useState(addDays(date, -1));
   const [saving, setSaving] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
+
+  const applyTemplate = (mode: 'replace' | 'append') => {
+    replaceWith(() => planningApi.applyTemplate(date, srcOf(tpl), mode), 'apply the template');
+    setOpen(false);
+  };
 
   const saveTemplate = async () => {
     if (!saving?.trim()) return;
@@ -294,73 +239,85 @@ function Toolbar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button onClick={onAdd}>Add block</Button>
-      <span className="flex items-center gap-1">
-        <TemplatePicker value={tpl} onChange={setTpl} />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={onAdd}>Add block</Button>
         <Button
           variant="secondary"
-          disabled={!tpl}
-          onClick={() =>
-            replaceWith(() => planningApi.applyTemplate(date, srcOf(tpl), 'replace'), 'apply the template')
-          }
+          aria-expanded={open}
+          aria-controls="reuse-plan"
+          onClick={() => setOpen((o) => !o)}
         >
-          Use
+          Reuse a plan
         </Button>
-        <Button
-          variant="secondary"
-          disabled={!tpl}
-          onClick={() =>
-            replaceWith(() => planningApi.applyTemplate(date, srcOf(tpl), 'append'), 'apply the template')
-          }
-        >
-          Add to end
-        </Button>
-      </span>
-      <span className="flex items-center gap-1">
-        <input
-          type="date"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          aria-label="Day to copy from"
-          className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
-        />
-        <Button
-          variant="secondary"
-          onClick={() => replaceWith(() => planningApi.copyFrom(date, from, 'replace'), 'copy that day')}
-        >
-          Copy that day
-        </Button>
-      </span>
-      {saving === null ? (
-        <Button variant="ghost" onClick={() => setSaving('')}>
-          Save as template
-        </Button>
-      ) : (
-        <form
-          className="flex items-center gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void saveTemplate();
-          }}
-        >
-          <input
-            autoFocus
-            value={saving}
-            onChange={(e) => setSaving(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && setSaving(null)}
-            placeholder="Template name"
-            aria-label="Template name"
-            maxLength={60}
-            className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
-          />
-          <Button type="submit" variant="secondary" disabled={!saving.trim()}>
-            Save
+        {saving === null ? (
+          <Button variant="ghost" onClick={() => setSaving('')}>
+            Save as template
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setSaving(null)}>
-            Cancel
-          </Button>
-        </form>
+        ) : (
+          <form
+            className="flex flex-wrap items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveTemplate();
+            }}
+          >
+            <input
+              autoFocus
+              value={saving}
+              onChange={(e) => setSaving(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setSaving(null)}
+              placeholder="Template name"
+              aria-label="Template name"
+              maxLength={60}
+              className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
+            />
+            <Button type="submit" variant="secondary" disabled={!saving.trim()}>
+              Save
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setSaving(null)}>
+              Cancel
+            </Button>
+          </form>
+        )}
+      </div>
+      {open && (
+        <div id="reuse-plan" className="grid gap-4 rounded-xl bg-line-2 p-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">From a template</p>
+            <div className="flex flex-wrap gap-2">
+              <TemplatePicker value={tpl} onChange={setTpl} />
+              <Button variant="secondary" disabled={!tpl} onClick={() => applyTemplate('replace')}>
+                Replace this day
+              </Button>
+              <Button variant="secondary" disabled={!tpl} onClick={() => applyTemplate('append')}>
+                Add to end
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">From another day</p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                aria-label="Day to copy from"
+                className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
+              />
+              <Button
+                variant="secondary"
+                disabled={!from}
+                onClick={() => {
+                  replaceWith(() => planningApi.copyFrom(date, from, 'replace'), 'copy that day');
+                  setOpen(false);
+                }}
+              >
+                Replace with that day
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -423,7 +380,7 @@ function EmptyDay({
               replaceWith(() => planningApi.applyTemplate(date, { starter: s.key }), 'apply the template')
             }
             className={cn(
-              'rounded-xl border border-line p-4 text-left transition-colors hover:border-board-3 hover:bg-line-2 dark:hover:border-gold',
+              'rounded-xl border border-line p-4 text-left transition-colors hover:border-brand-ink hover:bg-line-2',
             )}
           >
             <p className="font-medium">{s.name}</p>

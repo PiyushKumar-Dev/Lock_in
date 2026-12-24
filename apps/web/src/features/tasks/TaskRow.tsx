@@ -6,7 +6,7 @@ import { shortDate } from '../../lib/dates';
 export const PRIORITY_LABEL = { 1: 'P1', 2: 'P2', 3: 'P3' } as const;
 const PRIORITY_TONE = {
   1: 'bg-bad/10 text-bad border-bad/30',
-  2: 'bg-gold/15 text-[#7a5f0c] border-gold/40 dark:text-gold',
+  2: 'bg-flame/15 text-warn border-flame/40',
   3: 'bg-line-2 text-muted border-line',
 } as const;
 export const SCOPE_LABEL: Record<(typeof TASK_SCOPES)[number], string> = {
@@ -17,7 +17,7 @@ export const SCOPE_LABEL: Record<(typeof TASK_SCOPES)[number], string> = {
 };
 
 const select =
-  'h-8 rounded-md border border-line bg-surface px-1.5 text-xs font-medium outline-none focus:border-board-3 dark:focus:border-gold';
+  'h-8 rounded-md border border-line bg-surface px-1.5 text-xs font-medium outline-none focus:border-brand-ink';
 
 export function taskState(t: TaskDto, today: string) {
   if (t.done) return 'done' as const;
@@ -45,7 +45,7 @@ export function TaskRow({
   return (
     <li
       className={cn(
-        'group flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5',
+        'group relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5',
         closed && 'opacity-70',
       )}
     >
@@ -54,9 +54,9 @@ export function TaskRow({
         checked={task.done}
         onChange={(e) => onPatch({ done: e.target.checked })}
         aria-label={`Mark "${task.title}" done`}
-        className="size-5 shrink-0 accent-board dark:accent-gold"
+        className="size-5 shrink-0 accent-brand"
       />
-      <div className="min-w-40 flex-1">
+      <div className="min-w-40 flex-1 max-sm:pr-8">
         <EditableText
           label="Task title"
           value={task.title}
@@ -107,7 +107,7 @@ export function TaskRow({
           aria-label="Due date"
           value={task.due ?? ''}
           onChange={(e) => onPatch({ due: e.target.value || null })}
-          className={cn(select, 'w-34')}
+          className={cn(select, 'w-30 sm:w-34')}
         />
         {task.scope === 'personal' && !compact && (
           <span className="flex items-center gap-1 text-xs text-muted">
@@ -140,7 +140,7 @@ export function TaskRow({
         <button
           onClick={onRemove}
           aria-label={`Delete "${task.title}"`}
-          className="grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad"
+          className="grid size-8 place-items-center max-sm:absolute max-sm:top-2 max-sm:right-1 rounded-md text-muted hover:bg-bad/10 hover:text-bad"
         >
           ×
         </button>

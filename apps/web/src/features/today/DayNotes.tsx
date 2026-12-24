@@ -28,7 +28,7 @@ export function DayNotes({ notes, onSave }: { notes: string; onSave: (n: string)
           if (draft !== null) commit(draft);
           setDraft(null);
         }}
-        className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm outline-none focus:border-board-3 dark:focus:border-gold"
+        className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm outline-none focus:border-brand-ink"
       />
     </section>
   );

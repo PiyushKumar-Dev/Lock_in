@@ -40,7 +40,7 @@ export function ProgressPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Progress</h1>
+        <h1 className="text-2xl sm:text-3xl">Progress</h1>
         <p className="mt-1 text-sm text-muted">
           A day counts toward your streak when its score is at least {streakAt}%.
         </p>

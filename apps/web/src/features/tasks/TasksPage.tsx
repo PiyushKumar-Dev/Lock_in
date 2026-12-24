@@ -42,7 +42,7 @@ function Tabs<T extends string>({
           onClick={() => onChange(v)}
           className={cn(
             'h-8 rounded-md px-3 text-sm font-medium text-muted transition-colors',
-            value === v ? 'bg-board text-white dark:bg-gold dark:text-board' : 'hover:bg-line-2',
+            value === v ? 'bg-brand text-white' : 'hover:bg-line-2',
           )}
         >
           {text}
@@ -85,7 +85,7 @@ export function TasksPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
+          <h1 className="text-2xl sm:text-3xl">Tasks</h1>
           <p className="mt-1 text-sm text-muted">
             A task counts toward the score of the day it's due. Marking it missed counts against the day you
             mark it.

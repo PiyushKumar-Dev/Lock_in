@@ -20,7 +20,7 @@ export function PersonRow({
         <Link to={`/u/${user.username}`} className="block truncate font-medium hover:underline">
           {user.displayName}
         </Link>
-        <p className="truncate text-sm text-muted">
+        <p className="text-sm break-words text-muted">
           @{user.username}
           {meta && <> · {meta}</>}
         </p>

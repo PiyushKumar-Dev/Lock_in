@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ScoreLock } from '../../components/ui/ScoreLock';
 import { Logo } from '../../components/ui/Logo';
 
 export function AuthLayout({
@@ -15,19 +16,20 @@ export function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-board p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-brand p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <Link to="/" className="w-fit">
           <Logo />
         </Link>
-        <div className="max-w-md space-y-4">
-          <p className="text-3xl leading-tight font-semibold">
-            Plan the day. <span className="text-gold">Lock in.</span> Show up again tomorrow.
+        <div className="[--lock-body:var(--brand)]">
+          <ScoreLock score={82} className="w-56" />
+          <p className="display mt-10 max-w-md text-4xl leading-tight text-balance">
+            Finish the day. Close the lock.
           </p>
-          <p className="text-white/70">
-            Time-blocked days, honest scores, streaks, and friends who keep you consistent.
+          <p className="mt-4 max-w-sm text-white/80">
+            Time blocks, an honest score, and friends who notice when you show up.
           </p>
         </div>
-        <p className="text-sm text-white/50">© {new Date().getFullYear()} Lock-in</p>
+        <p className="text-sm text-white/70">© {new Date().getFullYear()} Lock-in</p>
       </aside>
       <main className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm space-y-6">
@@ -35,7 +37,7 @@ export function AuthLayout({
             <Logo />
           </Link>
           <header className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="text-2xl sm:text-3xl">{title}</h1>
             {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
           </header>
           {children}

@@ -40,12 +40,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex items-center gap-4 rounded-lg px-4 py-3 text-sm shadow-lg ${t.tone === 'error' ? 'bg-bad text-white' : 'bg-ink text-paper'}`}
+            className={`pointer-events-auto flex items-center gap-4 rounded-lg px-4 py-3 text-sm shadow-lg ${t.tone === 'error' ? 'bg-bad text-surface' : 'bg-ink text-paper'}`}
           >
             <span>{t.message}</span>
             {t.action && (
               <button
-                className="font-semibold text-gold underline-offset-4 hover:underline"
+                className="font-semibold underline underline-offset-4"
                 onClick={() => {
                   t.action!.run();
                   dismiss(t.id);

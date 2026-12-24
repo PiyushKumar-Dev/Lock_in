@@ -111,7 +111,7 @@ export function NotificationBell() {
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-bad px-1 text-center text-[10px] leading-4 font-semibold text-white"
+            className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-bad px-1 text-center text-[10px] leading-4 font-semibold text-surface"
           >
             {count > 99 ? '99+' : count}
           </span>
@@ -150,7 +150,7 @@ export function NotificationBell() {
                       onClick={() => openItem(n)}
                       className={cn(
                         'flex w-full gap-3 px-4 py-3 text-left hover:bg-line-2',
-                        !n.read && 'bg-gold/5',
+                        !n.read && 'bg-flame/5',
                       )}
                     >
                       {n.actor ? (
@@ -158,7 +158,7 @@ export function NotificationBell() {
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="grid size-8 shrink-0 place-items-center rounded-full bg-gold/20"
+                          className="grid size-8 shrink-0 place-items-center rounded-full bg-flame/20"
                         >
                           🔥
                         </span>

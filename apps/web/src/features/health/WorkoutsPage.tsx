@@ -23,8 +23,7 @@ import { longDate, relDay, shortDate, todayFor } from '../../lib/dates';
 import { useSyncedDoc } from '../../lib/useSyncedDoc';
 import { ReadoutCard } from '../today/Readout';
 
-const field =
-  'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-board-3 dark:focus:border-gold';
+const field = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
 const xBtn = 'grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad';
 
 function useFail() {
@@ -89,7 +88,7 @@ export function WorkoutsPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted">{relDay(date, today) ?? 'Workouts'}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{longDate(date)}</h1>
+          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
         </div>
         <DateNav date={date} today={today} onChange={setDate} />
       </header>
@@ -158,7 +157,7 @@ export function WorkoutsPage() {
                         checked={e.done}
                         onChange={(ev) => patch(e.id, { done: ev.target.checked })}
                         aria-label={`Mark ${e.name || 'exercise'} done`}
-                        className="size-5 accent-board dark:accent-gold"
+                        className="size-5 accent-brand"
                       />
                     </td>
                     <td className="py-1 pr-2">
@@ -241,7 +240,7 @@ function BodySection({ rows, date, loading }: { rows: BodyDto[]; date: string; l
               onClick={() => setSeries(k)}
               className={cn(
                 'h-8 rounded-md px-3 text-sm font-medium capitalize text-muted',
-                series === k ? 'bg-board text-white dark:bg-gold dark:text-board' : 'hover:bg-line-2',
+                series === k ? 'bg-brand text-white' : 'hover:bg-line-2',
               )}
             >
               {k}

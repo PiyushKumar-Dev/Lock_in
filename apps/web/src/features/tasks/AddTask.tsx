@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { PRIORITY_LABEL, SCOPE_LABEL } from './TaskRow';
 
 const field =
-  'h-10 rounded-lg border border-line bg-surface px-2 text-sm outline-none focus:border-board-3 dark:focus:border-gold';
+  'h-10 rounded-lg border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
 
 /** One-line task composer. Enter adds; the title clears and keeps focus for the next one. */
 export function AddTask({

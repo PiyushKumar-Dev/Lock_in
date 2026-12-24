@@ -29,7 +29,7 @@ export function GoalModal({
         <div aria-hidden="true" className="text-6xl">
           🎯
         </div>
-        <h2 id="goal-done-title" className="text-2xl font-semibold tracking-tight">
+        <h2 id="goal-done-title" className="text-2xl sm:text-3xl">
           Main goal achieved!
         </h2>
         <p className="text-lg">

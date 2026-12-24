@@ -54,10 +54,7 @@ function VerifyEmailForm() {
     return (
       <AuthLayout title="Email confirmed">
         <Alert tone="success">You're confirmed and can now appear on leaderboards.</Alert>
-        <Link
-          to={next}
-          className="font-medium text-board-3 underline-offset-4 hover:underline dark:text-gold"
-        >
+        <Link to={next} className="font-medium text-brand-ink underline-offset-4 hover:underline">
           {status === 'signed-in' ? 'Go to Today' : 'Sign in'}
         </Link>
       </AuthLayout>

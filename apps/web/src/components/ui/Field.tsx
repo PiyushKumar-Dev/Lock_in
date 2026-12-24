@@ -8,7 +8,7 @@ import {
 import { cn } from '../../lib/cn';
 
 const control =
-  'h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-board-3 dark:focus:border-gold';
+  'h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-brand-ink';
 
 interface FieldProps {
   label: string;

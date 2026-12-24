@@ -195,7 +195,7 @@ function ImportCard() {
                 key={value}
                 className={cn(
                   'flex cursor-pointer gap-3 rounded-lg border p-3',
-                  mode === value ? 'border-board-3 dark:border-gold' : 'border-line',
+                  mode === value ? 'border-brand-ink' : 'border-line',
                 )}
               >
                 <input
@@ -206,7 +206,7 @@ function ImportCard() {
                     setMode(value);
                     void run(true, file.data, value);
                   }}
-                  className="mt-1 accent-board-3"
+                  className="mt-1 accent-brand-3"
                 />
                 <span>
                   <span className="block text-sm font-medium">{label}</span>

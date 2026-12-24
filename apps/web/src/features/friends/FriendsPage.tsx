@@ -231,7 +231,7 @@ export function FriendsPage() {
     <div className="max-w-3xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Friends</h1>
+          <h1 className="text-2xl sm:text-3xl">Friends</h1>
           <p className="text-sm text-muted">Friends can see the numbers you share in Settings → Privacy.</p>
         </div>
         <Link to="/groups" className="text-sm font-medium underline underline-offset-4">
@@ -249,14 +249,12 @@ export function FriendsPage() {
             onClick={() => setParams(t === 'friends' ? {} : { tab: t })}
             className={cn(
               '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-              tab === t
-                ? 'border-board-3 text-ink dark:border-gold'
-                : 'border-transparent text-muted hover:text-ink',
+              tab === t ? 'border-brand-ink text-ink' : 'border-transparent text-muted hover:text-ink',
             )}
           >
             {label}
             {t === 'requests' && waiting > 0 && (
-              <span className="rounded-full bg-bad px-1.5 text-[11px] leading-4 text-white">{waiting}</span>
+              <span className="rounded-full bg-bad px-1.5 text-[11px] leading-4 text-surface">{waiting}</span>
             )}
           </button>
         ))}

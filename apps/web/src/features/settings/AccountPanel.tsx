@@ -28,7 +28,7 @@ function EmailCard() {
             Confirmed
           </span>
         ) : (
-          <span className="ml-1 rounded-md bg-gold/15 px-2 py-0.5 text-xs font-semibold text-warn">
+          <span className="ml-1 rounded-md bg-flame/15 px-2 py-0.5 text-xs font-semibold text-warn">
             Not confirmed
           </span>
         )}

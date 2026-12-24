@@ -8,7 +8,7 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
-/** A round picture, or the person's initials on a green circle when they have none. */
+/** A round picture, or the person's initials on a brand-coloured circle when they have none. */
 export function Avatar({
   name,
   url,
@@ -24,7 +24,7 @@ export function Avatar({
   ) : (
     <span
       aria-hidden="true"
-      className={cn('grid shrink-0 place-items-center rounded-full bg-board-3 font-semibold text-white', box)}
+      className={cn('grid shrink-0 place-items-center rounded-full bg-brand font-semibold text-white', box)}
     >
       {initials(name)}
     </span>

@@ -640,3 +640,41 @@ which puts the API to sleep after ~15 idle minutes and needs up to a minute to w
 Not done: a keep-awake ping. Render's 750 free hours a month are shared by every free service in the
 workspace, and Piyush has several others there, so keeping this one awake all month could use them up.
 That choice is Piyush's.
+
+## Design refresh (24 Dec 2026)
+
+Piyush asked for a UI/UX check, a catchier look, and research into the best colours first.
+
+**Colour choice.** What the research showed:
+
+- There is no single "best" colour. What makes a button stand out is contrast with what is around it, so the
+  usual advice is a calm page with one saturated accent used sparingly.
+- Trackers people know lean on one strong colour: TickTick and Habitify use blue.
+- Our own problem: the old brand was green and gold, but green also means "done" and amber means "partly", so
+  the brand and the statuses were competing.
+
+The result is **ultramarine `#4326E8`** as the brand, **flame orange `#FF7A1A`** (close to its opposite on the
+colour wheel) for the live moment only, deep **night `#160F3D`** for the sidebar, and a pale lilac page. Green is
+now only "done" and red only "missed". Every value is a token at the top of `src/styles/index.css`; the old
+`board` / `gold` names became `brand` / `flame`, and dark mode changes the tokens, not each component.
+
+**What was wrong, and the fix:**
+
+- Today was a ten-column table: on a phone you had to scroll sideways to reach a block's name. It is now a list
+  (`BlockList.tsx`) with a one-tap tick; rarely used fields are under each block's arrow.
+- Seven equal number boxes hid the answer to "what should I do now?". `DayHero.tsx` puts the current block,
+  the time left and two buttons first.
+- The timeline was unreadable on phones. It now scrolls sideways and opens at the current time.
+- Today and Month were wider than a phone screen, so the whole page zoomed out. Fixed.
+- Month goals are small cards on phones instead of a sideways-scrolling table.
+- Dragging a block by its handle on a touch screen scrolled the page (`touch-none` was missing).
+- Templates, copy-a-day and their date boxes are folded under **Reuse a plan**.
+
+**The score lock** (`ScoreLock.tsx`) is the one signature element: the day's score is a padlock that closes at
+100%. Visitors can try it on the landing page (`LiveDemo.tsx`).
+
+**Type.** Inter was replaced by Archivo, self-hosted in one file; page titles and big numbers use its wide cut
+(the `display` utility).
+
+**Speed.** The signed-in pages are no longer part of the first download (`App.tsx`), which cut the first script
+from about 165 kB to 131 kB compressed.

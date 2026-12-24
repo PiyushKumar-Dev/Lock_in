@@ -31,7 +31,7 @@ export function Checklist({
               checked={i.done}
               onChange={(e) => update(i.id, { done: e.target.checked })}
               aria-label={`Mark "${i.title}" done`}
-              className="size-4 shrink-0 accent-board dark:accent-gold"
+              className="size-4 shrink-0 accent-brand"
             />
             <EditableText
               label={`${label} item`}
@@ -68,7 +68,7 @@ export function Checklist({
             placeholder={placeholder}
             aria-label={`Add to ${label}`}
             maxLength={200}
-            className="mt-1 h-8 w-full rounded-md border border-dashed border-line bg-transparent px-2 text-sm outline-none placeholder:text-muted focus:border-board-3 dark:focus:border-gold"
+            className="mt-1 h-8 w-full rounded-md border border-dashed border-line bg-transparent px-2 text-sm outline-none placeholder:text-muted focus:border-brand-ink"
           />
         </form>
       )}

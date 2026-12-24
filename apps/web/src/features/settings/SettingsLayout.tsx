@@ -16,7 +16,7 @@ export function SettingsLayout() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-2xl sm:text-3xl">Settings</h1>
         <p className="text-sm text-muted">Your profile, how your day is scored, privacy and your data.</p>
       </header>
       <nav
@@ -30,9 +30,7 @@ export function SettingsLayout() {
             className={({ isActive }) =>
               cn(
                 '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-                isActive
-                  ? 'border-board-3 text-ink dark:border-gold'
-                  : 'border-transparent text-muted hover:text-ink',
+                isActive ? 'border-brand-ink text-ink' : 'border-transparent text-muted hover:text-ink',
               )
             }
           >

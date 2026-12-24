@@ -71,7 +71,7 @@ export function WeekPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted">{monday === thisMonday ? 'This week' : 'Week'}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl">
             {shortDate(monday)} – {shortDate(sunday)} {sunday.slice(0, 4)}
           </h1>
         </div>
@@ -141,8 +141,7 @@ export function WeekPage() {
               key={d}
               className={cn(
                 'flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3',
-                d === today &&
-                  'border-board-3/50 ring-1 ring-board-3/30 dark:border-gold/50 dark:ring-gold/30',
+                d === today && 'border-brand-ink/50 ring-1 ring-brand-ink/30',
               )}
             >
               <header className="mb-2 flex items-baseline justify-between gap-2">

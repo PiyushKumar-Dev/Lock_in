@@ -31,8 +31,8 @@ export function BoardRow({ row, pinned = false }: { row: LeaderboardRowDto; pinn
       aria-current={row.me ? 'true' : undefined}
       className={cn(
         'grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]',
-        row.me && 'bg-gold/10',
-        pinned && 'rounded-xl border border-gold/50 bg-surface shadow-sm',
+        row.me && 'bg-flame/10',
+        pinned && 'rounded-xl border border-flame/50 bg-surface shadow-sm',
       )}
     >
       <span className="text-center text-sm font-semibold tabular-nums">
@@ -117,7 +117,7 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
   return (
     <div className="space-y-3">
       {first.notListed && (
-        <p role="status" className="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+        <p role="status" className="rounded-xl border border-flame/40 bg-flame/10 px-4 py-3 text-sm">
           {first.notListed === 'unverified' ? (
             "You're not on this board yet: confirm your email first (see the banner at the top)."
           ) : (
@@ -140,7 +140,7 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
         <div className="overflow-hidden rounded-xl border border-line bg-surface">
           <div
             aria-hidden="true"
-            className="grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line-2 px-3 py-2 text-[11px] font-semibold tracking-wide text-muted uppercase sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]"
+            className="grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line-2 px-3 py-2 text-xs font-medium text-muted sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]"
           >
             <span className="text-center">#</span>
             <span>Person</span>

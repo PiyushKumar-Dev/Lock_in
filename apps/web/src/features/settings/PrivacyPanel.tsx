@@ -35,7 +35,7 @@ export function PrivacyPanel() {
               key={value}
               className={cn(
                 'flex cursor-pointer gap-3 rounded-lg border p-3',
-                p.profile === value ? 'border-board-3 bg-board-3/5 dark:border-gold' : 'border-line',
+                p.profile === value ? 'border-brand-ink bg-brand-ink/5' : 'border-line',
               )}
             >
               <input
@@ -44,7 +44,7 @@ export function PrivacyPanel() {
                 value={value}
                 checked={p.profile === value}
                 onChange={() => save.mutate({ profile: value })}
-                className="mt-1 accent-board-3"
+                className="mt-1 accent-brand-3"
               />
               <span>
                 <span className="block text-sm font-medium">{label}</span>
@@ -69,7 +69,7 @@ export function PrivacyPanel() {
                 onClick={() => save.mutate({ [key]: !p[key] })}
                 className={cn(
                   'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                  p[key] ? 'bg-board-3 dark:bg-gold' : 'bg-line',
+                  p[key] ? 'bg-brand' : 'bg-line',
                 )}
               >
                 <span

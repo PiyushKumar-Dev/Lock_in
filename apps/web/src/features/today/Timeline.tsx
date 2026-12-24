@@ -36,74 +36,92 @@ export function Timeline({
   const ticks: number[] = [];
   for (let m = Math.ceil(t0 / step) * step; m <= t1; m += step) ticks.push(m);
 
+  const nowX = nowMin != null && nowMin >= t0 && nowMin <= t1 ? X(nowMin) / W : 0;
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-auto w-full"
-      role="img"
-      aria-label={`Timeline from ${clock(t0)} to ${clock(t1)}`}
+    // On a phone the day is wider than the screen: it scrolls sideways and opens at the current time.
+    <div
+      className="overflow-x-auto"
+      ref={(el) => {
+        if (!el || el.dataset.placed || el.scrollWidth <= el.clientWidth) return;
+        el.dataset.placed = '1';
+        el.scrollLeft = nowX * el.scrollWidth - el.clientWidth / 2;
+      }}
     >
-      {ticks.map((m) => (
-        <g key={m}>
-          <line x1={X(m)} x2={X(m)} y1={T - 6} y2={B + 6} className="stroke-line" strokeWidth={1} />
-          <text
-            x={X(m)}
-            y={H - 6}
-            textAnchor={m === t0 ? 'start' : m >= t1 ? 'end' : 'middle'}
-            className="fill-muted text-[11px]"
-          >
-            {clock(m)}
-          </text>
-        </g>
-      ))}
-      {blocks.map((b, i) => {
-        const x = timings[i]!;
-        if (x.end <= x.start) return null;
-        const color = (b.categoryId && categories.get(b.categoryId)?.color) || '#9aa5a0';
-        const x0 = X(x.start);
-        const w = Math.max(1.5, X(x.end) - x0);
-        const maxc = Math.floor((w - 10) / 6.6);
-        const t = b.title || 'Untitled';
-        const label = maxc >= 4 ? (t.length > maxc ? `${t.slice(0, maxc - 1)}…` : t) : '';
-        const opacity =
-          x.status === 'done' ? 1 : x.status === 'partial' ? 0.7 : x.status === 'missed' ? 0.12 : 0.45;
-        return (
-          <g key={b.id} className="cursor-pointer" onClick={() => onSelect(b.id)}>
-            <title>{`${t}: ${clock(x.start)} to ${clock(x.end)}${x.status !== 'pending' ? ` (${x.status})` : ''}`}</title>
-            <rect
-              x={x0}
-              y={T}
-              width={w}
-              height={B - T}
-              rx={4}
-              fill={color}
-              fillOpacity={opacity}
-              stroke={x.status === 'missed' ? 'var(--bad)' : 'var(--surface)'}
-              strokeWidth={x.status === 'missed' ? 2 : 1}
-              strokeDasharray={x.status === 'missed' ? '5 4' : undefined}
-            />
-            {label && (
-              <text
-                x={x0 + 6}
-                y={T + 18}
-                className="text-[12px] font-medium"
-                fill={x.status === 'done' ? '#fff' : 'var(--ink)'}
-              >
-                {label}
-              </text>
-            )}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full min-w-[820px]"
+        role="img"
+        aria-label={`Timeline from ${clock(t0)} to ${clock(t1)}`}
+      >
+        {ticks.map((m) => (
+          <g key={m}>
+            <line x1={X(m)} x2={X(m)} y1={T - 6} y2={B + 6} className="stroke-line" strokeWidth={1} />
+            <text
+              x={X(m)}
+              y={H - 6}
+              textAnchor={m === t0 ? 'start' : m >= t1 ? 'end' : 'middle'}
+              className="fill-muted text-[11px]"
+            >
+              {clock(m)}
+            </text>
           </g>
-        );
-      })}
-      {nowMin != null && nowMin >= t0 && nowMin <= t1 && (
-        <g aria-hidden="true">
-          <line x1={X(nowMin)} x2={X(nowMin)} y1={T - 8} y2={B + 8} stroke="var(--gold)" strokeWidth={2.5} />
-          <path
-            d={`M${X(nowMin) - 6} ${T - 13} L${X(nowMin) + 6} ${T - 13} L${X(nowMin)} ${T - 5}z`}
-            fill="var(--gold)"
-          />
-        </g>
-      )}
-    </svg>
+        ))}
+        {blocks.map((b, i) => {
+          const x = timings[i]!;
+          if (x.end <= x.start) return null;
+          const color = (b.categoryId && categories.get(b.categoryId)?.color) || '#8f8bad';
+          const x0 = X(x.start);
+          const w = Math.max(1.5, X(x.end) - x0);
+          const maxc = Math.floor((w - 10) / 6.6);
+          const t = b.title || 'Untitled';
+          const label = maxc >= 4 ? (t.length > maxc ? `${t.slice(0, maxc - 1)}…` : t) : '';
+          const opacity =
+            x.status === 'done' ? 1 : x.status === 'partial' ? 0.7 : x.status === 'missed' ? 0.12 : 0.45;
+          return (
+            <g key={b.id} className="cursor-pointer" onClick={() => onSelect(b.id)}>
+              <title>{`${t}: ${clock(x.start)} to ${clock(x.end)}${x.status !== 'pending' ? ` (${x.status})` : ''}`}</title>
+              <rect
+                x={x0}
+                y={T}
+                width={w}
+                height={B - T}
+                rx={7}
+                fill={color}
+                fillOpacity={opacity}
+                stroke={x.status === 'missed' ? 'var(--bad)' : 'var(--surface)'}
+                strokeWidth={x.status === 'missed' ? 2 : 1}
+                strokeDasharray={x.status === 'missed' ? '5 4' : undefined}
+              />
+              {label && (
+                <text
+                  x={x0 + 6}
+                  y={T + 18}
+                  className="text-[12px] font-medium"
+                  fill={x.status === 'done' ? '#fff' : 'var(--ink)'}
+                >
+                  {label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {nowMin != null && nowMin >= t0 && nowMin <= t1 && (
+          <g aria-hidden="true">
+            <line
+              x1={X(nowMin)}
+              x2={X(nowMin)}
+              y1={T - 8}
+              y2={B + 8}
+              stroke="var(--flame)"
+              strokeWidth={2.5}
+            />
+            <path
+              d={`M${X(nowMin) - 6} ${T - 13} L${X(nowMin) + 6} ${T - 13} L${X(nowMin)} ${T - 5}z`}
+              fill="var(--flame)"
+            />
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }

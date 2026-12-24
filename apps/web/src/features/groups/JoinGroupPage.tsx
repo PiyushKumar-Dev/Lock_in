@@ -30,7 +30,7 @@ export function JoinGroupPage() {
       ) : (
         <div className="space-y-4 rounded-xl border border-line bg-surface p-6">
           <p className="text-sm text-muted">You're invited to join</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{q.data.name}</h1>
+          <h1 className="text-2xl sm:text-3xl">{q.data.name}</h1>
           {q.data.description && <p className="text-sm">{q.data.description}</p>}
           <p className="text-sm text-muted">
             {q.data.memberCount} {q.data.memberCount === 1 ? 'member' : 'members'}. Members see each other on

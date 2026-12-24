@@ -27,7 +27,7 @@ export function InviteFriends() {
 const tabClass = (active: boolean) =>
   cn(
     'rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap',
-    active ? 'bg-board text-white dark:bg-board-3' : 'text-muted hover:bg-line-2 hover:text-ink',
+    active ? 'bg-brand text-white' : 'text-muted hover:bg-line-2 hover:text-ink',
   );
 
 export function LeaderboardPage() {
@@ -50,7 +50,7 @@ export function LeaderboardPage() {
   return (
     <div className="max-w-4xl space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Leaderboard</h1>
+        <h1 className="text-2xl sm:text-3xl">Leaderboard</h1>
         <p className="text-sm text-muted">
           Who showed up and did the work. Weeks start Monday in each person's time zone.
         </p>
@@ -82,7 +82,7 @@ export function LeaderboardPage() {
                 }
                 className={cn(
                   'h-8 rounded-lg border border-line bg-surface px-2 text-sm',
-                  scope === 'group' && 'border-board-3 font-medium dark:border-gold',
+                  scope === 'group' && 'border-brand-ink font-medium',
                 )}
               >
                 <option value="">Groups…</option>

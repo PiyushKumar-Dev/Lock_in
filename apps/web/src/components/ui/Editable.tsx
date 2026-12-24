@@ -2,7 +2,7 @@ import { useRef, useState, type InputHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 
 const base =
-  'h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none transition-colors hover:border-line focus:border-board-3 focus:bg-surface dark:focus:border-gold';
+  'h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none transition-colors hover:border-line focus:border-brand-ink focus:bg-surface';
 
 type Common = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   label: string;

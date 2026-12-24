@@ -42,7 +42,7 @@ export function ScoreRing({
       </svg>
       <div className="min-w-0">
         <p className="text-sm font-medium text-muted">{label}</p>
-        <p className="text-3xl font-semibold">{score == null ? '–' : `${score}%`}</p>
+        <p className="display text-3xl">{score == null ? '–' : `${score}%`}</p>
         <p className="text-xs text-muted">
           {delta == null ? (
             `no data for ${vs}`

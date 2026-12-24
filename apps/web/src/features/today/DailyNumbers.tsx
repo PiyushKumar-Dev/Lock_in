@@ -78,7 +78,7 @@ export function DailyNumbers({ date, proteinTarget }: { date: string; proteinTar
       ) : (
         <p className="text-sm text-muted">
           Track numbers like problems solved or screen time.{' '}
-          <Link to="/settings/numbers" className="font-medium text-board-3 underline dark:text-gold">
+          <Link to="/settings/numbers" className="font-medium text-brand-ink underline">
             Add them in Settings
           </Link>
           .

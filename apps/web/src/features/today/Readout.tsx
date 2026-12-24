@@ -16,13 +16,13 @@ export function ReadoutCard({
     <div
       className={cn(
         'min-w-0 rounded-xl border border-line bg-surface px-4 py-3',
-        tone === 'now' && 'border-board-3/40 bg-board-3/5 dark:border-gold/40 dark:bg-gold/5',
+        tone === 'now' && 'border-flame/50 bg-flame/10',
       )}
     >
       <p className="text-xs font-medium text-muted">{label}</p>
       <p
         className={cn(
-          'mt-1 truncate text-xl font-semibold tabular-nums',
+          'display mt-1 truncate text-2xl',
           tone === 'good' && 'text-good',
           tone === 'bad' && 'text-bad',
         )}

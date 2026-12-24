@@ -6,7 +6,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { GuestOnly, RequireAuth, RequireOnboarded } from './auth/guards';
 import { ServerWakeNotice } from './components/ServerWakeNotice';
-import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { SignupPage } from './features/auth/SignupPage';
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
@@ -14,13 +13,22 @@ import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { LandingPage } from './features/home/LandingPage';
 import { HttpError } from './api/client';
+import { FullPageSpinner } from './components/ui/Spinner';
 import { ToastProvider } from './components/feedback/Toast';
-import { TodayPage } from './features/today/TodayPage';
-import { SettingsLayout } from './features/settings/SettingsLayout';
-import { CategoriesPanel } from './features/settings/CategoriesPanel';
-import { TemplatesPanel } from './features/settings/TemplatesPanel';
 
-// Heavier pages (charts, tables) load on first visit so the first paint stays small.
+// Only the public pages are in the first download. The signed-in app and each heavier page (charts, drag
+// and drop) load when they are first opened, so the front page stays quick on phones.
+const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })));
+const TodayPage = lazy(() => import('./features/today/TodayPage').then((m) => ({ default: m.TodayPage })));
+const SettingsLayout = lazy(() =>
+  import('./features/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
+);
+const CategoriesPanel = lazy(() =>
+  import('./features/settings/CategoriesPanel').then((m) => ({ default: m.CategoriesPanel })),
+);
+const TemplatesPanel = lazy(() =>
+  import('./features/settings/TemplatesPanel').then((m) => ({ default: m.TemplatesPanel })),
+);
 const TasksPage = lazy(() => import('./features/tasks/TasksPage').then((m) => ({ default: m.TasksPage })));
 const WeekPage = lazy(() => import('./features/week/WeekPage').then((m) => ({ default: m.WeekPage })));
 const MonthPage = lazy(() => import('./features/month/MonthPage').then((m) => ({ default: m.MonthPage })));
@@ -104,8 +112,14 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="/welcome" element={page(<OnboardingPage />)} />
         <Route element={<RequireOnboarded />}>
-          <Route element={<AppShell />}>
-            <Route path="/today" element={<TodayPage />} />
+          <Route
+            element={
+              <Suspense fallback={<FullPageSpinner />}>
+                <AppShell />
+              </Suspense>
+            }
+          >
+            <Route path="/today" element={page(<TodayPage />)} />
             <Route path="/tasks" element={page(<TasksPage />)} />
             <Route path="/week" element={page(<WeekPage />)} />
             <Route path="/month" element={page(<MonthPage />)} />
@@ -122,12 +136,12 @@ export function AppRoutes() {
               <Route path="nutrition" element={page(<NutritionPage />)} />
               <Route path="workouts" element={page(<WorkoutsPage />)} />
             </Route>
-            <Route path="/settings" element={<SettingsLayout />}>
+            <Route path="/settings" element={page(<SettingsLayout />)}>
               <Route index element={<Navigate to="profile" replace />} />
               <Route path="profile" element={page(<ProfilePanel />)} />
               <Route path="day" element={page(<DayGoalsPanel />)} />
-              <Route path="categories" element={<CategoriesPanel />} />
-              <Route path="templates" element={<TemplatesPanel />} />
+              <Route path="categories" element={page(<CategoriesPanel />)} />
+              <Route path="templates" element={page(<TemplatesPanel />)} />
               <Route path="numbers" element={page(<NumbersPanel />)} />
               <Route path="privacy" element={page(<PrivacyPanel />)} />
               <Route path="data" element={page(<DataPanel />)} />

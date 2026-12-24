@@ -29,8 +29,7 @@ const STATUS_LABEL: Record<MonthGoalDto['status'], string> = {
   done: 'Done',
   dropped: 'Dropped',
 };
-const cell =
-  'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-board-3 dark:focus:border-gold';
+const cell = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function useGoals(month: string) {
@@ -118,7 +117,7 @@ export function MonthPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted">{month === thisMonth ? 'This month' : 'Month'}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{monthLabel(month)}</h1>
+          <h1 className="text-2xl sm:text-3xl">{monthLabel(month)}</h1>
         </div>
         <nav className="flex items-center gap-2" aria-label="Choose month">
           <Button variant="secondary" onClick={() => go(addMonths(month, -1))} aria-label="Previous month">
@@ -158,9 +157,10 @@ export function MonthPage() {
         {goals.query.isLoading ? (
           <div className="h-24 animate-pulse rounded-lg bg-line-2" />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead>
+          <div className="relative md:overflow-x-auto">
+            {/* A table on wide screens; on phones each goal becomes a small two-column card. */}
+            <table className="w-full text-sm max-md:block md:min-w-[760px]">
+              <thead className="max-md:sr-only">
                 <tr className="text-left text-xs text-muted">
                   <th className="pb-2 font-medium">Goal</th>
                   <th className="pb-2 font-medium">Category</th>
@@ -171,12 +171,15 @@ export function MonthPage() {
                   <th className="sr-only">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-md:block">
                 {items.map((g) => {
                   const p = (patch: Partial<MonthGoalInput>) => goals.patch.mutate({ id: g.id, p: patch });
                   return (
-                    <tr key={g.id} className="border-t border-line-2 align-middle">
-                      <td className="py-1 pr-2">
+                    <tr
+                      key={g.id}
+                      className="border-t border-line-2 align-middle max-md:relative max-md:grid max-md:grid-cols-2 max-md:items-center max-md:py-2"
+                    >
+                      <td className="py-1 pr-2 max-md:col-span-2 max-md:pr-10">
                         <EditableText
                           label="Goal title"
                           value={g.title}
@@ -200,7 +203,12 @@ export function MonthPage() {
                         </select>
                       </td>
                       <td className="py-1 pr-2">
-                        <EditableText label="Target" value={g.target} onCommit={(target) => p({ target })} />
+                        <EditableText
+                          label="Target"
+                          placeholder="Target"
+                          value={g.target}
+                          onCommit={(target) => p({ target })}
+                        />
                       </td>
                       <td className="py-1 pr-2">
                         <input
@@ -232,7 +240,7 @@ export function MonthPage() {
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-20 overflow-hidden rounded-full bg-line-2" aria-hidden="true">
                             <div
-                              className="h-full rounded-full bg-board-3 dark:bg-gold"
+                              className="h-full rounded-full bg-brand"
                               style={{ width: `${g.progress}%` }}
                             />
                           </div>
@@ -245,7 +253,7 @@ export function MonthPage() {
                           />
                         </div>
                       </td>
-                      <td className="py-1 text-right">
+                      <td className="py-1 text-right max-md:absolute max-md:top-2 max-md:right-0">
                         <button
                           onClick={() => goals.remove.mutate(g.id)}
                           aria-label={`Delete "${g.title}"`}
@@ -286,8 +294,8 @@ export function MonthPage() {
                 to={d === today ? '/today' : `/today?date=${d}`}
                 title={s?.score != null ? `${d}: ${s.score}% (${s.done}/${s.total})` : `${d}: no plan`}
                 className={cn(
-                  'flex h-12 flex-col items-center justify-center rounded-lg border border-transparent text-ink transition hover:border-board-3 sm:h-16 dark:hover:border-gold',
-                  d === today && 'ring-2 ring-board-3 dark:ring-gold',
+                  'flex h-12 flex-col items-center justify-center rounded-lg border border-transparent text-ink transition hover:border-brand-ink sm:h-16',
+                  d === today && 'ring-2 ring-brand-ink',
                 )}
                 style={heatStyle(s?.score)}
               >

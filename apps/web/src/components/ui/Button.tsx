@@ -5,10 +5,10 @@ import { Spinner } from './Spinner';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-board text-white hover:bg-board-2 dark:bg-gold dark:text-board dark:hover:brightness-110',
+  primary: 'bg-brand text-white hover:bg-brand-2',
   secondary: 'border border-line bg-surface text-ink hover:bg-line-2',
   ghost: 'text-ink hover:bg-line-2',
-  danger: 'bg-bad text-white hover:brightness-110',
+  danger: 'bg-bad text-surface hover:brightness-110',
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

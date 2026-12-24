@@ -27,7 +27,7 @@ export function SharedDayPage() {
       </Link>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{longDate(date)}</h1>
+          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
           {q.data && (
             <p className="text-sm text-muted">Day score {q.data.score == null ? '–' : `${q.data.score}%`}</p>
           )}
@@ -79,7 +79,7 @@ export function SharedDayPage() {
                   'rounded-md px-2 py-0.5 text-xs font-medium',
                   b.status === 'done' && 'bg-good/10 text-good',
                   b.status === 'missed' && 'bg-bad/10 text-bad',
-                  b.status === 'partial' && 'bg-gold/15 text-warn',
+                  b.status === 'partial' && 'bg-flame/15 text-warn',
                   b.status === 'pending' && 'bg-line-2 text-muted',
                 )}
               >

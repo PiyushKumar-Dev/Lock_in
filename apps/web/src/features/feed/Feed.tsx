@@ -96,9 +96,7 @@ function Reactions({ event, args }: { event: FeedEventDto; args: FeedArgs }) {
             onClick={() => m.mutate(mine ? null : r)}
             className={cn(
               'flex h-8 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm tabular-nums transition-colors',
-              mine
-                ? 'border-board-3 bg-board-3/10 dark:border-gold dark:bg-gold/15'
-                : 'border-line hover:bg-line-2',
+              mine ? 'border-brand-ink bg-brand-ink/10' : 'border-line hover:bg-line-2',
             )}
           >
             <span aria-hidden="true">{r}</span>

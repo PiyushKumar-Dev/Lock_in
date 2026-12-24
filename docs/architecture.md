@@ -196,8 +196,7 @@ flowchart TD
   or when you leave the field (`components/ui/Editable.tsx`). Saves are optimistic. On Today and Week a
   server answer is only applied if no newer edit is still on its way, so a slow reply can't undo what you
   just typed.
-- **Theme.** Colours are CSS variables in `src/styles/index.css` (board green `#0E3B2E`, gold
-  `#C9A227`). Dark mode swaps the variables under a `.dark` class.
+- **Theme.** Colours are CSS variables in `src/styles/index.css` (ultramarine `#4326E8`, flame orange `#FF7A1A`). Dark mode swaps the variables under a `.dark` class.
 
 ## 6b. Offline and installable (step 7)
 

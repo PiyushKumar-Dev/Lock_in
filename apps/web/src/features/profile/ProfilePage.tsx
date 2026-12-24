@@ -101,7 +101,7 @@ export function ProfilePage() {
       <header className="flex flex-wrap items-start gap-4">
         <Avatar name={p.displayName} url={p.avatarUrl} size="lg" />
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{p.displayName}</h1>
+          <h1 className="text-2xl sm:text-3xl">{p.displayName}</h1>
           <p className="text-sm text-muted">
             @{p.username} · {p.friendCount} {p.friendCount === 1 ? 'friend' : 'friends'} · joined{' '}
             {monthLabel(p.joinedAt.slice(0, 7))}
@@ -142,7 +142,7 @@ export function ProfilePage() {
               .
             </p>
           )}
-          <section aria-label="Shared numbers" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <section aria-label="Shared numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {s.today && (
               <ReadoutCard label="Today" value={s.today.score == null ? '–' : `${s.today.score}%`} />
             )}
@@ -164,7 +164,7 @@ export function ProfilePage() {
           </section>
           {goal && (
             <section className="rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Main goal</p>
+              <p className="text-xs font-medium text-muted">Main goal</p>
               <p className="mt-1 font-medium">
                 {goal.title}
                 {goal.company && <span className="text-muted"> · {goal.company}</span>}

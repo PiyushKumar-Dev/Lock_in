@@ -81,11 +81,11 @@ export function GroupPage() {
               value={g.name}
               maxLength={40}
               onCommit={(v) => v.trim() && v !== g.name && patch.mutate({ name: v.trim() })}
-              className="-ml-2 h-11! text-2xl! font-semibold tracking-tight"
+              className="display -ml-2 h-11! text-2xl! sm:text-3xl!"
             />
           </>
         ) : (
-          <h1 className="text-2xl font-semibold tracking-tight">{g.name}</h1>
+          <h1 className="text-2xl sm:text-3xl">{g.name}</h1>
         )}
         {owner ? (
           <EditableText

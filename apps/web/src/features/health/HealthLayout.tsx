@@ -22,7 +22,7 @@ export function HealthLayout() {
               className={({ isActive }) =>
                 cn(
                   'h-9 rounded-md px-4 text-sm leading-9 font-medium text-muted transition-colors',
-                  isActive ? 'bg-board text-white dark:bg-gold dark:text-board' : 'hover:bg-line-2',
+                  isActive ? 'bg-brand text-white' : 'hover:bg-line-2',
                 )
               }
             >

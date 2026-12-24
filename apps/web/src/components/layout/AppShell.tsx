@@ -36,7 +36,7 @@ function VerifyBanner() {
   const [sent, setSent] = useState(false);
   if (!user || user.emailVerified) return null;
   return (
-    <div role="status" className="border-b border-gold/40 bg-gold/10 px-4 py-2 text-sm">
+    <div role="status" className="border-b border-flame/40 bg-flame/10 px-4 py-2 text-sm">
       Confirm your email ({user.email}) to appear on leaderboards.{' '}
       <Link to="/verify-email" className="font-medium underline underline-offset-4">
         Enter code
@@ -67,7 +67,7 @@ function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-9 place-items-center rounded-full bg-board-3 text-sm font-semibold text-white"
+        className="grid size-9 place-items-center rounded-full bg-brand text-sm font-semibold text-white"
       >
         {user.avatarUrl ? (
           <img src={user.avatarUrl} alt="" className="size-9 rounded-full object-cover" />
@@ -136,9 +136,7 @@ function MainGoalStrip() {
   const left = goal.targetDate ? daysBetween(todayFor(user.timezone), goal.targetDate) : null;
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="hidden text-xs font-semibold tracking-wide text-muted uppercase sm:inline">
-        Main goal
-      </span>
+      <span className="hidden text-xs font-medium text-muted sm:inline">Main goal:</span>
       <Link to="/settings/day" className="truncate font-medium hover:underline">
         {goal.title}
         {goal.company && <span className="font-normal text-muted"> · {goal.company}</span>}
@@ -150,7 +148,7 @@ function MainGoalStrip() {
       ) : (
         <>
           {left != null && (
-            <span className="shrink-0 rounded-md bg-gold/15 px-2 py-0.5 text-xs font-semibold text-warn tabular-nums">
+            <span className="shrink-0 rounded-md bg-flame/15 px-2 py-0.5 text-xs font-semibold text-warn tabular-nums">
               {left > 1
                 ? `${left} days left`
                 : left === 1
@@ -183,7 +181,8 @@ function PhoneBar() {
   const item = (active: boolean) =>
     cn(
       'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
-      active ? 'text-board-3 dark:text-gold' : 'text-muted',
+      '[&_svg]:h-7 [&_svg]:w-12 [&_svg]:rounded-full [&_svg]:py-1 [&_svg]:transition-colors',
+      active ? 'text-brand-ink [&_svg]:bg-brand [&_svg]:text-white' : 'text-muted',
     );
   return (
     <>
@@ -204,7 +203,7 @@ function PhoneBar() {
                 className={({ isActive }) =>
                   cn(
                     'flex flex-col items-center gap-1 rounded-xl py-3 text-xs font-medium',
-                    isActive ? 'bg-board text-white dark:bg-board-3' : 'text-ink hover:bg-line-2',
+                    isActive ? 'bg-brand text-white' : 'text-ink hover:bg-line-2',
                   )
                 }
               >
@@ -253,7 +252,7 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-night px-3 py-5 text-white md:flex">
         <div className="px-2 pb-6">
           <Logo />
         </div>
@@ -264,10 +263,8 @@ export function AppShell() {
               to={n.to}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-board text-white dark:bg-board-3'
-                    : 'text-muted hover:bg-line-2 hover:text-ink',
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-white',
+                  isActive ? 'bg-brand text-white' : 'text-white/70 hover:bg-white/10 hover:text-white',
                 )
               }
             >

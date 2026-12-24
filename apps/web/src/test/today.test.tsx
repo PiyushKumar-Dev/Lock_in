@@ -139,7 +139,8 @@ describe('Today page', () => {
   it('delete shows an undo toast that restores the block', async () => {
     server([block('aaaaaaaaaaaaaaaaaaaaaaaa')]);
     renderAt(`/today?date=${D}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete block' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Show details of/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete block' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() =>

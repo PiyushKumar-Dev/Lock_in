@@ -1,66 +1,75 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/archivo/wdth.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Brand: deep green "board" + gold "pad", carried over from the original tracker. */
+/*
+ * Colours. The brand is ultramarine with one hot accent ("flame"), chosen so that neither can be mistaken
+ * for a status: green always means done, red always means missed. Flame is only for the live moment
+ * (now, the score, the streak) and the main sign-up button. Every text pair here passes WCAG AA.
+ */
 :root {
-  --board: #0e3b2e;
-  --board-2: #16503f;
-  --board-3: #1e6450;
-  --gold: #c9a227;
-  --paper: #f3f6f4;
+  --night: #160f3d; /* sidebar and deep panels, always with white text */
+  --brand: #4326e8; /* solid fills with white text */
+  --brand-2: #351bc4; /* the same, hovered */
+  --brand-ink: #4326e8; /* brand as text, borders and focus rings */
+  --flame: #ff7a1a;
+  --flame-ink: #2a1000; /* text on flame */
+  --paper: #f5f4fc;
   --surface: #ffffff;
-  --ink: #13201a;
-  --muted: #5a6a62;
-  --line: #d3dcd7;
-  --line-2: #e8eeea;
-  --good: #1d7a4c;
-  --bad: #b42318;
-  --warn: #8a5a00;
-  --ring: #1e6450;
-  /* one-hue sequential ramp (board green) for calendars and heatmaps; --heat-ink-N is the text on that step */
-  --heat-0: #e8eeea;
-  --heat-1: #cfe6d9;
-  --heat-2: #93c9aa;
-  --heat-3: #3f8f6a;
-  --heat-4: #1e6450;
+  --ink: #17123a;
+  --muted: #5d587b;
+  --line: #d9d6ec;
+  --line-2: #ebe9f7;
+  --good: #0f7a56;
+  --bad: #c81e3a;
+  --warn: #8f4a00;
+  --ring: #4326e8;
+  /* one-hue sequential ramp for calendars and heatmaps; --heat-ink-N is the text on that step */
+  --heat-0: #ebe9f7;
+  --heat-1: #d5cffb;
+  --heat-2: #a99df6;
+  --heat-3: #6a54ee;
+  --heat-4: #3417c9;
   --heat-ink-3: #ffffff;
   --heat-ink-4: #ffffff;
-  --chart-bar: #1e6450;
+  --chart-bar: #4326e8;
   color-scheme: light;
 }
 .dark {
-  --board: #0a2a20;
-  --board-2: #11392c;
-  --board-3: #184b3a;
-  --paper: #0d1512;
-  --surface: #141f1a;
-  --ink: #e3ece7;
-  --muted: #9aaea4;
-  --line: #2a3933;
-  --line-2: #1d2a24;
-  --good: #4cc38a;
-  --bad: #f97066;
-  --warn: #e0a400;
-  --ring: #c9a227;
-  --heat-0: #1d2a24;
-  --heat-1: #1f4536;
-  --heat-2: #2a6a4f;
-  --heat-3: #3d9a71;
-  --heat-4: #7fd6a8;
+  --night: #0b0820;
+  --brand: #5b40f5;
+  --brand-2: #6d55f8;
+  --brand-ink: #b2a6ff;
+  --paper: #100c26;
+  --surface: #1a1539;
+  --ink: #efedfc;
+  --muted: #aaa4cd;
+  --line: #352e5f;
+  --line-2: #262049;
+  --good: #45d6a0;
+  --bad: #ff8292;
+  --warn: #ffb35c;
+  --ring: #b2a6ff;
+  --heat-0: #262049;
+  --heat-1: #362a7c;
+  --heat-2: #4c38b8;
+  --heat-3: #7059f2;
+  --heat-4: #b2a6ff;
   --heat-ink-3: #ffffff;
-  --heat-ink-4: #0d1512;
-  --chart-bar: #c9a227;
+  --heat-ink-4: #100c26;
+  --chart-bar: #8b78ff;
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-  --color-board: var(--board);
-  --color-board-2: var(--board-2);
-  --color-board-3: var(--board-3);
-  --color-gold: var(--gold);
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --color-night: var(--night);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-ink: var(--brand-ink);
+  --color-flame: var(--flame);
+  --color-flame-ink: var(--flame-ink);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -75,19 +84,33 @@
 
 @layer base {
   html {
-    font-feature-settings:
-      'tnum' 1,
-      'cv11' 1; /* tabular numbers everywhere */
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
   body {
     @apply bg-paper text-ink font-sans;
+  }
+  /* Page titles use the wide cut of the same typeface. */
+  h1 {
+    @apply display;
+  }
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: 6px;
   }
+}
+
+/* Wide, heavy Archivo: page titles and big numbers. */
+@utility display {
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
 @media (prefers-reduced-motion: reduce) {

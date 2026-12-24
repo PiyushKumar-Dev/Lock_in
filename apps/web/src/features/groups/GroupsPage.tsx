@@ -21,7 +21,7 @@ export function GroupsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Groups</h1>
+        <h1 className="text-2xl sm:text-3xl">Groups</h1>
         <p className="text-sm text-muted">
           A group shares a leaderboard and a feed. Up to 50 people, joined with an invite code.
         </p>
@@ -35,7 +35,7 @@ export function GroupsPage() {
             <li key={g.id}>
               <Link
                 to={`/groups/${g.id}`}
-                className="block rounded-xl border border-line bg-surface p-4 hover:border-board-3 dark:hover:border-gold"
+                className="block rounded-xl border border-line bg-surface p-4 hover:border-brand-ink"
               >
                 <p className="font-semibold">{g.name}</p>
                 <p className="truncate text-sm text-muted">{g.description || 'No description'}</p>

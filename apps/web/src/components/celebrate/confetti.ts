@@ -6,7 +6,7 @@
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-const COLORS = ['#c9a227', '#1e6450', '#3f8f6a', '#93c9aa', '#ffffff', '#e0a400'];
+const COLORS = ['#4326e8', '#ff7a1a', '#8f7fff', '#ffc27a', '#ffffff', '#1fbf8a'];
 
 export function confetti(pieces = 140) {
   if (prefersReducedMotion() || typeof document === 'undefined') return;
