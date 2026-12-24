@@ -35,6 +35,44 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
+/*
+ * Slow-server notice. The API runs on Render's free plan, which sleeps after ~15 idle minutes and takes
+ * up to a minute to wake. Every request goes through `send`, which counts requests that have been
+ * waiting longer than SLOW_MS; <ServerWakeNotice> reads that through useServerWaking() and explains the
+ * wait instead of leaving a spinner that looks stuck.
+ */
+export const SLOW_MS = 3000;
+let slowCount = 0;
+const slowListeners = new Set<() => void>();
+const emitSlow = () => slowListeners.forEach((l) => l());
+export const serverWaking = {
+  subscribe(fn: () => void) {
+    slowListeners.add(fn);
+    return () => {
+      slowListeners.delete(fn);
+    };
+  },
+  get: () => slowCount > 0,
+};
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    slowCount++;
+    emitSlow();
+  }, SLOW_MS);
+  try {
+    return await fetch(url, init);
+  } finally {
+    clearTimeout(timer);
+    if (slow) {
+      slowCount--;
+      emitSlow();
+    }
+  }
+}
+
 let refreshing: Promise<AuthResponse | null> | null = null;
 /** true when the last refresh failed because the network was down (not because the session ended). */
 let refreshOffline = false;
@@ -51,7 +89,7 @@ export function refreshSession(): Promise<AuthResponse | null> {
       refreshOffline = false;
       let res: Response;
       try {
-        res = await fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+        res = await send(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
       } catch {
         refreshOffline = true; // no answer at all: offline, or the server is unreachable
         return null;
@@ -78,7 +116,7 @@ export async function api<T>(
   retry = true,
 ): Promise<T> {
   const { json, headers, ...rest } = init;
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await send(`${BASE}${path}`, {
     credentials: 'include',
     ...rest,
     headers: {

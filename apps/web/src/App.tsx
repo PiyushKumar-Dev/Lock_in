@@ -5,6 +5,7 @@ import { OFFLINE_MAX_AGE, persister, shouldPersist } from './lib/offline';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { GuestOnly, RequireAuth, RequireOnboarded } from './auth/guards';
+import { ServerWakeNotice } from './components/ServerWakeNotice';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { SignupPage } from './features/auth/SignupPage';
@@ -156,6 +157,7 @@ export function App() {
           <AuthProvider>
             <AppRoutes />
           </AuthProvider>
+          <ServerWakeNotice />
         </ToastProvider>
       </BrowserRouter>
     </PersistQueryClientProvider>

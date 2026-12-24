@@ -63,7 +63,7 @@ describe('auth pages', () => {
     renderAt('/login');
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Enter a valid email')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1); // only the initial refresh attempt
+    expect(fetch).not.toHaveBeenCalled(); // never signed in here: no refresh attempt, no login call
   });
 
   it('signs in and lands on Today', async () => {
@@ -99,6 +99,7 @@ describe('auth pages', () => {
   });
 
   it('a returning user with a valid refresh cookie skips the login page', async () => {
+    localStorage.setItem('lockin-offline-user', JSON.stringify(me));
     mockFetch((url) =>
       url.endsWith('/auth/refresh')
         ? { status: 200, body: { accessToken: 'tok', user: { ...me, emailVerified: true } } }
@@ -149,6 +150,7 @@ describe('auth pages', () => {
   });
 
   it('confirms the email with the 6-digit code', async () => {
+    localStorage.setItem('lockin-offline-user', JSON.stringify(me));
     let verified = false;
     mockFetch((url, init) => {
       if (url.endsWith('/auth/refresh')) return { status: 200, body: { accessToken: 't', user: me } };

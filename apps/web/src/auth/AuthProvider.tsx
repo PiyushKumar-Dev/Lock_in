@@ -19,7 +19,12 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<MeDto | null>(null);
-  const [status, setStatus] = useState<AuthState['status']>('loading');
+  // Nobody has signed in on this browser (no saved profile, which sign-in always writes and sign-out
+  // always clears): start signed out and skip the refresh call. Public pages then open at once, even
+  // while the API is asleep, and there's no pointless 401.
+  const [status, setStatus] = useState<AuthState['status']>(() =>
+    offlineUser.load() ? 'loading' : 'signed-out',
+  );
 
   const signIn = useCallback((s: AuthResponse) => {
     setAccessToken(s.accessToken);
@@ -52,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // On load, try the refresh cookie once: a returning user lands straight in the app.
   useEffect(() => {
     onSessionEnd(clear);
+    if (!offlineUser.load()) return; // signed out from the start (see useState above)
     let alive = true;
     refreshSession().then((s) => {
       if (!alive) return;

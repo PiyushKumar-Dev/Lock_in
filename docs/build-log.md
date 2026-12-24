@@ -622,3 +622,21 @@ Piyush wanted the website to update from GitHub by itself instead of clicking **
 - `Jenkinsfile`: the two deploy stages now only run when the new `DEPLOY` parameter is ticked, so Jenkins
   doesn't deploy the same commit a second time; its smoke test waits up to 20 minutes for Render.
 - `docs/deployment.md` explains the new flow and that the website and API go live a few minutes apart.
+
+### Opening faster when the server is asleep (24 Dec 2026)
+
+Piyush found the site slow to open. The website itself loads in about 0.25 s; the wait is Render's free plan,
+which puts the API to sleep after ~15 idle minutes and needs up to a minute to wake. Two changes:
+
+- **Public pages no longer wait for the API.** On every load the app used to ask `/auth/refresh` before it
+  showed anything, even the landing and sign-in pages, so a sleeping API meant a spinner for up to a minute.
+  Now it only asks when this browser has signed in before (the saved profile in `lockin-offline-user`,
+  written on sign-in and cleared on sign-out). Everyone else gets the page at once (`AuthProvider.tsx`).
+- **"Waking up the server…" note.** Every API call goes through `send()` in `api/client.ts`, which counts
+  calls waiting longer than 3 s. `components/ServerWakeNotice.tsx` shows a note at the top of the screen
+  while any are waiting, so a long wait reads as "the server is starting", not "the site is broken".
+  Tests: `src/test/server-wake.test.tsx`.
+
+Not done: a keep-awake ping. Render's 750 free hours a month are shared by every free service in the
+workspace, and Piyush has several others there, so keeping this one awake all month could use them up.
+That choice is Piyush's.

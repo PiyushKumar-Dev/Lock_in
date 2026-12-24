@@ -95,7 +95,10 @@ const renderAt = (path: string) =>
     </QueryClientProvider>,
   );
 
-beforeEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.setItem('lockin-offline-user', JSON.stringify(me)); // signed in before
+});
 
 describe('Today page', () => {
   it('empty day offers starters and applies one', async () => {

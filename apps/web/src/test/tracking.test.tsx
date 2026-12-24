@@ -113,6 +113,7 @@ const renderAt = (path: string) =>
 
 beforeEach(() => {
   vi.unstubAllGlobals();
+  localStorage.setItem('lockin-offline-user', JSON.stringify(me)); // signed in before
   tasks = [];
   // Recharts' ResponsiveContainer needs ResizeObserver, which jsdom lacks.
   globalThis.ResizeObserver ??= class {

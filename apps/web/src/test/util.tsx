@@ -40,8 +40,13 @@ export let calls: Call[] = [];
 type Handler = (c: Call) => unknown;
 
 /** A fake API: `routes` answers first (by "METHOD /path-prefix"), then sensible empty defaults. */
+/** Pretend this browser has signed in before (the app only tries the refresh cookie then). */
+export const signedInBefore = (me: unknown) =>
+  localStorage.setItem('lockin-offline-user', JSON.stringify(me));
+
 export function server(me: Me, routes: Record<string, Handler> = {}) {
   calls = [];
+  signedInBefore(me);
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
