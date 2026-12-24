@@ -13,6 +13,7 @@ export function toMeDto(u: UserDoc): MeDto {
     avatarUrl: u.avatarUrl ?? null,
     bio: u.bio ?? null,
     timezone: u.timezone,
+    country: u.country ?? null,
     emailVerified: u.emailVerified,
     onboarded: Boolean(u.onboardedAt),
     settings: {
@@ -29,6 +30,7 @@ export function toMeDto(u: UserDoc): MeDto {
       showWeekScore: p.showWeekScore,
       showHeatmap: p.showHeatmap,
       showMainGoal: p.showMainGoal,
+      showAbout: p.showAbout,
       shareDayPlan: p.shareDayPlan,
     },
     mainGoal: u.mainGoal

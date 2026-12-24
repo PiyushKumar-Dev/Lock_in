@@ -109,38 +109,42 @@ export async function computeBoard(people: Candidate[], period: Period, now = ne
   };
 }
 
-/** Who belongs on a board. Unconfirmed emails never appear; the global board is public profiles only. */
-async function candidates(scope: LeaderboardScope, viewer: string, groupId?: string): Promise<Candidate[]> {
-  if (scope === 'friends') {
-    const ids = [oid(viewer), ...(await friendIds(viewer))];
-    return User.find({ _id: { $in: ids }, emailVerified: true }, FIELDS).lean() as Promise<Candidate[]>;
-  }
+/**
+ * Who belongs on a board. Unconfirmed emails never appear, and a private profile appears only to its owner.
+ * The global and country boards are public profiles only; a country board also needs the person to have
+ * chosen that country. `target` is the group id or the country code.
+ */
+async function candidates(scope: LeaderboardScope, viewer: string, target?: string): Promise<Candidate[]> {
+  const find = (filter: object) =>
+    User.find({ ...filter, emailVerified: true }, FIELDS).lean() as unknown as Promise<Candidate[]>;
+  const notPrivate = { $or: [{ _id: oid(viewer) }, { 'privacy.profile': { $ne: 'private' } }] };
+  if (scope === 'friends')
+    return find({ _id: { $in: [oid(viewer), ...(await friendIds(viewer))] }, ...notPrivate });
   if (scope === 'group') {
-    const g = await Group.findOne({ _id: groupId, 'members.userId': oid(viewer) }, { members: 1 }).lean();
+    const g = await Group.findOne({ _id: target, 'members.userId': oid(viewer) }, { members: 1 }).lean();
     if (!g) throw notFound('Group not found');
-    return User.find(
-      { _id: { $in: g.members.map((m) => m.userId) }, emailVerified: true },
-      FIELDS,
-    ).lean() as Promise<Candidate[]>;
+    return find({ _id: { $in: g.members.map((m) => m.userId) }, ...notPrivate });
   }
-  return User.find({ 'privacy.profile': 'public', emailVerified: true }, FIELDS).lean() as Promise<
-    Candidate[]
-  >;
+  if (scope === 'country') return target ? find({ country: target, 'privacy.profile': 'public' }) : [];
+  return find({ 'privacy.profile': 'public' });
 }
 
-export async function getBoard(viewer: string, scope: LeaderboardScope, period: Period, groupId?: string) {
-  const key = `${scope}:${scope === 'friends' ? viewer : scope === 'group' ? groupId : '*'}:${period}`;
+export async function getBoard(viewer: string, scope: LeaderboardScope, period: Period, target?: string) {
+  // Friends and group boards differ per viewer (your own row shows even if you're private).
+  const key = [scope, target ?? '', scope === 'friends' || scope === 'group' ? viewer : '*', period].join(
+    ':',
+  );
   let board = cache.get(key);
   if (!board) {
-    board = await computeBoard(await candidates(scope, viewer, groupId), period);
+    board = await computeBoard(await candidates(scope, viewer, target), period);
     cache.set(key, board);
   } else if (scope === 'group') {
-    // Cached boards are shared, so membership is still checked on every request.
-    if (!(await Group.exists({ _id: groupId, 'members.userId': oid(viewer) })))
+    // You may have left the group since this board was cached.
+    if (!(await Group.exists({ _id: target, 'members.userId': oid(viewer) })))
       throw notFound('Group not found');
   }
-  if (scope !== 'global') return board;
-  // On the global board, people in a block with you are left out (their rank numbers stay the same).
+  if (scope === 'friends' || scope === 'group') return board;
+  // On the open boards, people in a block with you are left out (their rank numbers stay the same).
   const hidden = new Set((await blockedIds(viewer)).map(String));
   return hidden.size ? { ...board, rows: board.rows.filter((r) => !hidden.has(r.userId)) } : board;
 }

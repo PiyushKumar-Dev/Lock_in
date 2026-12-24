@@ -109,10 +109,61 @@ describe('leaderboards', () => {
         (r: { user: { username: string } }) => r.user.username,
       );
     expect(await names(a!)).toEqual(['user_2', 'user_3']);
-    expect((await a!.get('/leaderboards?scope=global')).body.notListed).toBe('private');
+    expect((await a!.get('/leaderboards?scope=global')).body.notListed).toBe('not_public');
     await a!.post(`/friends/${c!.id}/block`);
     expect(await names(a!)).toEqual(['user_2']);
     expect(await names(c!)).toEqual(['user_2', 'user_3']); // a isn't public anyway; c still sees b
+  });
+
+  it('country board: public profiles that chose the same country as you', async () => {
+    const [a, b, c, d, e] = await people(5);
+    await verifyAll();
+    for (const u of [a!, b!, c!, d!]) await u.patch('/me/privacy', { profile: 'public' });
+    const board = async (u: P) => (await u.get('/leaderboards?scope=country')).body;
+    const names = async (u: P) =>
+      (await board(u)).rows.map((r: { user: { username: string } }) => r.user.username);
+
+    expect(await board(a!)).toMatchObject({ rows: [], country: null, notListed: 'no_country' });
+    expect((await a!.patch('/me', { country: 'XX' })).status).toBe(400);
+    expect((await a!.patch('/me', { country: 'in' })).body.country).toBe('IN');
+    await b!.patch('/me', { country: 'IN' });
+    await c!.patch('/me', { country: 'NP' });
+    await e!.patch('/me', { country: 'IN' }); // same country, but shares with friends only
+    expect(await names(a!)).toEqual(['user_1', 'user_2']);
+    expect(await names(c!)).toEqual(['user_3']);
+    expect(await names(e!)).toEqual(['user_1', 'user_2']); // may look, isn't listed
+    expect(await board(e!)).toMatchObject({ country: 'IN', me: null, notListed: 'not_public' });
+
+    // Leaving takes effect at once, without waiting for the one-minute cache.
+    await b!.patch('/me/privacy', { profile: 'friends' });
+    expect(await names(a!)).toEqual(['user_1']);
+    await a!.patch('/me', { country: null });
+    expect((await board(a!)).notListed).toBe('no_country');
+  });
+
+  it('a private profile shares no progress, even with friends and group members', async () => {
+    const [a, b] = await people(2);
+    await verifyAll();
+    await befriend(a!, b!);
+    const g = (await a!.post('/groups', { name: 'Crew' })).body;
+    await b!.post(`/groups/join/${g.inviteCode}`);
+    await perfectDay(b!, today());
+    await ActivityEvent.create({ userId: b!.id, type: 'streak', payload: { days: 3 }, dedupeKey: 'x' });
+    await b!.patch('/me/privacy', { profile: 'private', shareDayPlan: true });
+
+    for (const q of ['scope=friends', `scope=group&groupId=${g.id}`]) {
+      expect((await a!.get(`/leaderboards?${q}`)).body.total).toBe(1);
+      expect((await b!.get(`/leaderboards?${q}`)).body.total).toBe(2); // you still see yourself
+    }
+    const row = (await a!.get('/friends')).body.items[0];
+    expect(row.user.username).toBe('user_2');
+    expect(row).not.toHaveProperty('today');
+    expect(row).not.toHaveProperty('streak');
+    expect((await a!.get('/users/user_2')).body).toMatchObject({ canSeeStats: false, stats: {} });
+    expect((await a!.get('/users/user_2/report')).status).toBe(404);
+    expect((await a!.get(`/users/user_2/day/${today()}`)).status).toBe(404);
+    const types = (await a!.get('/feed')).body.items.map((e: { type: string }) => e.type);
+    expect(types).not.toContain('streak');
   });
 
   it('group board: members only', async () => {

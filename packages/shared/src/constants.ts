@@ -28,6 +28,7 @@ export const DEFAULT_PRIVACY = {
   showWeekScore: true,
   showHeatmap: true,
   showMainGoal: true,
+  showAbout: true,
   shareDayPlan: false,
 };
 

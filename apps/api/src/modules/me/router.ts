@@ -18,6 +18,7 @@ import { Day } from '../../models/Day.js';
 import { toMeDto } from '../auth/dto.js';
 import { refreshStreak, rescoreAll } from '../scores/service.js';
 import { addEvent } from '../activity/service.js';
+import { clearLeaderboardCache } from '../leaderboards/service.js';
 import { applyTemplate } from '../days/service.js';
 
 /** Turns { a: 1 } into { 'prefix.a': 1 } so a partial update never wipes sibling fields. */
@@ -50,6 +51,7 @@ export function meRouter() {
     const before = await User.findById(userId, { timezone: 1, settings: 1 }).lean();
     if (!before) throw notFound('Account not found');
     await User.updateOne({ _id: userId }, { $set: req.body }, { runValidators: true });
+    if ('country' in req.body) clearLeaderboardCache();
     // "Today" moves with the time zone, which changes which day the streak counts up to.
     if (req.body.timezone && req.body.timezone !== before.timezone)
       await refreshStreak(userId, req.body.timezone, before.settings?.streakAt ?? 60);
@@ -72,6 +74,8 @@ export function meRouter() {
 
   r.patch('/privacy', validate({ body: privacyPatch }), async (req, res) => {
     await User.updateOne({ _id: uid(req) }, { $set: dotted('privacy', req.body) }, { runValidators: true });
+    // Boards are cached for a minute; someone who just went private must not linger on them.
+    clearLeaderboardCache();
     res.json(await me(uid(req)));
   });
 
