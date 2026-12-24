@@ -32,10 +32,16 @@ function Choice({
     <label
       className={cn(
         'flex cursor-pointer gap-3 rounded-lg border p-3',
-        checked ? 'border-brand-ink bg-brand-ink/5' : 'border-line',
+        checked ? 'border-ink bg-accent-soft' : 'border-line',
       )}
     >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 accent-brand-3" />
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onChange}
+        className="mt-1 accent-[var(--accent-edge)]"
+      />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{title}</span>
         {children && <span className="block text-xs text-muted">{children}</span>}
@@ -118,12 +124,12 @@ export function OnboardingPage() {
           <h1 className="text-2xl sm:text-3xl">{STEPS[step]}</h1>
           <ol className="mt-3 grid grid-cols-3 gap-1" aria-hidden="true">
             {STEPS.map((s, i) => (
-              <li key={s} className={cn('h-1.5 rounded-full', i <= step ? 'bg-brand' : 'bg-line')} />
+              <li key={s} className={cn('h-1.5 rounded-full', i <= step ? 'bg-accent' : 'bg-line')} />
             ))}
           </ol>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
+        <div className="space-y-4 card p-5">
           {error && <Alert>{error}</Alert>}
 
           {step === 0 && <AboutFields value={about} onChange={setAbout} />}
@@ -162,7 +168,7 @@ export function OnboardingPage() {
                   maxLength={30}
                   aria-label="Add your own"
                   placeholder="Add your own, e.g. Guitar"
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
+                  className="field flex-1"
                 />
                 <Button type="submit" variant="secondary" disabled={!own.trim()}>
                   Add
@@ -173,7 +179,7 @@ export function OnboardingPage() {
                   type="checkbox"
                   checked={wantsHealth}
                   onChange={(e) => setHealth(e.target.checked)}
-                  className="mt-0.5 size-4 accent-brand"
+                  className="mt-0.5 size-4 accent-[var(--accent-edge)]"
                 />
                 <span>
                   <span className="font-medium">Show the Health page</span>

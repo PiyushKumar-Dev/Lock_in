@@ -191,5 +191,7 @@ export interface StreakDto {
   current: number;
   best: number;
   streakAt: number;
+  /** The missed day the streak is carrying (see computeStreak), or null when there's a free day to spare. */
+  freeDayOn: string | null;
   today: { date: string; score: number | null; onLine: boolean };
 }

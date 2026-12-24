@@ -59,8 +59,10 @@ async function finalise(u: TickUser, today: string) {
   }
   const streakAt = u.settings?.streakAt ?? 60;
   const s = await refreshStreak(id, u.timezone, streakAt);
-  // The streak counted up to yesterday; post it if it just reached a milestone.
-  const m = streakMilestone(s.current);
+  // Post a milestone if yesterday brought the streak up to it. A free day leaves the count as it was, so
+  // the day after one must not post the same milestone again.
+  const kept = (s.scores.find((r) => r.date === yesterday)?.score ?? -1) >= streakAt;
+  const m = kept && streakMilestone(s.current);
   if (m)
     await addEvent(
       id,
@@ -87,15 +89,12 @@ async function bestWeek(u: TickUser, sunday: string) {
 async function streakRisk(u: TickUser, today: string) {
   const id = String(u._id);
   const streakAt = u.settings?.streakAt ?? 60;
-  const [row, me] = await Promise.all([
-    DailyScore.findOne({ userId: u._id, date: today }, { score: 1 }).lean(),
-    User.findById(u._id, { 'stats.currentStreak': 1 }).lean(),
-  ]);
-  const streak = me?.stats?.currentStreak ?? 0;
-  const score = row?.score ?? null;
-  if (streak > 0 && (score == null || score < streakAt))
+  const s = await refreshStreak(id, u.timezone, streakAt);
+  const score = s.scores.find((r) => r.date === today)?.score ?? null;
+  if (s.current > 0 && (score == null || score < streakAt))
     await notify(id, 'streak_risk', {
-      payload: { streak, streakAt, score },
+      // With a free day to spare, missing today costs that day and not the streak.
+      payload: { streak: s.current, streakAt, score, freeDayOn: s.freeDayOn },
       dedupeKey: `risk:${id}:${today}`,
     });
 }

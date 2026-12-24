@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  lockEarned,
   mainGoalPut,
   onboardingInput,
   privacyPatch,
@@ -14,7 +15,8 @@ import { badRequest, notFound } from '../../lib/errors.js';
 import { uid } from '../../lib/http.js';
 import { User } from '../../models/User.js';
 import { toMeDto } from '../auth/dto.js';
-import { refreshStreak, rescoreAll } from '../scores/service.js';
+import { refreshStreak } from '../scores/service.js';
+import { shownBestStreak } from '../../lib/streak.js';
 import { addEvent } from '../activity/service.js';
 import { ensureCategories, type WantedCategory } from '../categories/service.js';
 import { clearLeaderboardCache } from '../leaderboards/service.js';
@@ -58,15 +60,15 @@ export function meRouter() {
 
   r.patch('/settings', validate({ body: settingsPatch }), async (req, res) => {
     const userId = uid(req);
-    const before = await User.findById(userId, { settings: 1, timezone: 1 }).lean();
+    const before = await User.findById(userId, { settings: 1, timezone: 1, stats: 1 }).lean();
     if (!before) throw notFound('Account not found');
+    const { lock, streakAt } = req.body;
+    if (lock && !lockEarned(lock, shownBestStreak(before.stats)))
+      throw badRequest('You have not earned that lock yet');
     await User.updateOne({ _id: userId }, { $set: dotted('settings', req.body) }, { runValidators: true });
-    if (req.body.dayStart && req.body.dayStart !== before.settings?.dayStart) {
-      // The day start moves every unfixed block, which can change late minutes and so past scores.
-      await rescoreAll(userId);
-    } else if (req.body.streakAt && req.body.streakAt !== before.settings?.streakAt) {
-      await refreshStreak(userId, before.timezone, req.body.streakAt);
-    }
+    if (lock) clearLeaderboardCache(); // your lock is part of your row there
+    if (streakAt && streakAt !== before.settings?.streakAt)
+      await refreshStreak(userId, before.timezone, streakAt);
     res.json(await me(userId));
   });
 

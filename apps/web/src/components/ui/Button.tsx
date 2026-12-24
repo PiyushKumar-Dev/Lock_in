@@ -5,10 +5,11 @@ import { Spinner } from './Spinner';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-2',
-  secondary: 'border border-line bg-surface text-ink hover:bg-line-2',
-  ghost: 'text-ink hover:bg-line-2',
-  danger: 'bg-bad text-surface hover:brightness-110',
+  primary: 'push bg-accent text-on-accent [--push-edge:var(--accent-edge)] hover:brightness-105',
+  secondary: 'push border-2 border-line bg-surface text-ink hover:bg-line-2',
+  ghost: 'text-ink transition-colors hover:bg-line-2',
+  danger:
+    'push bg-bad text-surface [--push-edge:color-mix(in_oklab,var(--bad)_70%,#000)] hover:brightness-105',
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,7 +28,7 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-50',
         styles[variant],
         full && 'w-full',
         className,

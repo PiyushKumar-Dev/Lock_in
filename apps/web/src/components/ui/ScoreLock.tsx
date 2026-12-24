@@ -25,7 +25,7 @@ export function ScoreLock({ score, className }: { score: number | null; classNam
         fill="none"
         strokeWidth="17"
         strokeLinecap="round"
-        stroke={shut ? 'var(--flame)' : 'currentColor'}
+        stroke={shut ? 'var(--accent-edge)' : 'currentColor'}
         style={{
           transform: `translateY(${shut ? 0 : -14 - (1 - pct / 100) * 14}px)`,
           transition: 'transform 420ms cubic-bezier(.3,1.7,.5,1), stroke 200ms',
@@ -34,7 +34,7 @@ export function ScoreLock({ score, className }: { score: number | null; classNam
       {/* Hides the shackle's legs behind the body, whatever the panel's colour. */}
       <path
         d={BODY}
-        fill={shut ? 'var(--flame)' : 'var(--lock-body, var(--surface))'}
+        fill={shut ? 'var(--accent-edge)' : 'var(--lock-body, var(--surface))'}
         className="transition-[fill] duration-200"
       />
       <path d={BODY} fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="12" />
@@ -42,7 +42,7 @@ export function ScoreLock({ score, className }: { score: number | null; classNam
         <path
           d={BODY}
           fill="none"
-          stroke="var(--flame)"
+          stroke="var(--accent-edge)"
           strokeWidth="12"
           strokeLinecap="round"
           pathLength={100}
@@ -56,7 +56,7 @@ export function ScoreLock({ score, className }: { score: number | null; classNam
         textAnchor="middle"
         className="display"
         fontSize={shut ? 42 : 48}
-        fill={shut ? 'var(--flame-ink)' : 'currentColor'}
+        fill={shut ? 'var(--on-accent)' : 'currentColor'}
       >
         {score == null ? '–' : `${score}%`}
       </text>

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { USERNAME_RE, type ProfileVisibility } from '../constants.js';
 import type { About } from '../about.js';
+import type { LockId } from '../locks.js';
 import { REPORT_PERIODS, type ReportSummary } from '../report.js';
 import type { MainGoal } from '../types.js';
 import { objectId, ymd } from './common.js';
@@ -51,6 +52,8 @@ export interface UserCardDto {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  /** The lock they chose (see locks.ts). */
+  lock: LockId;
 }
 
 /** A search result: the person plus how you're connected, so the list shows the right button. */

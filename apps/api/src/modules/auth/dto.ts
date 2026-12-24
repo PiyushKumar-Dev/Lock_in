@@ -24,6 +24,7 @@ export function toMeDto(u: UserDoc): MeDto {
       kcalTarget: s.kcalTarget ?? null,
       waterTarget: s.waterTarget ?? null,
       hiddenPages: [...(s.hiddenPages ?? [])],
+      lock: s.lock,
     },
     privacy: {
       profile: p.profile,

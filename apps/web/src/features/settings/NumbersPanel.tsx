@@ -50,7 +50,7 @@ export function NumbersPanel() {
         time. You fill them in on Today. Week adds them up. Deleting one also deletes what you logged for it.
       </p>
       <form
-        className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-4"
+        className="flex flex-wrap items-end gap-2 card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) add.mutate({ name: name.trim(), unit: unit.trim() });
@@ -63,7 +63,7 @@ export function NumbersPanel() {
             onChange={(e) => setName(e.target.value)}
             maxLength={40}
             placeholder="e.g. Pages read"
-            className="h-10 w-full rounded-lg border border-line bg-surface px-3"
+            className="field w-full"
           />
         </label>
         <label className="w-28 space-y-1 text-sm">
@@ -73,7 +73,7 @@ export function NumbersPanel() {
             onChange={(e) => setUnit(e.target.value)}
             maxLength={12}
             placeholder="pages"
-            className="h-10 w-full rounded-lg border border-line bg-surface px-3"
+            className="field w-full"
           />
         </label>
         <Button type="submit" loading={add.isPending} disabled={!name.trim() || items.length >= MAX}>
@@ -82,11 +82,9 @@ export function NumbersPanel() {
       </form>
 
       {items.length === 0 && !list.isLoading ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-          No daily numbers yet. Add one above.
-        </p>
+        <p className="card p-6 text-center text-muted">No daily numbers yet. Add one above.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="overflow-x-auto card">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-line">
@@ -133,7 +131,7 @@ export function NumbersPanel() {
                       onChange={(e) =>
                         patch.mutate({ id: m.id, better: e.target.value as MetricDto['better'] })
                       }
-                      className="h-9 rounded-lg border border-line bg-surface px-2"
+                      className="field h-10! rounded-xl! px-2.5!"
                     >
                       <option value="higher">Higher</option>
                       <option value="lower">Lower</option>

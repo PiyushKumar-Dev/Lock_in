@@ -57,9 +57,9 @@ export function ReportCard({ username, name, self }: { username: string; name: s
   ];
 
   return (
-    <section aria-label="Report" className="space-y-4 rounded-xl border border-line bg-surface p-4">
+    <section aria-label="Report" className="space-y-4 card p-4 sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Report</h2>
+        <h2 className="display text-xl">Report</h2>
         <div role="group" aria-label="Report period" className="flex gap-1 rounded-xl bg-line-2 p-1">
           {REPORT_PERIODS.map((p) => (
             <button

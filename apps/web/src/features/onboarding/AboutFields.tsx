@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 export const chip = (on: boolean) =>
   cn(
     'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
-    on ? 'border-brand bg-brand text-white' : 'border-line bg-surface hover:bg-line-2',
+    on ? 'border-selected bg-selected text-on-selected' : 'border-line bg-surface hover:bg-line-2',
   );
 
 /** "What do you do?" and "What are you working on?", used in setup and in Settings → Profile. */
@@ -23,7 +23,7 @@ export function AboutFields({ value, onChange }: { value: About; onChange: (a: A
             }
             className={cn(
               'flex items-center gap-3 rounded-lg border p-3 text-left text-sm font-medium transition-colors',
-              value.role === r ? 'border-brand-ink bg-brand-ink/5' : 'border-line hover:bg-line-2',
+              value.role === r ? 'border-ink bg-accent-soft' : 'border-line hover:bg-line-2',
             )}
           >
             <span aria-hidden="true" className="text-xl leading-none">
@@ -57,7 +57,7 @@ export function AboutFields({ value, onChange }: { value: About; onChange: (a: A
             onChange={(e) => onChange({ ...value, focus: e.target.value || null })}
             maxLength={FOCUS_MAX}
             placeholder="Or say it in your own words"
-            className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            className="field w-full"
           />
         </div>
       )}

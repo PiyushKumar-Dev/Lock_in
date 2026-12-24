@@ -33,10 +33,7 @@ export function GroupsPage() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {groups.map((g) => (
             <li key={g.id}>
-              <Link
-                to={`/groups/${g.id}`}
-                className="block rounded-xl border border-line bg-surface p-4 hover:border-brand-ink"
-              >
+              <Link to={`/groups/${g.id}`} className="block card p-4 sm:p-5 hover:border-ink">
                 <p className="font-semibold">{g.name}</p>
                 <p className="truncate text-sm text-muted">{g.description || 'No description'}</p>
                 <p className="mt-2 text-xs text-muted">
@@ -48,7 +45,7 @@ export function GroupsPage() {
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+        <p className="card p-6 text-center text-muted">
           You're not in any group yet. Create one for your friends, or join with a code.
         </p>
       )}

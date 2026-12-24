@@ -8,18 +8,18 @@ import { LiveDemo } from './LiveDemo';
 /* The public front page (signed-out visitors). Search/social tags live in index.html. */
 
 const cta =
-  'inline-flex items-center justify-center rounded-xl bg-flame px-6 py-3.5 font-semibold text-flame-ink transition-[filter,scale] hover:brightness-110 active:scale-[0.98]';
+  'inline-flex items-center justify-center rounded-xl bg-accent px-6 py-3.5 font-semibold text-on-accent transition-[filter,scale] hover:brightness-110 active:scale-[0.98]';
 
 /** A sample day drawn to scale: each width is the block's minutes. */
 const DAY: Array<{ title: string; min: number; tone: string }> = [
   { title: 'Get ready', min: 45, tone: 'bg-white/20 text-white' },
-  { title: 'Deep study', min: 120, tone: 'bg-brand text-white' },
+  { title: 'Deep study', min: 120, tone: 'bg-selected text-on-selected' },
   { title: 'Break', min: 20, tone: 'bg-white/20 text-white' },
-  { title: 'Practice problems', min: 105, tone: 'bg-brand text-white' },
+  { title: 'Practice problems', min: 105, tone: 'bg-selected text-on-selected' },
   { title: 'Lunch', min: 45, tone: 'bg-white/20 text-white' },
-  { title: 'Project work', min: 120, tone: 'bg-flame text-flame-ink' },
+  { title: 'Project work', min: 120, tone: 'bg-accent text-on-accent' },
   { title: 'Workout', min: 45, tone: 'bg-white text-[#17123a]' },
-  { title: 'Revision', min: 75, tone: 'bg-brand text-white' },
+  { title: 'Revision', min: 75, tone: 'bg-selected text-on-selected' },
 ];
 
 const RULES: Array<[string, string, string]> = [
@@ -71,7 +71,7 @@ const MONTH = [
 export function LandingPage() {
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <div className="bg-brand text-white">
+      <div className="bg-selected text-on-selected">
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-6">
           <Logo />
           <nav aria-label="Account" className="flex gap-1 text-sm font-semibold sm:gap-2">
@@ -111,7 +111,7 @@ export function LandingPage() {
         </main>
       </div>
 
-      <section className="bg-night py-20 text-white sm:py-28">
+      <section className="bg-ink py-20 text-white sm:py-28">
         <div className="mx-auto max-w-6xl px-5 sm:px-6">
           <h2 className="display max-w-2xl text-3xl leading-tight text-balance sm:text-5xl">
             Your day as a timeline, not a to-do pile
@@ -173,7 +173,7 @@ export function LandingPage() {
                 key={name}
                 className={cn(
                   'flex items-center gap-4 rounded-2xl px-4 py-3',
-                  name === 'You' ? 'bg-brand text-white' : 'bg-paper',
+                  name === 'You' ? 'bg-selected text-on-selected' : 'bg-paper',
                 )}
               >
                 <span className="display w-6 text-xl">{i + 1}</span>
@@ -197,7 +197,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="bg-brand px-5 py-20 text-center text-white sm:py-28">
+      <section className="bg-accent px-5 py-20 text-center text-white sm:py-28">
         <h2 className="display text-4xl sm:text-6xl">Ready to lock in?</h2>
         <p className="mx-auto mt-4 max-w-md text-white/85">It takes a minute to set up your first day.</p>
         <Link to="/signup" className={cn(cta, 'mt-8')}>

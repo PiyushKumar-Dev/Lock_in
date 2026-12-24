@@ -23,12 +23,12 @@ export function JoinGroupPage() {
           <p className="text-sm text-muted">
             The code may be mistyped or replaced by a new one. Ask for a fresh link.
           </p>
-          <Link to="/groups" className="text-sm font-medium underline underline-offset-4">
+          <Link to="/groups" className="text-sm textlink">
             Your groups
           </Link>
         </>
       ) : (
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-6">
+        <div className="space-y-4 card p-6">
           <p className="text-sm text-muted">You're invited to join</p>
           <h1 className="text-2xl sm:text-3xl">{q.data.name}</h1>
           {q.data.description && <p className="text-sm">{q.data.description}</p>}

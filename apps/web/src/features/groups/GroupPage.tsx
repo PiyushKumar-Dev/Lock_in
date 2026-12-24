@@ -49,7 +49,7 @@ export function GroupPage() {
             ? "It may have been deleted, or you're not a member."
             : 'Could not load the group.'}
         </p>
-        <Link to="/groups" className="text-sm font-medium underline underline-offset-4">
+        <Link to="/groups" className="text-sm textlink">
           Your groups
         </Link>
       </div>
@@ -106,11 +106,8 @@ export function GroupPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">This week's leaderboard</h2>
-          <Link
-            to={`/leaderboard?scope=group&group=${g.id}`}
-            className="text-sm font-medium underline underline-offset-4"
-          >
+          <h2 className="display text-xl">This week's leaderboard</h2>
+          <Link to={`/leaderboard?scope=group&group=${g.id}`} className="text-sm textlink">
             Month and all time →
           </Link>
         </div>
@@ -118,13 +115,11 @@ export function GroupPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Activity</h2>
+        <h2 className="display text-xl">Activity</h2>
         <Feed
           args={{ scope: 'group', groupId: g.id }}
           empty={
-            <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-              No activity yet. New members show up here.
-            </p>
+            <p className="card p-6 text-center text-muted">No activity yet. New members show up here.</p>
           }
         />
       </section>
@@ -149,8 +144,8 @@ export function GroupPage() {
       </Card>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold">Members</h2>
-        <ul className="divide-y divide-line-2 rounded-xl border border-line bg-surface px-4">
+        <h2 className="display text-xl">Members</h2>
+        <ul className="divide-y divide-line-2 card px-4">
           {g.members.map((m) => (
             <PersonRow
               key={m.user.id}

@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../auth/AuthProvider';
 import { todayFor } from '../../lib/dates';
 import { useNavigate } from 'react-router-dom';
-import { useApplyFormat } from '../formats/useApplyFormat';
+import { useReusePlan } from '../formats/useReusePlan';
 
 const blank = (): TemplateBlockDto => ({
   title: '',
@@ -37,7 +37,7 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
     },
     onError: (e) => toast.show(e instanceof HttpError ? e.message : 'Could not save', { tone: 'error' }),
   });
-  const input = 'h-9 w-full rounded-md border border-line bg-surface px-2 text-sm';
+  const input = 'field h-10! w-full rounded-xl! px-2.5!';
   return (
     <div className="space-y-3 border-t border-line-2 p-4">
       <label className="block max-w-sm space-y-1 text-sm font-medium">
@@ -155,7 +155,7 @@ export function TemplatesPanel() {
   const list = useQuery({ queryKey: qk.templates, queryFn: planningApi.templates });
   const { user } = useAuth();
   const navigate = useNavigate();
-  const use = useApplyFormat(todayFor(user?.timezone), () => navigate('/today'));
+  const reuse = useReusePlan(todayFor(user?.timezone), () => navigate('/today'));
   const [open, setOpen] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const onErr = (e: unknown) =>
@@ -196,7 +196,7 @@ export function TemplatesPanel() {
         format". Changing or deleting a format never touches days you already planned.
       </p>
       <form
-        className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-4"
+        className="flex flex-wrap items-end gap-2 card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (newName.trim()) add.mutate(newName.trim());
@@ -209,7 +209,7 @@ export function TemplatesPanel() {
             onChange={(e) => setNewName(e.target.value)}
             maxLength={60}
             placeholder="Name this kind of day"
-            className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm font-normal"
+            className="field w-full"
           />
         </label>
         <Button type="submit" loading={add.isPending} disabled={!newName.trim()}>
@@ -219,13 +219,13 @@ export function TemplatesPanel() {
       {list.isLoading ? (
         <div className="h-32 animate-pulse rounded-xl bg-line-2" />
       ) : !list.data?.length ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+        <p className="card p-6 text-center text-muted">
           No day formats yet. Name your first kind of day above.
         </p>
       ) : (
         <ul className="space-y-2">
           {list.data.map((t) => (
-            <li key={t.id} className="rounded-xl border border-line bg-surface">
+            <li key={t.id} className="card">
               <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                 <div className="min-w-40 flex-1">
                   <p className="truncate font-medium">{t.name}</p>
@@ -236,8 +236,8 @@ export function TemplatesPanel() {
                   </p>
                 </div>
                 <Button
-                  onClick={() => use.mutate({ format: t })}
-                  disabled={!t.blocks.length || use.isPending}
+                  onClick={() => reuse.useFormat(t)}
+                  disabled={!t.blocks.length || reuse.busy}
                   aria-label={`Use ${t.name} today`}
                 >
                   Use today

@@ -47,7 +47,7 @@ export function AddCategory({
         maxLength={30}
         aria-label="New category name"
         placeholder="e.g. Painting"
-        className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
+        className="field flex-1"
       />
       <Button type="submit" loading={add.isPending} disabled={!name.trim()}>
         Add

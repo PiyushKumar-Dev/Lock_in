@@ -16,20 +16,22 @@ export function TodayTasks({
   loading: boolean;
 }) {
   const actions = useTaskActions();
-  const open = tasks.filter((t) => !t.done && !t.missed).length;
+  const done = tasks.filter((t) => t.done).length;
   return (
-    <section aria-label="Tasks for this day" className="rounded-xl border border-line bg-surface p-4">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold">Tasks</h2>
-        <p className="text-xs text-muted">
-          {tasks.length ? `${open} open of ${tasks.length}` : 'Tasks due this day count toward its score'}
-        </p>
+    <section aria-label="Tasks for this day" className="card overflow-hidden">
+      <div className="flex items-baseline justify-between gap-2 px-4 pt-4 pb-1 sm:px-5 sm:pt-5">
+        <h2 className="display text-xl">Tasks</h2>
+        {tasks.length > 0 && (
+          <span className="font-bold whitespace-nowrap">
+            {done} of {tasks.length} done
+          </span>
+        )}
       </div>
       {loading ? (
-        <div className="h-12 animate-pulse rounded-lg bg-line-2" />
+        <div className="mx-4 my-2 h-12 animate-pulse rounded-xl bg-line-2" />
       ) : (
         tasks.length > 0 && (
-          <ul className="mb-3 space-y-2">
+          <ul>
             {tasks.map((t) => (
               <TaskRow
                 key={t.id}
@@ -43,7 +45,9 @@ export function TodayTasks({
           </ul>
         )
       )}
-      <AddTask compact onAdd={(t) => actions.add({ ...t, due: date })} defaults={{ due: date }} />
+      <div className="px-3 pt-2 pb-4 sm:px-4 sm:pb-5">
+        <AddTask onAdd={actions.add} due={date} placeholder="Small things to do, like Call the bank" />
+      </div>
     </section>
   );
 }

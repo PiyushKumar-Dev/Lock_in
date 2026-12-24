@@ -1,326 +1,343 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, dayTotals, nowIn, schedule, taskScoreDate, ymd, type CategoryDto } from '@lockin/shared';
+import { daysBetween, nowIn, ymd, type CategoryDto, type MeDto } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { planningApi, qk } from '../../api/planning';
-import { HttpError } from '../../api/client';
-import { useToast } from '../../components/feedback/Toast';
-import { Button } from '../../components/ui/Button';
-import { DateNav } from '../../components/ui/DateNav';
-import { longDate, relDay } from '../../lib/dates';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { confetti } from '../../components/celebrate/confetti';
+import { Icon, MiniLock } from '../../components/ui/Icon';
+import { dayMonth, relDay, weekdayLong } from '../../lib/dates';
 import { isHidden } from '../../lib/pages';
 import { useNow } from '../../lib/useNow';
-import { BlockList } from './BlockList';
-import { DayHero } from './DayHero';
-import { Timeline } from './Timeline';
-import { useDay } from './useDay';
-import { confetti } from '../../components/celebrate/confetti';
-import { DayNotes } from './DayNotes';
-import { DailyNumbers } from './DailyNumbers';
-import { trackingApi, tk } from '../../api/tracking';
-import { EmptyDayFormats, FormatPicker } from '../formats/FormatPicker';
+import { useWide } from '../../lib/useWide';
+import { NextUp } from '../focus/NextUp';
+import { useFocusSession } from '../focus/session';
+import { useLockIn } from '../focus/useLockIn';
 import { TodayTasks } from '../tasks/TodayTasks';
+import { BlockSheet } from './BlockSheet';
+import { CatchUp } from './CatchUp';
+import { DailyNumbers } from './DailyNumbers';
+import { DayNotes } from './DayNotes';
+import { EmptyPlan } from './EmptyPlan';
+import { momentOf } from './moment';
+import { PlanCard } from './PlanCard';
+import { Timeline } from './Timeline';
+import { useDayScore } from './useDayScore';
+import { WeekStrip } from './WeekStrip';
 
+/** /today, and any other day with ?date=. Today leads with the lock; other days are just their plan. */
 export function TodayPage() {
   const { user } = useAuth();
-  const tz = user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const dayStart = user?.settings.dayStart;
-  const now = useNow();
-  const clockNow = nowIn(tz, now);
+  const wide = useWide();
+  const now = nowIn(user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, useNow(15_000));
+  const today = now.date;
   const [params, setParams] = useSearchParams();
   const raw = params.get('date');
-  const date = raw && ymd.safeParse(raw).success ? raw : clockNow.date;
-  const isToday = date === clockNow.date;
-  const setDate = (d: string) => setParams(d === clockNow.date ? {} : { date: d }, { replace: true });
+  const date = raw && ymd.safeParse(raw).success ? raw : today;
+  const isToday = date === today;
+  const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
 
-  const day = useDay(date);
-  const yesterday = useQuery({
-    queryKey: qk.day(addDays(date, -1)),
-    queryFn: () => planningApi.day(addDays(date, -1)),
-  });
+  const view = useDayScore(date, isToday ? now.minutes : null);
+  const { day, blocks, slots, timings, score, line, locked } = view;
   const streak = useQuery({ queryKey: qk.streak, queryFn: planningApi.streak });
-  const categories = useQuery({ queryKey: qk.categories, queryFn: planningApi.categories });
-  const catMap = useMemo(
-    () => new Map<string, CategoryDto>((categories.data ?? []).map((c) => [c.id, c])),
-    [categories.data],
+  const { data: categories = [] } = useQuery({ queryKey: qk.categories, queryFn: planningApi.categories });
+  const session = useFocusSession(user?.id);
+  const lockIn = useLockIn();
+  const [open, setOpen] = useState<string | null>(null);
+  useLockedCelebration(date, locked, score);
+
+  // The server counts today only once it has reached the line; the tick you just made counts at once here.
+  const s = streak.data;
+  const before = s ? s.current - (s.today.onLine ? 1 : 0) : 0;
+  const days = before + (isToday ? (locked ? 1 : 0) : s?.today.onLine ? 1 : 0);
+
+  const moment = momentOf(blocks, slots, isToday ? now.minutes : null);
+  const chosen = blocks.findIndex((b) => b.id === open);
+  const block = blocks[chosen];
+  const strip = (
+    <WeekStrip
+      date={date}
+      today={today}
+      score={score}
+      line={line}
+      freeDay={s?.freeDayOn}
+      onSelect={setDate}
+      className={wide ? 'w-90 shrink-0' : 'mb-6'}
+    />
   );
 
-  const tasks = useQuery({
-    queryKey: tk.tasks({ for: date }),
-    queryFn: () => trackingApi.tasks({ for: date, status: 'all' }),
-  });
-  const taskItems = tasks.data?.items;
-  // Plain derivations (cheap): the React Compiler lint can't preserve a memo keyed on `date` here.
-  const scoringTasks = (taskItems ?? []).filter((t) => taskScoreDate(t) === date);
-
-  const blocks = day.day.blocks;
-  const timings = useMemo(() => schedule(blocks, dayStart), [blocks, dayStart]);
-  // Instant client-side score with the same shared rules the server uses; the server's copy is what counts.
-  const totals = dayTotals(blocks, scoringTasks, dayStart, timings);
-  const score = blocks.length || tasks.data ? totals.score : day.day.score.score;
-  useHundredCelebration(date, score);
-
-  let nowMin: number | null = isToday ? clockNow.minutes : null;
-  if (nowMin != null && timings.length && nowMin < Math.min(...timings.map((t) => t.start))) nowMin += 1440; // past midnight
-  const currentIndex = nowMin == null ? -1 : timings.findIndex((t) => nowMin! >= t.start && nowMin! < t.end);
-
-  const focusBlock = (id: string) =>
-    document.querySelector<HTMLInputElement>(`#block-${id} input[aria-label="Block title"]`)?.focus();
-  const addAndFocus = (index?: number) => {
-    const id = day.add(index);
-    setTimeout(() => focusBlock(id), 50);
-  };
-
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted">{relDay(date, clockNow.date) ?? 'Plan'}</p>
-          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
-        </div>
-        <DateNav date={date} today={clockNow.date} onChange={setDate} />
-      </header>
-
-      {day.isLoading ? (
-        <div className="space-y-3" aria-busy="true">
-          <div className="h-72 animate-pulse rounded-3xl bg-line-2" />
-          <div className="h-64 animate-pulse rounded-xl bg-line-2" />
-        </div>
-      ) : blocks.length === 0 ? (
-        <EmptyDay date={date} onAdd={() => addAndFocus()} replaceWith={day.replaceWith} />
-      ) : (
-        <>
-          <DayHero
-            blocks={blocks}
-            timings={timings}
-            score={score}
-            yesterday={yesterday.data?.score.score ?? null}
-            streak={streak.data}
-            plannedMin={totals.plannedMin}
-            nowMin={nowMin}
-            currentIndex={currentIndex}
-            isPast={date < clockNow.date}
-            onDone={(id) => day.patch(id, { status: 'done' })}
-            onStart={(id) => day.start(id, nowIn(tz).time)}
-          />
-
-          <section aria-label="Timeline of the day" className="rounded-xl border border-line bg-surface p-3">
-            <Timeline
-              blocks={blocks}
-              timings={timings}
-              categories={catMap}
-              nowMin={nowMin}
-              onSelect={focusBlock}
-            />
-          </section>
-
-          <Toolbar date={date} onAdd={() => addAndFocus()} replaceWith={day.replaceWith} />
-
-          <BlockList
-            blocks={blocks}
-            timings={timings}
-            currentIndex={currentIndex}
-            categories={categories.data ?? []}
-            onReorder={day.reorder}
-            actions={{
-              patch: day.patch,
-              start: (id) => day.start(id, nowIn(tz).time),
-              insertBelow: (i) => addAndFocus(i + 1),
-              remove: day.remove,
-            }}
-          />
-          <details className="text-sm text-muted">
-            <summary className="w-fit font-medium text-ink">How your score works</summary>
-            <ul className="mt-2 max-w-2xl list-disc space-y-1 pl-5">
-              <li>
-                Tick a block when you finish it. Finishing under the planned minutes counts as time saved.
-              </li>
-              <li>
-                Choose <b>Partly</b> if you did some of it: you get credit for the minutes you did.
-              </li>
-              <li>
-                <b>Missed</b> counts against the day.
-              </li>
-              <li>
-                Press <b>Start</b> when you begin. Late minutes count as lost, even if you finish.
-              </li>
-              <li>
-                Actual minutes move every later block. A fixed start pins a block to a clock time. Both are
-                under a block's arrow.
-              </li>
-            </ul>
-          </details>
-          {!categories.data?.length && (
-            <p className="text-sm text-muted">
-              <Link to="/settings/categories" className="font-medium text-brand-ink underline">
-                Add categories
-              </Link>{' '}
-              to colour your blocks.
-            </p>
-          )}
-        </>
-      )}
-
-      <TodayTasks date={date} today={clockNow.date} tasks={taskItems ?? []} loading={tasks.isLoading} />
-
+  const plan = day.isLoading ? (
+    <div className="h-96 animate-pulse rounded-3xl bg-line-2" aria-busy="true" />
+  ) : blocks.length ? (
+    <PlanCard
+      date={date}
+      today={today}
+      view={view}
+      categories={categories}
+      current={moment && { id: moment.block.id, label: moment.kind === 'now' ? 'Now' : 'Next' }}
+      running={session?.blockId}
+      onOpen={setOpen}
+    />
+  ) : (
+    <EmptyPlan key={date} date={date} today={today} day={day} categories={categories} />
+  );
+  const rest = (
+    <>
+      <TodayTasks date={date} today={today} tasks={view.tasks} loading={view.tasksLoading} />
       <DailyNumbers
         date={date}
         proteinTarget={user?.settings.proteinTarget ?? null}
         showHealth={!isHidden(user, 'health')}
       />
-
       <DayNotes key={date} notes={day.day.notes} onSave={day.setNotes} />
-    </div>
+      {blocks.length > 0 && (
+        <More label="See the day as a timeline">
+          <DayTimeline
+            view={view}
+            categories={categories}
+            nowMin={isToday ? now.minutes : null}
+            onSelect={setOpen}
+          />
+        </More>
+      )}
+      <More label="How the score works">
+        <ScoreHelp line={line} />
+      </More>
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader
+        title={<DateTitle date={date} short={!wide} onChange={setDate} />}
+        sub={
+          isToday ? (
+            <TodayLine user={user} today={today} days={days} locked={locked} line={line} wide={wide} />
+          ) : (
+            <Link to="/today" className="textlink">
+              {relDay(date, today) ? `${relDay(date, today)}. ` : ''}Back to today
+            </Link>
+          )
+        }
+      >
+        {wide
+          ? strip
+          : days > 0 && (
+              <span className="flex h-10.5 items-center gap-1.5 rounded-xl bg-surface px-3 font-extrabold">
+                <MiniLock className="size-4.5" />
+                {days}
+                <span className="sr-only">{days === 1 ? 'day in a row' : 'days in a row'}</span>
+              </span>
+            )}
+      </PageHeader>
+      {!wide && strip}
+
+      {isToday ? (
+        <div className="items-start gap-10 lg:grid lg:grid-cols-[23.5rem_minmax(0,1fr)] xl:gap-12">
+          <div className="space-y-6 lg:sticky lg:top-8">
+            {!session && <CatchUp date={date} nowMin={now.minutes} today={view} />}
+            {day.isLoading ? (
+              <div className="mx-auto h-96 max-w-sm animate-pulse rounded-3xl bg-line-2" aria-busy="true" />
+            ) : (
+              <NextUp date={date} time={now.time} nowMin={now.minutes} view={view} />
+            )}
+          </div>
+          <div className="mt-8 min-w-0 space-y-5 lg:mt-0">
+            {plan}
+            {rest}
+          </div>
+        </div>
+      ) : (
+        <div className="max-w-2xl space-y-5">
+          {plan}
+          {rest}
+        </div>
+      )}
+
+      {block && (
+        <BlockSheet
+          key={block.id}
+          block={block}
+          timing={timings[chosen]!}
+          categories={categories}
+          onPatch={(p) => day.patch(block.id, p)}
+          onRemove={() => day.remove(block.id)}
+          onLockIn={
+            isToday && !session && block.status === 'pending'
+              ? (e) => {
+                  day.patch(block.id, { startedAt: now.time });
+                  const title = block.title || 'Untitled block';
+                  lockIn(
+                    { date, blockId: block.id, title, minutes: block.plannedMin || 25, added: false },
+                    e,
+                  );
+                }
+              : undefined
+          }
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </>
   );
 }
 
-type ReplaceWith = ReturnType<typeof useDay>['replaceWith'];
-
-function Toolbar({
+/** The date, which opens a calendar when pressed. */
+function DateTitle({
   date,
-  onAdd,
-  replaceWith,
+  short,
+  onChange,
 }: {
   date: string;
-  onAdd: () => void;
-  replaceWith: ReplaceWith;
+  short: boolean;
+  onChange: (d: string) => void;
 }) {
-  const [from, setFrom] = useState(addDays(date, -1));
-  const [saving, setSaving] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const qc = useQueryClient();
-  const toast = useToast();
-
-  const saveTemplate = async () => {
-    if (!saving?.trim()) return;
-    try {
-      await planningApi.templateFromDay(date, saving.trim());
-      qc.invalidateQueries({ queryKey: qk.templates });
-      toast.show(`Saved "${saving.trim()}" as a day format`);
-      setSaving(null);
-    } catch (e) {
-      toast.show(e instanceof HttpError ? e.message : 'Could not save the day format', { tone: 'error' });
-    }
-  };
-
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={onAdd}>Add block</Button>
-        <Button
-          variant="secondary"
-          aria-expanded={open}
-          aria-controls="reuse-plan"
-          onClick={() => setOpen((o) => !o)}
-        >
-          Reuse a plan
-        </Button>
-        {saving === null ? (
-          <Button variant="ghost" onClick={() => setSaving('')}>
-            Save as day format
-          </Button>
-        ) : (
-          <form
-            className="flex flex-wrap items-center gap-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void saveTemplate();
-            }}
-          >
-            <input
-              autoFocus
-              value={saving}
-              onChange={(e) => setSaving(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setSaving(null)}
-              placeholder="Day format name"
-              aria-label="Day format name"
-              maxLength={60}
-              className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
-            />
-            <Button type="submit" variant="secondary" disabled={!saving.trim()}>
-              Save
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setSaving(null)}>
-              Cancel
-            </Button>
-          </form>
-        )}
-      </div>
-      {open && (
-        <div id="reuse-plan" className="grid gap-4 rounded-xl bg-line-2 p-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">From a day format</p>
-            <FormatPicker date={date} onApplied={() => setOpen(false)} />
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">From another day</p>
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                aria-label="Day to copy from"
-                className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
-              />
-              <Button
-                variant="secondary"
-                disabled={!from}
-                onClick={() => {
-                  replaceWith(() => planningApi.copyFrom(date, from, 'replace'), 'copy that day');
-                  setOpen(false);
-                }}
-              >
-                Replace with that day
-              </Button>
-            </div>
-          </div>
-        </div>
+    <span className="relative inline-flex max-w-full">
+      <button
+        type="button"
+        title="Choose another day"
+        onClick={() => {
+          const el = input.current;
+          if (el?.showPicker) el.showPicker();
+          else el?.focus();
+        }}
+        className="flex min-w-0 items-center gap-1"
+      >
+        <span className="truncate">
+          {short ? weekdayLong(date) : `${weekdayLong(date)}, ${dayMonth(date)}`}
+        </span>
+        <Icon name="down" className="size-5 text-muted lg:size-6" strokeWidth={3} />
+      </button>
+      <input
+        ref={input}
+        type="date"
+        value={date}
+        aria-label="Go to a day"
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        className="pointer-events-none absolute inset-0 -z-10 text-base opacity-0"
+        tabIndex={-1}
+      />
+    </span>
+  );
+}
+
+function goalLine(goal: MeDto['mainGoal'], today: string): string | null {
+  if (!goal || goal.done || !goal.targetDate) return null;
+  const left = daysBetween(today, goal.targetDate);
+  if (left < 0) return null;
+  return left === 0 ? `${goal.title} is today` : `${left} ${left === 1 ? 'day' : 'days'} to ${goal.title}`;
+}
+
+/** Under the date: what the streak needs, and how far away the main goal is. */
+function TodayLine({
+  user,
+  today,
+  days,
+  locked,
+  line,
+  wide,
+}: {
+  user: MeDto | null;
+  today: string;
+  days: number;
+  locked: boolean;
+  line: number;
+  wide: boolean;
+}) {
+  const goal = goalLine(user?.mainGoal ?? null, today);
+  const streak = locked
+    ? days > 1
+      ? `${days} days in a row.`
+      : 'Day 1 is locked.'
+    : days > 0
+      ? `${days} ${days === 1 ? 'day' : 'days'} in a row. Reach ${line}% to make it ${days + 1}.`
+      : `Reach ${line}% today to start a streak.`;
+  return (
+    <>
+      {wide ? streak : dayMonth(today)}
+      {goal && (
+        <Link to="/settings/day" className="hover:underline">
+          {wide ? ` ${goal}.` : `, ${goal}`}
+        </Link>
+      )}
+    </>
+  );
+}
+
+function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group px-1">
+      <summary className="flex w-fit list-none items-center gap-1.5 rounded-lg py-1.5 font-bold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+        <Icon name="next" className="size-4.5 transition-transform group-open:rotate-90" strokeWidth={3} />
+        {label}
+      </summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  );
+}
+
+function DayTimeline({
+  view,
+  categories,
+  nowMin,
+  onSelect,
+}: {
+  view: ReturnType<typeof useDayScore>;
+  categories: readonly CategoryDto[];
+  nowMin: number | null;
+  onSelect: (id: string) => void;
+}) {
+  const map = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const saved = view.timings.reduce((a, t) => a + Math.max(0, t.saved ?? 0), 0);
+  const lost = Math.round(view.timings.reduce((a, t) => a + t.lost, 0));
+  return (
+    <div className="card p-4">
+      <Timeline
+        blocks={view.blocks}
+        timings={view.timings}
+        categories={map}
+        nowMin={nowMin}
+        onSelect={onSelect}
+      />
+      {(saved > 0 || lost > 0) && (
+        <p className="mt-2 text-[15px] text-muted">
+          {[saved > 0 && `${saved} min saved`, lost > 0 && `${lost} min lost`].filter(Boolean).join(', ')} so
+          far.
+        </p>
       )}
     </div>
   );
 }
 
-function EmptyDay({
-  date,
-  onAdd,
-  replaceWith,
-}: {
-  date: string;
-  onAdd: () => void;
-  replaceWith: ReplaceWith;
-}) {
-  const yesterday = addDays(date, -1);
+function ScoreHelp({ line }: { line: number }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-6 sm:p-8">
-      <h2 className="text-lg font-semibold">No plan for this day yet</h2>
-      <p className="mt-1 text-sm text-muted">
-        Every day can be different. Add blocks one at a time, copy yesterday, or use a day format you saved.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button onClick={onAdd}>Add first block</Button>
-        <Button
-          variant="secondary"
-          onClick={() => replaceWith(() => planningApi.copyFrom(date, yesterday), 'copy yesterday')}
-        >
-          Copy yesterday's plan
-        </Button>
-      </div>
-      <h3 className="mt-6 mb-2 text-sm font-semibold">My day formats</h3>
-      <EmptyDayFormats date={date} />
-    </section>
+    <ul className="card list-disc space-y-1.5 p-5 pl-9 text-[15px] text-muted">
+      <li>The score is how much of the plan you did, tasks for the day included.</li>
+      <li>
+        At {line}% the day is locked and counts for your streak.{' '}
+        <Link to="/settings/day" className="textlink text-ink">
+          Change the line
+        </Link>
+      </li>
+      <li>Partly done gives credit for the minutes you did. Missed counts against the day.</li>
+      <li>Starting late only costs you something on blocks with a clock time.</li>
+      <li>One missed day a week does not break a streak.</li>
+    </ul>
   );
 }
 
 /**
- * Confetti the moment today's score reaches 100% (not when you open a day that's already at 100%, and
- * not again until it drops below and comes back). Skipped for reduced-motion users inside confetti().
+ * Confetti the moment a day reaches the line, and again at 100% (not when you open a day that was already
+ * there). Skipped for people who ask for less motion, inside confetti().
  */
-function useHundredCelebration(date: string, score: number | null) {
-  const last = useRef<{ date: string; score: number | null } | null>(null);
+function useLockedCelebration(date: string, locked: boolean, score: number | null) {
+  const last = useRef<{ date: string; locked: boolean; score: number | null } | null>(null);
   useEffect(() => {
     const prev = last.current;
-    last.current = { date, score };
-    if (prev && prev.date === date && prev.score !== null && prev.score < 100 && score === 100) confetti();
-  }, [date, score]);
+    last.current = { date, locked, score };
+    if (!prev || prev.date !== date || prev.score === null) return;
+    if ((locked && !prev.locked) || (score === 100 && prev.score < 100)) confetti();
+  }, [date, locked, score]);
 }

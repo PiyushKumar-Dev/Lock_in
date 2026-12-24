@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FOCUS_MAX, ROLES } from '../about.js';
 import { HIDEABLE_PAGES, PROFILE_VISIBILITY } from '../constants.js';
 import { countryCode } from '../countries.js';
+import { LOCK_IDS } from '../locks.js';
 import { displayName, password, username } from './auth.js';
 import { hhmm, timezone, ymd } from './common.js';
 import { categoryInput } from './planning.js';
@@ -49,6 +50,8 @@ export const settingsPatch = z.strictObject({
   /** Litres per day. */
   waterTarget: nullableNum(20).optional(),
   hiddenPages: hiddenPages.optional(),
+  /** Refused when their best streak hasn't earned it. */
+  lock: z.enum(LOCK_IDS).optional(),
 });
 export type SettingsPatch = z.input<typeof settingsPatch>;
 

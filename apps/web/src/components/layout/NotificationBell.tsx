@@ -121,10 +121,10 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed inset-x-2 top-14 z-30 max-h-[70dvh] overflow-y-auto rounded-xl border border-line bg-surface shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96"
+          className="fixed inset-x-2 top-14 z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border-2 border-line bg-surface shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96"
         >
           <div className="sticky top-0 flex items-center justify-between border-b border-line-2 bg-surface px-4 py-2.5">
-            <h2 className="text-sm font-semibold">Notifications</h2>
+            <h2 className="display text-xl">Notifications</h2>
             <button
               className="text-xs font-medium text-muted hover:text-ink disabled:opacity-50"
               disabled={!count || markRead.isPending}
@@ -150,7 +150,7 @@ export function NotificationBell() {
                       onClick={() => openItem(n)}
                       className={cn(
                         'flex w-full gap-3 px-4 py-3 text-left hover:bg-line-2',
-                        !n.read && 'bg-flame/5',
+                        !n.read && 'bg-accent-soft',
                       )}
                     >
                       {n.actor ? (
@@ -158,7 +158,7 @@ export function NotificationBell() {
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="grid size-8 shrink-0 place-items-center rounded-full bg-flame/20"
+                          className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft"
                         >
                           🔥
                         </span>

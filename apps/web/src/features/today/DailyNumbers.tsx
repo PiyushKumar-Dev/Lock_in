@@ -49,8 +49,8 @@ export function DailyNumbers({
   const q = `?date=${date}`;
 
   return (
-    <section aria-label="Daily numbers" className="rounded-xl border border-line bg-surface p-4">
-      <h2 className="mb-3 font-semibold">Daily numbers</h2>
+    <section aria-label="Daily numbers" className="card p-4 sm:p-5">
+      <h2 className="mb-3 display text-xl">Daily numbers</h2>
       {metrics.data?.length ? (
         <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {metrics.data.map((m) => {
@@ -94,7 +94,7 @@ export function DailyNumbers({
       ) : (
         <p className="text-sm text-muted">
           Track numbers like problems solved or screen time.{' '}
-          <Link to="/settings/numbers" className="font-medium text-brand-ink underline">
+          <Link to="/settings/numbers" className="textlink text-ink">
             Add them in Settings
           </Link>
           .

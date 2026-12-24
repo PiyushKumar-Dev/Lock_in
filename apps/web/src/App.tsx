@@ -20,6 +20,7 @@ import { ToastProvider } from './components/feedback/Toast';
 // and drop) load when they are first opened, so the front page stays quick on phones.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })));
 const TodayPage = lazy(() => import('./features/today/TodayPage').then((m) => ({ default: m.TodayPage })));
+const FocusPage = lazy(() => import('./features/focus/FocusPage').then((m) => ({ default: m.FocusPage })));
 const SettingsLayout = lazy(() =>
   import('./features/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
 );
@@ -118,6 +119,14 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="/welcome" element={page(<OnboardingPage />)} />
         <Route element={<RequireOnboarded />}>
+          <Route
+            path="/focus"
+            element={
+              <Suspense fallback={<div className="min-h-dvh bg-accent" aria-busy="true" />}>
+                <FocusPage />
+              </Suspense>
+            }
+          />
           <Route
             element={
               <Suspense fallback={<FullPageSpinner />}>

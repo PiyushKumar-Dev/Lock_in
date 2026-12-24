@@ -22,7 +22,7 @@ export function Timeline({
   const live = timings.filter((x) => x.end > x.start);
   if (!live.length) {
     return (
-      <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted">
+      <p className="card p-4 text-center text-muted">
         Give your blocks some minutes and the day shows up here as a timeline.
       </p>
     );
@@ -112,12 +112,12 @@ export function Timeline({
               x2={X(nowMin)}
               y1={T - 8}
               y2={B + 8}
-              stroke="var(--flame)"
+              stroke="var(--accent-edge)"
               strokeWidth={2.5}
             />
             <path
               d={`M${X(nowMin) - 6} ${T - 13} L${X(nowMin) + 6} ${T - 13} L${X(nowMin)} ${T - 5}z`}
-              fill="var(--flame)"
+              fill="var(--accent-edge)"
             />
           </g>
         )}

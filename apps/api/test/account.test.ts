@@ -25,17 +25,29 @@ describe('/me profile, settings and privacy', () => {
     expect((await me.patch('/me', { email: 'x@y.z' })).status).toBe(400); // not editable here
   });
 
-  it('changing the day start re-scores past days', async () => {
+  it('starting late costs points only on a block with a clock time, whatever the day start', async () => {
     const { me } = await twoUsers();
     const D = today();
-    // Planned at 06:00 (the default day start), started 07:15, done in 50 of 60 min: 10 late minutes eat in.
-    await me.put(`/days/${D}`, {
-      blocks: [{ title: 'Study', plannedMin: 60, actualMin: 50, startedAt: '07:15', status: 'done' }],
-    });
+    // Started 10 minutes late and done in 50 of 60: those 10 minutes ate into it.
+    const block = { title: 'Study', plannedMin: 60, actualMin: 50, startedAt: '07:10', status: 'done' };
+    await me.put(`/days/${D}`, { blocks: [{ ...block, fixedStart: '07:00' }] });
     expect((await DailyScore.findOne({ date: D }))!.score).toBe(83);
-    const res = await me.patch('/me/settings', { dayStart: '07:15' });
-    expect(res.body.settings.dayStart).toBe('07:15');
+    const res = await me.patch('/me/settings', { dayStart: '09:00' });
+    expect(res.body.settings.dayStart).toBe('09:00');
+    expect((await DailyScore.findOne({ date: D }))!.score).toBe(83);
+    await me.put(`/days/${D}`, { blocks: [block] });
     expect((await DailyScore.findOne({ date: D }))!.score).toBe(100);
+  });
+
+  it('a lock can be used once it is earned, and friends see it', async () => {
+    const { me, other } = await twoUsers();
+    expect((await me.get('/me')).body.settings.lock).toBe('brass');
+    expect((await me.patch('/me/settings', { lock: 'sky' })).body.settings.lock).toBe('sky');
+    expect((await me.patch('/me/settings', { lock: 'lava' })).status).toBe(400);
+    expect((await me.patch('/me/settings', { lock: 'rainbow' })).status).toBe(400);
+    await User.updateOne({ username: 'user_1' }, { $set: { 'stats.bestStreak': 7 } });
+    expect((await me.patch('/me/settings', { lock: 'lava' })).body.settings.lock).toBe('lava');
+    expect((await other.get('/users/user_1')).body.lock).toBe('lava');
   });
 
   it('partial settings updates keep the other fields', async () => {

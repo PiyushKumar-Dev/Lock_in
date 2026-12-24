@@ -1,5 +1,11 @@
 import { Types } from 'mongoose';
-import type { PrivacySettings, Relation, UserCardDto } from '@lockin/shared';
+import {
+  DEFAULT_LOCK,
+  type LockId,
+  type PrivacySettings,
+  type Relation,
+  type UserCardDto,
+} from '@lockin/shared';
 import { Friendship, pairKey } from '../../models/Friendship.js';
 
 /**
@@ -21,14 +27,16 @@ type CardSource = {
   username: string;
   displayName: string;
   avatarUrl?: string | null;
+  settings?: { lock?: string | null } | null;
 };
 export const toCard = (u: CardSource): UserCardDto => ({
   id: String(u._id),
   username: u.username,
   displayName: u.displayName,
   avatarUrl: u.avatarUrl ?? null,
+  lock: (u.settings?.lock as LockId | undefined) ?? DEFAULT_LOCK,
 });
-export const CARD_FIELDS = { username: 1, displayName: 1, avatarUrl: 1 } as const;
+export const CARD_FIELDS = { username: 1, displayName: 1, avatarUrl: 1, 'settings.lock': 1 } as const;
 
 export interface Link {
   relation: Relation;

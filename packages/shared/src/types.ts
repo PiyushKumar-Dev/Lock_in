@@ -1,5 +1,6 @@
 import type { About } from './about.js';
 import type { ErrorCode, HideablePage, ProfileVisibility } from './constants.js';
+import type { LockId } from './locks.js';
 
 export interface ApiError {
   code: ErrorCode;
@@ -19,6 +20,8 @@ export interface UserSettings {
   kcalTarget: number | null;
   waterTarget: number | null;
   hiddenPages: HideablePage[];
+  /** The lock they chose (see locks.ts). Friends see it too. */
+  lock: LockId;
 }
 
 export interface PrivacySettings {

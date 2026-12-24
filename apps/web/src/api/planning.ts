@@ -34,7 +34,6 @@ export const planningApi = {
   deleteBlock: (date: string, id: string) => api<DayDto>(`/days/${date}/blocks/${id}`, { method: 'DELETE' }),
   reorder: (date: string, ids: string[]) =>
     api<DayDto>(`/days/${date}/blocks/reorder`, { method: 'POST', json: { ids } }),
-  start: (date: string, id: string) => api<DayDto>(`/days/${date}/blocks/${id}/start`, { method: 'POST' }),
   applyTemplate: (date: string, templateId: string, mode: Mode = 'replace') =>
     api<DayDto>(`/days/${date}/apply-template`, { method: 'POST', json: { templateId, mode } }),
   copyFrom: (date: string, src: string, mode: Mode = 'replace') =>

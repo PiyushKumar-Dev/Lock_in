@@ -40,6 +40,12 @@ const fmtMonth = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'nume
 export const monthLabel = (ym: string) => fmtMonth.format(new Date(`${ym}-01T00:00:00Z`));
 const fmtWd = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
 export const weekdayShort = (d: string) => fmtWd.format(new Date(`${d}T00:00:00Z`));
+const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' });
+/** "Thursday" */
+export const weekdayLong = (d: string) => fmtWeekday.format(new Date(`${d}T00:00:00Z`));
+const fmtDayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** "24 December" */
+export const dayMonth = (d: string) => fmtDayMonth.format(new Date(`${d}T00:00:00Z`));
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 /** "just now", "5 minutes ago", "yesterday", "3 days ago", then a plain date. */

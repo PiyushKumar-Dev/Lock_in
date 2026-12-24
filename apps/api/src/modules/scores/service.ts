@@ -73,7 +73,7 @@ export async function refreshStreak(userId: string, timezone: string, streakAt: 
     { returnDocument: 'after', projection: { stats: 1 } },
   ).lean();
   const best = Math.max(s.best, saved?.stats?.bestStreak ?? 0);
-  return { current: s.current, best, today, scores: rows };
+  return { current: s.current, best, freeDayOn: s.freeDayOn, today, scores: rows };
 }
 
 /**

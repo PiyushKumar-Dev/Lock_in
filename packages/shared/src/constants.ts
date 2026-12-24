@@ -1,3 +1,5 @@
+import { DEFAULT_LOCK, type LockId } from './locks.js';
+
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   kcalTarget: null as number | null,
   waterTarget: null as number | null,
   hiddenPages: [] as HideablePage[],
+  lock: DEFAULT_LOCK as LockId,
 };
 
 export const DEFAULT_PRIVACY = {

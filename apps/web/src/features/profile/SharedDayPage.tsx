@@ -50,15 +50,11 @@ export function SharedDayPage() {
       {q.isLoading ? (
         <div className="h-40 animate-pulse rounded-xl bg-line-2" />
       ) : q.error ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-          This day plan isn't shared with you.
-        </p>
+        <p className="card p-6 text-center text-muted">This day plan isn't shared with you.</p>
       ) : !q.data?.blocks.length ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-          Nothing planned this day.
-        </p>
+        <p className="card p-6 text-center text-muted">Nothing planned this day.</p>
       ) : (
-        <ul className="divide-y divide-line-2 rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line-2 card">
           {q.data.blocks.map((b, i) => (
             <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span
@@ -79,7 +75,7 @@ export function SharedDayPage() {
                   'rounded-md px-2 py-0.5 text-xs font-medium',
                   b.status === 'done' && 'bg-good/10 text-good',
                   b.status === 'missed' && 'bg-bad/10 text-bad',
-                  b.status === 'partial' && 'bg-flame/15 text-warn',
+                  b.status === 'partial' && 'bg-accent-soft text-warn',
                   b.status === 'pending' && 'bg-line-2 text-muted',
                 )}
               >

@@ -29,6 +29,7 @@ describe('search', () => {
       username: 'user_2',
       displayName: 'User 2',
       avatarUrl: null,
+      lock: 'brass',
       relation: 'none',
       requestId: null,
     });

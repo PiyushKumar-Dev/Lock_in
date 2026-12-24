@@ -31,7 +31,7 @@ export function WeekNumbers({ dates }: { dates: string[] }) {
     return (
       <p className="text-sm text-muted">
         Track numbers like problems solved or screen time.{' '}
-        <Link to="/settings/numbers" className="font-medium text-brand-ink underline">
+        <Link to="/settings/numbers" className="textlink text-ink">
           Add them in Settings
         </Link>
         .

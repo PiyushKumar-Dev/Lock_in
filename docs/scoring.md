@@ -3,7 +3,8 @@
 These are the rules from your original `Personal_Tracker.html`, ported line for line into
 `packages/shared/src/scoring.ts`. A test (`packages/shared/test/scoring.test.ts`) runs both the old code
 (copied verbatim into `test/legacy-reference.js`) and the new code on 5,000 random days and checks that
-every number matches.
+every number matches. Two rules are newer than the original, both marked below: a block without a clock time
+is never late, and one missed day a week doesn't end a streak.
 
 ## Items
 
@@ -53,7 +54,9 @@ The Today page lays blocks out one after another from your **day start** (defaul
   clock time; a fixed time much earlier than the previous block, like 06:30 after 23:00, means tomorrow).
 - Its length is the **actual** minutes if you entered them, otherwise the planned minutes. So typing real
   minutes moves every later block.
-- Pressing **Start** records the real start time. Starting after the planned time makes you **late**.
+- Pressing the lock records the real start time. If the block has a fixed start and you begin after it, you
+  are **late**. A block without a clock time is never late: it is done whenever its turn comes. (The original
+  tracker also counted those as late, measured from the end of the block before.)
 
 Then for each block:
 
@@ -77,7 +80,11 @@ nothing planned scores 0.
 - A day **counts** when its score is at least your **streak line** (`streakAt`, default 60%).
 - Your **current streak** is the number of counting days in a row up to today. Today only adds to it once
   it reaches the line, so the streak isn't shown as broken at 9 AM.
-- A day with nothing planned breaks the streak.
+- **One free day a week.** One missed day (under the line, or nothing planned) in any 7 days doesn't end the
+  streak. It isn't counted either: 5 good days, one missed, 2 good days is a streak of 7. A second missed day
+  within 7 days of the first cuts the streak back to the days since the first one, so two in a row end it.
+  This is newer than the original tracker, where every missed day ended the streak. To go back to that rule,
+  set `STREAK_FREE_DAY` to `false` in `packages/shared/src/scoring.ts`.
 - **Best streak** is the longest run ever. It is stored on your account and never goes down.
 
 ## Qualifying for leaderboards (used from step 6)

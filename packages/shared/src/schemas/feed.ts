@@ -97,7 +97,7 @@ export interface NotificationDto {
   type: NotificationType;
   /** The person who caused it (requester, reactor, the friend who passed you…), if any. */
   actor: UserCardDto | null;
-  /** group_join {groupId, groupName} · reaction {eventId, emoji, eventType} · passed_you {period} · streak_risk {streak, streakAt, score} */
+  /** group_join {groupId, groupName} · reaction {eventId, emoji, eventType} · passed_you {period} · streak_risk {streak, streakAt, score, freeDayOn: null when a free day is to spare} */
   payload: Record<string, string | number | null>;
   read: boolean;
   createdAt: string;

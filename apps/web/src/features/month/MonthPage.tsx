@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<MonthGoalDto['status'], string> = {
   done: 'Done',
   dropped: 'Dropped',
 };
-const cell = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
+const cell = 'field h-10! rounded-xl! px-2.5!';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function useGoals(month: string) {
@@ -147,9 +147,9 @@ export function MonthPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
+      <section className="card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Goals</h2>
+          <h2 className="display text-xl">Goals</h2>
           <Button variant="secondary" loading={goals.carry.isPending} onClick={() => goals.carry.mutate()}>
             Carry over unfinished from {monthLabel(addMonths(month, -1)).split(' ')[0]}
           </Button>
@@ -240,7 +240,7 @@ export function MonthPage() {
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-20 overflow-hidden rounded-full bg-line-2" aria-hidden="true">
                             <div
-                              className="h-full rounded-full bg-brand"
+                              className="h-full rounded-full bg-accent"
                               style={{ width: `${g.progress}%` }}
                             />
                           </div>
@@ -277,8 +277,8 @@ export function MonthPage() {
         <AddGoal month={month} onAdd={(g) => goals.add.mutateAsync(g)} />
       </section>
 
-      <section aria-label="Calendar" className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 font-semibold">Calendar</h2>
+      <section aria-label="Calendar" className="card p-4 sm:p-5">
+        <h2 className="mb-3 display text-xl">Calendar</h2>
         <div className="grid grid-cols-7 gap-1.5 text-center text-xs text-muted">
           {WEEKDAYS.map((w) => (
             <div key={w}>{w}</div>
@@ -294,8 +294,8 @@ export function MonthPage() {
                 to={d === today ? '/today' : `/today?date=${d}`}
                 title={s?.score != null ? `${d}: ${s.score}% (${s.done}/${s.total})` : `${d}: no plan`}
                 className={cn(
-                  'flex h-12 flex-col items-center justify-center rounded-lg border border-transparent text-ink transition hover:border-brand-ink sm:h-16',
-                  d === today && 'ring-2 ring-brand-ink',
+                  'flex h-12 flex-col items-center justify-center rounded-lg border border-transparent text-ink transition hover:border-ink sm:h-16',
+                  d === today && 'ring-2 ring-ink',
                 )}
                 style={heatStyle(s?.score)}
               >

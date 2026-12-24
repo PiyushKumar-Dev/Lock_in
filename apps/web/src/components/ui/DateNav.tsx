@@ -27,7 +27,7 @@ export function DateNav({
         value={date}
         onChange={(e) => e.target.value && onChange(e.target.value)}
         aria-label="Go to date"
-        className="h-10 rounded-lg border border-line bg-surface px-2 text-sm"
+        className="field"
       />
     </nav>
   );

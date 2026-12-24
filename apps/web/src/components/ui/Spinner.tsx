@@ -16,7 +16,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function FullPageSpinner() {
   return (
-    <div className="grid min-h-dvh place-items-center text-brand-ink" role="status" aria-label="Loading">
+    <div className="grid min-h-dvh place-items-center text-ink" role="status" aria-label="Loading">
       <Spinner className="size-8" />
     </div>
   );

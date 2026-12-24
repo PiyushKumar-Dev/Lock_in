@@ -51,7 +51,7 @@ export function MiniBarChart({
               const row = p.active ? (p.payload?.[0]?.payload as MiniBar | undefined) : undefined;
               if (!row) return null;
               return (
-                <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg">
+                <div className="rounded-xl border-2 border-line bg-surface px-3 py-2 text-sm shadow-lg">
                   <p className="font-semibold text-ink">{row.title}</p>
                   <p className="text-ink">
                     <b>{row.value}</b> {unit}

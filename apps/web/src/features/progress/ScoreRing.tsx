@@ -18,7 +18,7 @@ export function ScoreRing({
   const pct = Math.max(0, Math.min(100, score ?? 0));
   const delta = score != null && previous != null ? score - previous : null;
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4">
+    <div className="flex items-center gap-4 card p-4 sm:p-5">
       <svg
         viewBox="0 0 80 80"
         className="size-20 shrink-0 -rotate-90"

@@ -19,13 +19,13 @@ const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This m
 /** The "nobody to compare with" state: a copyable link to your profile, where people can add you. */
 export function InviteFriends() {
   return (
-    <div className="space-y-3 rounded-xl border border-dashed border-line p-6 text-center">
+    <div className="space-y-3 card p-6 text-center">
       <p className="font-medium">It's just you so far.</p>
       <p className="text-sm text-muted">
         Send friends your profile link. Once they add you, you'll see each other here.
       </p>
       <InviteLink />
-      <Link to="/friends?tab=find" className="inline-block text-sm font-medium underline underline-offset-4">
+      <Link to="/friends?tab=find" className="inline-block text-sm textlink">
         Or find people by name
       </Link>
     </div>
@@ -35,7 +35,7 @@ export function InviteFriends() {
 const tabClass = (active: boolean) =>
   cn(
     'rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap',
-    active ? 'bg-brand text-white' : 'text-muted hover:bg-line-2 hover:text-ink',
+    active ? 'bg-selected text-on-selected' : 'text-muted hover:bg-line-2 hover:text-ink',
   );
 
 /** The country board before you've said where you are. Picking one saves it to your profile. */
@@ -47,7 +47,7 @@ function PickCountry() {
   });
   return (
     <form
-      className="max-w-md space-y-3 rounded-xl border border-line bg-surface p-5"
+      className="max-w-md space-y-3 card p-5"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate({ country: code });
@@ -132,7 +132,7 @@ export function LeaderboardPage() {
                 }
                 className={cn(
                   'h-8 rounded-lg border border-line bg-surface px-2 text-sm',
-                  scope === 'group' && 'border-brand-ink font-medium',
+                  scope === 'group' && 'border-ink font-medium',
                 )}
               >
                 <option value="">Groups…</option>

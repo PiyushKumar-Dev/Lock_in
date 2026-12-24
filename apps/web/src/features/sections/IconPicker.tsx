@@ -48,7 +48,7 @@ export function IconPicker({
         <div
           role="group"
           aria-label="Icons"
-          className="absolute left-0 z-20 mt-1 grid max-h-56 w-48 grid-cols-5 gap-1 overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-lg"
+          className="absolute left-0 z-20 mt-1 grid max-h-56 w-48 grid-cols-5 gap-1 overflow-y-auto rounded-2xl border-2 border-line bg-surface p-2 shadow-lg"
         >
           {['', ...ICONS].map((i) => (
             <button

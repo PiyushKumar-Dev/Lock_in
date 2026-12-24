@@ -49,11 +49,11 @@ function Page({ id }: { id: string }) {
     return cats.isLoading ? (
       <div className="h-64 animate-pulse rounded-xl bg-line-2" aria-busy="true" />
     ) : (
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="card p-6">
         <h1 className="text-lg font-semibold">This category is gone</h1>
         <p className="mt-1 text-sm text-muted">
           It may have been deleted.{' '}
-          <Link to="/today" className="font-medium underline underline-offset-4">
+          <Link to="/today" className="textlink">
             Back to Today
           </Link>
         </p>
@@ -96,8 +96,8 @@ function Page({ id }: { id: string }) {
       <LogTime categoryId={id} name={cat.name} today={today} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface p-4">
-          <h2 className="mb-2 font-semibold">To do and ideas</h2>
+        <section className="card p-4 sm:p-5">
+          <h2 className="mb-2 display text-xl">To do and ideas</h2>
           <Checklist
             label={`${cat.name} list`}
             placeholder="Add something…"
@@ -113,8 +113,8 @@ function Page({ id }: { id: string }) {
         />
       </div>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-2 font-semibold">Latest</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-2 display text-xl">Latest</h2>
         {doc?.recent.length ? (
           <ul className="divide-y divide-line-2 text-sm">
             {doc.recent.map((s) => (
@@ -189,11 +189,11 @@ function LogTime({ categoryId, name, today }: { categoryId: string; name: string
         tone: 'error',
       }),
   });
-  const input = 'h-10 rounded-lg border border-line bg-surface px-3 text-sm';
+  const input = 'field';
   return (
     <form
       aria-label={`Add ${name} time`}
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-4"
+      className="flex flex-wrap items-center gap-2 card p-4 sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (ok) save.mutate(true);

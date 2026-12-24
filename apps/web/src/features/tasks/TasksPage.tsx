@@ -1,57 +1,20 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { TASK_SCOPES } from '@lockin/shared';
+import { TASK_SCOPES, type TaskScope } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { trackingApi, tk, type TaskListParams } from '../../api/tracking';
+import { DayTabs } from '../../components/layout/PageTabs';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { LockBuddy } from '../../components/lock/LockBuddy';
 import { Button } from '../../components/ui/Button';
-import { cn } from '../../lib/cn';
+import { Chips } from '../../components/ui/Choice';
 import { todayFor } from '../../lib/dates';
 import { AddTask } from './AddTask';
 import { SCOPE_LABEL, TaskRow, taskState } from './TaskRow';
 import { useTaskActions } from './useTasks';
 
 const SCOPES = ['all', ...TASK_SCOPES] as const;
-const STATUSES = [
-  ['open', 'Open'],
-  ['done', 'Done'],
-  ['all', 'All'],
-] as const;
-
-function Tabs<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: ReadonlyArray<readonly [T, string]>;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex rounded-lg border border-line bg-surface p-0.5"
-    >
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={cn(
-            'h-8 rounded-md px-3 text-sm font-medium text-muted transition-colors',
-            value === v ? 'bg-brand text-white' : 'hover:bg-line-2',
-          )}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function TasksPage() {
   const { user } = useAuth();
   const today = todayFor(user?.timezone);
@@ -82,88 +45,89 @@ export function TasksPage() {
     .reduce((a, t) => a + (t.budget ?? 0), 0);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl">Tasks</h1>
-          <p className="mt-1 text-sm text-muted">
-            A task counts toward the score of the day it's due. Marking it missed counts against the day you
-            mark it.
-          </p>
-        </div>
-        {(overdue > 0 || budget > 0) && (
-          <p className="text-sm">
-            {overdue > 0 && <span className="font-semibold text-bad">{overdue} overdue</span>}
-            {overdue > 0 && budget > 0 && ' · '}
-            {budget > 0 && (
-              <span className="text-muted">Open personal budget: {budget.toLocaleString()}</span>
-            )}
-          </p>
-        )}
-      </header>
-
-      <section className="rounded-xl border border-line bg-surface p-4">
+    <>
+      <PageHeader
+        title="Tasks"
+        sub={
+          overdue > 0 ? (
+            <span className="text-bad">{overdue} overdue</span>
+          ) : budget > 0 ? (
+            `Open personal budget: ${budget.toLocaleString()}`
+          ) : (
+            'Each one counts on the day it is due'
+          )
+        }
+      />
+      <DayTabs />
+      <div className="max-w-2xl space-y-4">
         <AddTask
           key={scope}
           onAdd={actions.add}
-          defaults={{ scope: scope === 'all' ? 'day' : (scope as (typeof TASK_SCOPES)[number]), due: today }}
+          scope={scope === 'all' ? 'day' : (scope as TaskScope)}
+          due={scope === 'all' || scope === 'day' ? today : null}
+          placeholder="What needs doing?"
         />
-      </section>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chips
+            label="List"
+            options={SCOPES.map((s) => ({ value: s, label: s === 'all' ? 'All' : SCOPE_LABEL[s] }))}
+            value={scope}
+            onChange={(v) => set('scope', v)}
+          />
+          <span className="flex gap-2 sm:ml-auto">
+            <select
+              aria-label="Status"
+              value={status}
+              onChange={(e) => set('status', e.target.value)}
+              className="field h-10! rounded-xl! px-2! text-[15px]! font-bold"
+            >
+              <option value="open">To do</option>
+              <option value="done">Done</option>
+              <option value="all">Everything</option>
+            </select>
+            <select
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => set('sort', e.target.value)}
+              className="field h-10! rounded-xl! px-2! text-[15px]! font-bold"
+            >
+              <option value="priority">By priority</option>
+              <option value="due">By date</option>
+            </select>
+          </span>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs
-          label="Scope"
-          value={scope}
-          options={SCOPES.map((s) => [s, s === 'all' ? 'All' : SCOPE_LABEL[s]] as const)}
-          onChange={(v) => set('scope', v)}
-        />
-        <Tabs label="Status" value={status} options={STATUSES} onChange={(v) => set('status', v)} />
-        <label className="ml-auto flex items-center gap-2 text-sm text-muted">
-          Sort
-          <select
-            value={sort}
-            onChange={(e) => set('sort', e.target.value)}
-            className="h-9 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
-          >
-            <option value="priority">Priority</option>
-            <option value="due">Due date</option>
-          </select>
-        </label>
+        {list.isLoading ? (
+          <div className="h-64 animate-pulse rounded-3xl bg-line-2" aria-busy="true" />
+        ) : list.isError ? (
+          <p className="text-bad">Couldn't load tasks. Check your connection and try again.</p>
+        ) : items.length === 0 ? (
+          <div className="card p-8 text-center">
+            <LockBuddy mood={status === 'done' ? 'ready' : 'happy'} open={false} className="mx-auto w-24" />
+            <p className="mt-4 text-lg font-extrabold">
+              {status === 'done' ? 'Nothing finished yet' : 'Nothing to do here'}
+            </p>
+            {status !== 'done' && <p className="text-muted">Type a task above to add one.</p>}
+          </div>
+        ) : (
+          <ul className="card overflow-hidden" aria-label="Tasks">
+            {items.map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                today={today}
+                onPatch={(p) => actions.patch(t.id, p)}
+                onRemove={() => actions.remove(t.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {list.hasNextPage && (
+          <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+            Load more
+          </Button>
+        )}
       </div>
-
-      {list.isLoading ? (
-        <div className="space-y-2" aria-busy="true">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-line-2" />
-          ))}
-        </div>
-      ) : list.isError ? (
-        <p className="text-sm text-bad">Couldn't load tasks. Check your connection and try again.</p>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line p-8 text-center">
-          <p className="font-medium">{status === 'done' ? 'Nothing finished yet' : 'No tasks here'}</p>
-          <p className="mt-1 text-sm text-muted">
-            {status === 'open' ? 'Add one above. Give it a due date so it counts toward that day.' : ''}
-          </p>
-        </div>
-      ) : (
-        <ul className="space-y-2" aria-label="Tasks">
-          {items.map((t) => (
-            <TaskRow
-              key={t.id}
-              task={t}
-              today={today}
-              onPatch={(p) => actions.patch(t.id, p)}
-              onRemove={() => actions.remove(t.id)}
-            />
-          ))}
-        </ul>
-      )}
-      {list.hasNextPage && (
-        <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-          Load more
-        </Button>
-      )}
-    </div>
+    </>
   );
 }

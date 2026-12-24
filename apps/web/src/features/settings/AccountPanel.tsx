@@ -28,7 +28,7 @@ function EmailCard() {
             Confirmed
           </span>
         ) : (
-          <span className="ml-1 rounded-md bg-flame/15 px-2 py-0.5 text-xs font-semibold text-warn">
+          <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-warn">
             Not confirmed
           </span>
         )}
@@ -37,7 +37,7 @@ function EmailCard() {
         (sent ? (
           <p className="text-sm text-muted">
             A new code is on its way.{' '}
-            <Link to="/verify-email" className="font-medium underline underline-offset-4">
+            <Link to="/verify-email" className="textlink">
               Enter it here
             </Link>
           </p>

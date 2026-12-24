@@ -96,7 +96,7 @@ function Reactions({ event, args }: { event: FeedEventDto; args: FeedArgs }) {
             onClick={() => m.mutate(mine ? null : r)}
             className={cn(
               'flex h-8 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm tabular-nums transition-colors',
-              mine ? 'border-brand-ink bg-brand-ink/10' : 'border-line hover:bg-line-2',
+              mine ? 'border-ink bg-accent-soft' : 'border-line hover:bg-line-2',
             )}
           >
             <span aria-hidden="true">{r}</span>
@@ -121,14 +121,14 @@ export function Feed({ args, empty }: { args: FeedArgs; empty?: React.ReactNode 
   if (!items.length)
     return (
       empty ?? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+        <p className="card p-6 text-center text-muted">
           Nothing yet. 100% days, streaks and goals show up here.
         </p>
       )
     );
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-line-2 rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line-2 card">
         {items.map((e) => {
           const d = describeEvent(e);
           return (

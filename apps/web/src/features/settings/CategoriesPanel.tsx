@@ -27,23 +27,21 @@ function MyCategories() {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="font-semibold">Your categories</h2>
+        <h2 className="display text-xl">Your categories</h2>
         <p className="text-sm text-muted">
           Add anything you care about: a subject, a hobby, a side project. Each one gets its own page and
           colours its blocks on Today.
         </p>
       </div>
-      <div className="rounded-xl border border-line bg-surface p-4">
+      <div className="card p-4 sm:p-5">
         <AddCategory />
       </div>
       {isLoading ? (
         <div className="h-32 animate-pulse rounded-xl bg-line-2" />
       ) : items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-          No categories yet. Add your first one above.
-        </p>
+        <p className="card p-6 text-center text-muted">No categories yet. Add your first one above.</p>
       ) : (
-        <ul className="divide-y divide-line-2 rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line-2 card">
           {items.map((c, i) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
               <IconPicker
@@ -73,7 +71,7 @@ function MyCategories() {
                   checked={Boolean(c.inSidebar)}
                   onChange={(e) => patch.mutate({ id: c.id, inSidebar: e.target.checked })}
                   aria-label={`Show ${c.name} in the menu`}
-                  className="size-4 accent-brand"
+                  className="size-4 accent-[var(--accent-edge)]"
                 />
                 In menu
               </label>
@@ -121,16 +119,16 @@ function Pages() {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="font-semibold">Pages in your menu</h2>
+        <h2 className="display text-xl">Pages in your menu</h2>
         <p className="text-sm text-muted">
           Untick what you don't use. Nothing is deleted, and you can tick it again any time. Your{' '}
-          <Link to="/settings/templates" className="font-medium underline underline-offset-4">
+          <Link to="/settings/templates" className="textlink">
             day formats
           </Link>{' '}
           are separate.
         </p>
       </div>
-      <ul className="grid gap-1 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2">
+      <ul className="grid gap-1 card p-3 sm:grid-cols-2">
         {NAV.map((n) =>
           n.page ? (
             <li key={n.to}>
@@ -140,7 +138,7 @@ function Pages() {
                   checked={!isHidden(user, n.page)}
                   disabled={save.isPending}
                   onChange={(e) => toggle(n.page!, e.target.checked)}
-                  className="size-4 accent-brand"
+                  className="size-4 accent-[var(--accent-edge)]"
                 />
                 {n.icon}
                 {n.label}

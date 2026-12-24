@@ -23,7 +23,7 @@ import { longDate, relDay, shortDate, todayFor } from '../../lib/dates';
 import { useSyncedDoc } from '../../lib/useSyncedDoc';
 import { ReadoutCard } from '../today/Readout';
 
-const field = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
+const field = 'field h-10! rounded-xl! px-2.5!';
 const xBtn = 'grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad';
 
 function useFail() {
@@ -109,8 +109,8 @@ export function WorkoutsPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 font-semibold">Workout {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-3 display text-xl">Workout {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
         {!!routines.data?.length && (
           <div className="mb-3 flex flex-wrap gap-2">
             <select
@@ -157,7 +157,7 @@ export function WorkoutsPage() {
                         checked={e.done}
                         onChange={(ev) => patch(e.id, { done: ev.target.checked })}
                         aria-label={`Mark ${e.name || 'exercise'} done`}
-                        className="size-5 accent-brand"
+                        className="size-5 accent-[var(--accent-edge)]"
                       />
                     </td>
                     <td className="py-1 pr-2">
@@ -229,9 +229,9 @@ function BodySection({ rows, date, loading }: { rows: BodyDto[]; date: string; l
   const has = rows.some((r) => r.date === date);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-4">
+    <section className="card p-4 sm:p-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Body measurements</h2>
+        <h2 className="display text-xl">Body measurements</h2>
         <div role="group" aria-label="Chart" className="inline-flex rounded-lg border border-line p-0.5">
           {(['waist', 'weight'] as const).map((k) => (
             <button
@@ -240,7 +240,7 @@ function BodySection({ rows, date, loading }: { rows: BodyDto[]; date: string; l
               onClick={() => setSeries(k)}
               className={cn(
                 'h-8 rounded-md px-3 text-sm font-medium capitalize text-muted',
-                series === k ? 'bg-brand text-white' : 'hover:bg-line-2',
+                series === k ? 'bg-selected text-on-selected' : 'hover:bg-line-2',
               )}
             >
               {k}
@@ -278,7 +278,7 @@ function BodySection({ rows, date, loading }: { rows: BodyDto[]; date: string; l
                 content={(p) => {
                   const r = p.active ? (p.payload?.[0]?.payload as BodyDto | undefined) : undefined;
                   return r ? (
-                    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg">
+                    <div className="rounded-xl border-2 border-line bg-surface px-3 py-2 text-sm shadow-lg">
                       <p className="font-semibold text-ink">{shortDate(r.date)}</p>
                       <p className="text-ink">
                         {r[series]} {unit}
@@ -383,7 +383,7 @@ function Routines({ routines }: { routines: RoutineDto[] }) {
   const setItems = (r: RoutineDto, items: RoutineDto['items']) => patch.mutate({ id: r.id, p: { items } });
 
   return (
-    <details className="rounded-xl border border-line bg-surface p-4">
+    <details className="card p-4 sm:p-5">
       <summary className="cursor-pointer font-semibold">Routines ({routines.length})</summary>
       <p className="mt-2 text-sm text-muted">
         A routine is a list of exercises you can add to any day in one click.

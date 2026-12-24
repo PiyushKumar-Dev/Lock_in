@@ -42,7 +42,7 @@ export function PrivacyPanel() {
                 onClick={() => save.mutate({ [key]: !p[key] })}
                 className={cn(
                   'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                  p[key] ? 'bg-brand' : 'bg-line',
+                  p[key] ? 'bg-accent' : 'bg-line',
                 )}
               >
                 <span

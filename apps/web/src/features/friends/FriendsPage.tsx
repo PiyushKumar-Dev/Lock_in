@@ -20,10 +20,10 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">{children}</p>
+  <p className="card p-6 text-center text-muted">{children}</p>
 );
 const List = ({ children }: { children: React.ReactNode }) => (
-  <ul className="divide-y divide-line-2 rounded-xl border border-line bg-surface px-4">{children}</ul>
+  <ul className="divide-y divide-line-2 card px-4">{children}</ul>
 );
 
 function FriendsList() {
@@ -35,7 +35,7 @@ function FriendsList() {
     return (
       <Empty>
         No friends yet.{' '}
-        <Link to="?tab=find" className="font-medium text-ink underline underline-offset-4">
+        <Link to="?tab=find" className="textlink text-ink">
           Find people
         </Link>{' '}
         or share your username: <b>@{user?.username}</b>
@@ -82,7 +82,7 @@ function Requests() {
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold">Waiting for you</h2>
+        <h2 className="display text-xl">Waiting for you</h2>
         {incoming.data?.length ? (
           <List>
             {incoming.data.map((r) => (
@@ -111,7 +111,7 @@ function Requests() {
         )}
       </section>
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold">You sent</h2>
+        <h2 className="display text-xl">You sent</h2>
         {outgoing.data?.length ? (
           <List>
             {outgoing.data.map((r) => (
@@ -155,7 +155,7 @@ function FindPeople() {
         onChange={(e) => setText(e.target.value)}
         placeholder="Search by username or name"
         aria-label="Search people"
-        className="h-11 w-full max-w-md rounded-lg border border-line bg-surface px-3 text-sm"
+        className="field w-full max-w-md"
       />
       {!q ? (
         <p className="text-sm text-muted">
@@ -251,7 +251,7 @@ export function FriendsPage() {
             .
           </p>
         </div>
-        <Link to="/groups" className="text-sm font-medium underline underline-offset-4">
+        <Link to="/groups" className="text-sm textlink">
           Your groups →
         </Link>
       </header>
@@ -266,7 +266,7 @@ export function FriendsPage() {
             onClick={() => setParams(t === 'friends' ? {} : { tab: t })}
             className={cn(
               '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-              tab === t ? 'border-brand-ink text-ink' : 'border-transparent text-muted hover:text-ink',
+              tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink',
             )}
           >
             {label}

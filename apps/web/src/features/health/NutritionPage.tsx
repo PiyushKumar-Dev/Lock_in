@@ -24,7 +24,7 @@ import { useSyncedDoc } from '../../lib/useSyncedDoc';
 import { ReadoutCard } from '../today/Readout';
 import { MiniBarChart } from './MiniBarChart';
 
-const field = 'h-9 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-brand-ink';
+const field = 'field h-10! rounded-xl! px-2.5!';
 const mealOrder = (m: Meal) => MEALS.indexOf(m);
 const withTotals = (d: DietDayDto): DietDayDto => ({
   ...d,
@@ -116,8 +116,8 @@ export function NutritionPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 font-semibold">Quick add</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-3 display text-xl">Quick add</h2>
         <div
           role="group"
           aria-label="Meal"
@@ -130,7 +130,7 @@ export function NutritionPage() {
               onClick={() => setMeal(m)}
               className={cn(
                 'h-8 rounded-md px-3 text-sm font-medium text-muted',
-                meal === m ? 'bg-brand text-white' : 'hover:bg-line-2',
+                meal === m ? 'bg-selected text-on-selected' : 'hover:bg-line-2',
               )}
             >
               {m}
@@ -144,7 +144,7 @@ export function NutritionPage() {
                 key={f.id}
                 onClick={() => add({ name: f.name, protein: f.protein, kcal: f.kcal })}
                 title={`Add to ${meal}`}
-                className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand-ink hover:bg-line-2"
+                className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink hover:bg-line-2"
               >
                 <span>{f.name}</span>
                 <b className="tabular-nums">{f.protein} g</b>
@@ -158,8 +158,8 @@ export function NutritionPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 font-semibold">Eaten {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-3 display text-xl">Eaten {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
         {diet.isLoading ? (
           <div className="h-20 animate-pulse rounded-lg bg-line-2" />
         ) : rows.length === 0 ? (
@@ -267,8 +267,8 @@ export function NutritionPage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-2 font-semibold">Protein, last 7 days</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-2 display text-xl">Protein, last 7 days</h2>
         <MiniBarChart rows={chart} target={s?.proteinTarget} unit="g" />
       </section>
 
@@ -298,7 +298,7 @@ function FoodList({ foods }: { foods: FoodDto[] }) {
   const remove = useMutation({ mutationFn: healthApi.deleteFood, onError: fail, onSettled: refresh });
 
   return (
-    <details className="rounded-xl border border-line bg-surface p-4">
+    <details className="card p-4 sm:p-5">
       <summary className="cursor-pointer font-semibold">Food list ({foods.length})</summary>
       <p className="mt-2 text-sm text-muted">
         These are the buttons under Quick add. Protein and calories are your own estimates per serving.

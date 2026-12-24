@@ -90,9 +90,9 @@ export function ProgressPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
+      <section className="card p-4 sm:p-5">
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <h2 className="font-semibold">Daily score, last {DAYS} days</h2>
+          <h2 className="display text-xl">Daily score, last {DAYS} days</h2>
           {range.data && <p className="text-sm text-muted">Period score {range.data.period.score}%</p>}
         </div>
         {range.isLoading ? (
@@ -133,9 +133,9 @@ export function ProgressPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
+      <section className="card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="font-semibold">{year}</h2>
+          <h2 className="display text-xl">{year}</h2>
           <div className="flex gap-1">
             <Button
               variant="secondary"

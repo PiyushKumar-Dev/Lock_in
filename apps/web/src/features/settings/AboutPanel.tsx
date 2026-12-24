@@ -17,10 +17,7 @@ export function AboutPanel() {
   const save = useUpdateMe((about: About) => accountApi.patchProfile({ about }), { success: 'Saved' });
   const dirty = value.role !== saved.role || (value.focus ?? '') !== (saved.focus ?? '');
   return (
-    <section
-      aria-labelledby="about-title"
-      className="max-w-xl space-y-4 rounded-xl border border-line bg-surface p-5"
-    >
+    <section aria-labelledby="about-title" className="max-w-xl space-y-4 card p-5">
       <h2 id="about-title" className="font-semibold">
         What you're working on
       </h2>

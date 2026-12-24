@@ -42,6 +42,7 @@ export interface BlockTiming {
   dur: number;
   /** Minutes between the previous block's end and this plan start (negative = overlap). 0 for the first block. */
   gap: number;
+  /** Minutes started after its clock time. Blocks without one are never late. */
   late: number;
   /** Late minutes that ate into a done block (never counted as saved). */
   lateLost: number;
@@ -82,9 +83,12 @@ export function schedule(blocks: readonly ScoreBlock[], dayStart: string = DEFAU
     let sa = hm2m(b.startedAt);
     if (sa != null) {
       while (sa < planStart - 720) sa += 1440;
-      while (sa > planStart + 720) sa -= 1440;
+      // Only a block with a clock time can be late. The others are done whenever their turn comes.
+      if (fx != null) {
+        while (sa > planStart + 720) sa -= 1440;
+        late = Math.max(0, sa - planStart);
+      }
       start = sa;
-      late = Math.max(0, sa - planStart);
     }
 
     const st = b.status;
@@ -214,49 +218,58 @@ export function freeGaps(timings: readonly BlockTiming[]): number {
   return timings.reduce((a, t) => a + Math.max(0, t.gap), 0);
 }
 
+/**
+ * One day under the line, or without a plan, in any 7 days doesn't end a streak. It isn't counted either.
+ * Set this to false to go back to the strict rule, where every such day ends it.
+ */
+export const STREAK_FREE_DAY = true;
+const FREE_EVERY = 7;
+
 export interface Streak {
+  /** Days that reached the line in the running streak. */
   current: number;
   best: number;
+  /** The free day in use: until it is 7 days old, one more missed day cuts the streak. Null = still to spare. */
+  freeDayOn: string | null;
 }
 
+const DAY_MS = 86_400_000;
+const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const dayStr = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
+
 /**
- * Streak = consecutive days with score ≥ streakAt. Today only extends the streak once it's reached the line;
- * until then the streak counts up to yesterday (so it isn't "broken" at 9 AM).
- * `scores` maps "YYYY-MM-DD" → day score (null/absent = nothing planned, which breaks a streak).
+ * Streak = days with score ≥ streakAt, with at most one missed day in any 7 (see STREAK_FREE_DAY). Today only
+ * extends the streak once it's reached the line; until then it counts up to yesterday (so it isn't "broken"
+ * at 9 AM). `scores` maps "YYYY-MM-DD" → day score (null/absent = nothing planned, which is a missed day).
  */
 export function computeStreak(
   scores: ReadonlyMap<string, number | null>,
   today: string,
   streakAt = 60,
+  freeDay = STREAK_FREE_DAY,
 ): Streak {
-  const ok = (d: string) => {
-    const s = scores.get(d);
-    return s != null && s >= streakAt;
-  };
-  const prevDay = (d: string) => {
-    const [y, m, day] = d.split('-').map(Number) as [number, number, number];
-    return new Date(Date.UTC(y, m - 1, day - 1)).toISOString().slice(0, 10);
-  };
+  const kept = new Set<number>();
+  for (const [d, s] of scores) if (s != null && s >= streakAt) kept.add(dayNo(d));
 
-  let d = ok(today) ? today : prevDay(today);
+  const end = dayNo(today);
+  const first = Math.min(end, ...kept);
   let current = 0;
-  while (ok(d) && current < 3660) {
-    current++;
-    d = prevDay(d);
-  }
-
-  let best = current;
-  let run = 0;
-  let last: string | null = null;
-  for (const k of [...scores.keys()].filter((k) => k <= today).sort()) {
-    if (ok(k)) {
-      run = last && prevDay(k) === last ? run + 1 : 1;
-      last = k;
-      best = Math.max(best, run);
-    } else {
-      run = 0;
-      last = null;
+  let best = 0;
+  let lastMiss = -Infinity;
+  let sinceMiss = 0; // days kept after lastMiss
+  for (let d = first; d <= end; d++) {
+    if (kept.has(d)) {
+      current++;
+      sinceMiss++;
+      best = Math.max(best, current);
+    } else if (d < end) {
+      // A second missed day within a week: what is left is the run that began after the first one.
+      if (!freeDay) current = 0;
+      else if (d - lastMiss < FREE_EVERY) current = sinceMiss;
+      lastMiss = d;
+      sinceMiss = 0;
     }
   }
-  return { current, best };
+  const used = freeDay && current > sinceMiss && end - lastMiss < FREE_EVERY;
+  return { current, best, freeDayOn: used ? dayStr(lastMiss) : null };
 }

@@ -30,7 +30,7 @@ export function SettingsLayout() {
             className={({ isActive }) =>
               cn(
                 '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-                isActive ? 'border-brand-ink text-ink' : 'border-transparent text-muted hover:text-ink',
+                isActive ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink',
               )
             }
           >

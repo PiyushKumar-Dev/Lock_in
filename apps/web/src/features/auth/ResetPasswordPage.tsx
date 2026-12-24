@@ -95,7 +95,7 @@ export function ResetPasswordPage() {
         </Button>
         <p className="text-sm text-muted">
           No code?{' '}
-          <Link to="/forgot-password" className="font-medium underline underline-offset-4">
+          <Link to="/forgot-password" className="textlink">
             Send a new one
           </Link>
         </p>

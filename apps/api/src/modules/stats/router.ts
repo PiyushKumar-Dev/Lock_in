@@ -38,6 +38,7 @@ export function statsRouter() {
     const body: StreakDto = {
       current: s.current,
       best: s.best,
+      freeDayOn: s.freeDayOn,
       streakAt,
       today: { date: s.today, score: todayScore, onLine: todayScore != null && todayScore >= streakAt },
     };

@@ -1,4 +1,5 @@
 export * from './constants.js';
+export * from './locks.js';
 export * from './types.js';
 export * from './countries.js';
 export * from './report.js';

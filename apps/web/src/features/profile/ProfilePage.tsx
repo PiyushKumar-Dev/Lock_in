@@ -88,7 +88,7 @@ export function ProfilePage() {
             ? "There's no one with that username, or their profile is private."
             : 'Could not load this profile. Try again.'}
         </p>
-        <Link to="/friends?tab=find" className="text-sm font-medium underline underline-offset-4">
+        <Link to="/friends?tab=find" className="text-sm textlink">
           Find people
         </Link>
       </div>
@@ -136,7 +136,7 @@ export function ProfilePage() {
       </header>
 
       {!p.canSeeStats ? (
-        <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+        <p className="card p-6 text-center text-muted">
           {p.relation === 'blocked'
             ? "You've blocked this person."
             : p.visibility === 'private'
@@ -146,8 +146,8 @@ export function ProfilePage() {
       ) : (
         <>
           {p.relation === 'self' && (
-            <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
-              <h2 className="font-semibold">Who can see your progress</h2>
+            <section className="space-y-3 card p-4 sm:p-5">
+              <h2 className="display text-xl">Who can see your progress</h2>
               <SharingChoice />
               <p className="text-sm text-muted">
                 Choose exactly which numbers they see in{' '}
@@ -159,7 +159,7 @@ export function ProfilePage() {
             </section>
           )}
           {goal && (
-            <section className="rounded-xl border border-line bg-surface p-4">
+            <section className="card p-4 sm:p-5">
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Main goal</p>
               <p className="mt-1 font-medium">
                 {goal.title}
@@ -197,17 +197,14 @@ export function ProfilePage() {
             )}
           </section>
           {s.sharesDayPlan && (p.relation === 'friends' || p.relation === 'self') && (
-            <Link
-              to={`/u/${p.username}/day/${today}`}
-              className="inline-block text-sm font-medium underline underline-offset-4"
-            >
+            <Link to={`/u/${p.username}/day/${today}`} className="inline-block text-sm textlink">
               See {p.relation === 'self' ? 'your' : 'their'} plan for today →
             </Link>
           )}
           {s.heatmap && <ReportCard username={p.username} name={first!} self={p.relation === 'self'} />}
           {s.heatmap && (
-            <section className="rounded-xl border border-line bg-surface p-4">
-              <h2 className="mb-3 font-semibold">{today.slice(0, 4)}</h2>
+            <section className="card p-4 sm:p-5">
+              <h2 className="mb-3 display text-xl">{today.slice(0, 4)}</h2>
               <YearHeatmap
                 year={Number(today.slice(0, 4))}
                 today={today}

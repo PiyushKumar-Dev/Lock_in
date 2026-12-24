@@ -31,8 +31,8 @@ export function BoardRow({ row, pinned = false }: { row: LeaderboardRowDto; pinn
       aria-current={row.me ? 'true' : undefined}
       className={cn(
         'grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]',
-        row.me && 'bg-flame/10',
-        pinned && 'rounded-xl border border-flame/50 bg-surface shadow-sm',
+        row.me && 'bg-accent-soft',
+        pinned && 'rounded-xl border border-accent-edge/60 bg-surface shadow-sm',
       )}
     >
       <span className="text-center text-sm font-semibold tabular-nums">
@@ -117,13 +117,13 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
   return (
     <div className="space-y-3">
       {first.notListed && (
-        <p role="status" className="rounded-xl border border-flame/40 bg-flame/10 px-4 py-3 text-sm">
+        <p role="status" className="rounded-xl border border-accent-edge/60 bg-accent-soft px-4 py-3 text-sm">
           {first.notListed === 'unverified' ? (
             "You're not on this board yet: confirm your email first (see the banner at the top)."
           ) : (
             <>
               You're not on this board, because only people who share with everyone are.{' '}
-              <Link to="/settings/privacy" className="font-medium underline underline-offset-4">
+              <Link to="/settings/privacy" className="textlink">
                 Change who sees your progress
               </Link>
             </>
@@ -131,13 +131,9 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
         </p>
       )}
       {rows.length === 0 ? (
-        (empty ?? (
-          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-            Nobody here yet.
-          </p>
-        ))
+        (empty ?? <p className="card p-6 text-center text-muted">Nobody here yet.</p>)
       ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="overflow-hidden card">
           <div
             aria-hidden="true"
             className="grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line-2 px-3 py-2 text-xs font-medium text-muted sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]"

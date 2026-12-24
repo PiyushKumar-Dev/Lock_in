@@ -21,7 +21,7 @@ export function LiveDemo() {
     if (next.every(Boolean)) confetti();
   };
   return (
-    <section aria-label="Try it: finish a sample day" className="[--lock-body:var(--brand)]">
+    <section aria-label="Try it: finish a sample day" className="[--lock-body:var(--accent)]">
       <ScoreLock score={score} className="mx-auto w-44 sm:w-60" />
       <p aria-live="polite" className="mt-4 text-center font-medium text-white/90">
         {score === 100 ? 'Locked in. That is the whole day done.' : 'Finish the day to close the lock.'}
@@ -42,7 +42,9 @@ export function LiveDemo() {
                 aria-hidden="true"
                 className={cn(
                   'grid size-6 shrink-0 place-items-center rounded-full border-2',
-                  done[i] ? 'border-flame bg-flame text-flame-ink' : 'border-[#17123a]/50 text-transparent',
+                  done[i]
+                    ? 'border-accent-edge bg-accent text-on-accent'
+                    : 'border-[#17123a]/50 text-transparent',
                 )}
               >
                 <svg

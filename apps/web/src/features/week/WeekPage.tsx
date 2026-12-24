@@ -122,8 +122,8 @@ export function WeekPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-2 font-semibold">Goals for the week</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-2 display text-xl">Goals for the week</h2>
         {isLoading ? (
           <div className="h-16 animate-pulse rounded-lg bg-line-2" />
         ) : (
@@ -147,10 +147,7 @@ export function WeekPage() {
           return (
             <article
               key={d}
-              className={cn(
-                'flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3',
-                d === today && 'border-brand-ink/50 ring-1 ring-brand-ink/30',
-              )}
+              className={cn('flex min-w-0 flex-col card p-3', d === today && 'border-ink ring-1 ring-ink')}
             >
               <header className="mb-2 flex items-baseline justify-between gap-2">
                 <Link
@@ -183,8 +180,8 @@ export function WeekPage() {
         })}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 font-semibold">Daily numbers</h2>
+      <section className="card p-4 sm:p-5">
+        <h2 className="mb-3 display text-xl">Daily numbers</h2>
         <WeekNumbers dates={dates} />
       </section>
     </div>

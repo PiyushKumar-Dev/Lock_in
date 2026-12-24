@@ -32,7 +32,7 @@ function TooltipBody({
   const row = active ? payload?.[0]?.payload : undefined;
   if (!row) return null;
   return (
-    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-xl border-2 border-line bg-surface px-3 py-2 text-sm shadow-lg">
       <p className="font-semibold text-ink">
         {weekdayShort(row.date)} {shortDate(row.date)}
       </p>

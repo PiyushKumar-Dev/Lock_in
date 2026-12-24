@@ -350,6 +350,17 @@ describe('hourly job', () => {
     expect((await b!.get('/feed')).body.items).toHaveLength(2);
   });
 
+  it('a free day keeps the streak without posting its milestone twice', async () => {
+    const [a] = await people(1);
+    await backdate(10);
+    for (const i of [2, 3, 4]) await perfectDay(a!, addDays(today(), -i)); // 3 in a row, then nothing yesterday
+    const yesterdayNoon = new Date(Date.now() - 86_400_000);
+    await runTick(yesterdayNoon);
+    await runTick();
+    expect((await User.findById(a!.id))!.stats!.currentStreak).toBe(3);
+    expect(await ActivityEvent.countDocuments({ userId: a!.id, type: 'streak' })).toBe(1);
+  });
+
   it('8 PM: warns about a streak at risk (once)', async () => {
     const [a] = await people(1);
     await backdate(10);
@@ -359,7 +370,7 @@ describe('hourly job', () => {
     await runTick(at8pm);
     const n = await Notification.find({ userId: a!.id, type: 'streak_risk' }).lean();
     expect(n).toHaveLength(1);
-    expect(n[0]!.payload).toMatchObject({ streak: 2, streakAt: 60, score: null });
+    expect(n[0]!.payload).toMatchObject({ streak: 2, streakAt: 60, score: null, freeDayOn: null });
   });
 
   it('9 PM: tells you when a friend passes you this week', async () => {

@@ -31,7 +31,7 @@ export function SharingChoice() {
             key={value}
             className={cn(
               'flex cursor-pointer gap-3 rounded-lg border p-3',
-              on ? 'border-brand-ink bg-brand-ink/5' : 'border-line',
+              on ? 'border-ink bg-accent-soft' : 'border-line',
             )}
           >
             <input
@@ -41,7 +41,7 @@ export function SharingChoice() {
               checked={on}
               disabled={save.isPending}
               onChange={() => save.mutate({ profile: value })}
-              className="mt-1 accent-brand-3"
+              className="mt-1 accent-[var(--accent-edge)]"
             />
             <span>
               <span className="block text-sm font-medium">{label}</span>

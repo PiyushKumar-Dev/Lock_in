@@ -6,8 +6,6 @@
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-const COLORS = ['#4326e8', '#ff7a1a', '#8f7fff', '#ffc27a', '#ffffff', '#1fbf8a'];
-
 export function confetti(pieces = 140) {
   if (prefersReducedMotion() || typeof document === 'undefined') return;
   const canvas = document.createElement('canvas');
@@ -30,6 +28,16 @@ export function confetti(pieces = 140) {
   document.body.appendChild(canvas);
   ctx.scale(dpr, dpr);
 
+  // The colours of the person's own lock, with a few of the others.
+  const own = getComputedStyle(document.documentElement);
+  const colors = [
+    own.getPropertyValue('--accent') || '#ffc83d',
+    own.getPropertyValue('--accent-edge') || '#d99a00',
+    '#5fe3b0',
+    '#7ccbff',
+    '#ff9bd2',
+    '#ffffff',
+  ];
   const parts = Array.from({ length: pieces }, () => ({
     x: W / 2 + (Math.random() - 0.5) * W * 0.3,
     y: H * 0.35,
@@ -39,7 +47,7 @@ export function confetti(pieces = 140) {
     h: 4 + Math.random() * 4,
     rot: Math.random() * Math.PI,
     vr: (Math.random() - 0.5) * 0.3,
-    color: COLORS[Math.floor(Math.random() * COLORS.length)]!,
+    color: colors[Math.floor(Math.random() * colors.length)]!,
   }));
   const start = performance.now();
   const frame = (t: number) => {

@@ -1,23 +1,22 @@
-import { TASK_SCOPES, type TaskDto, type TaskPatch } from '@lockin/shared';
+import { useState } from 'react';
+import { addDays, TASK_SCOPES, type TaskDto, type TaskPatch } from '@lockin/shared';
+import { Button } from '../../components/ui/Button';
+import { Chips } from '../../components/ui/Choice';
 import { EditableNumber, EditableText } from '../../components/ui/Editable';
+import { Icon } from '../../components/ui/Icon';
+import { Sheet } from '../../components/ui/Sheet';
+import { Tick } from '../../components/ui/Tick';
 import { cn } from '../../lib/cn';
 import { shortDate } from '../../lib/dates';
 
-export const PRIORITY_LABEL = { 1: 'P1', 2: 'P2', 3: 'P3' } as const;
-const PRIORITY_TONE = {
-  1: 'bg-bad/10 text-bad border-bad/30',
-  2: 'bg-flame/15 text-warn border-flame/40',
-  3: 'bg-line-2 text-muted border-line',
-} as const;
+export const PRIORITY_LABEL = { 1: 'High', 2: 'Normal', 3: 'Low' } as const;
+const PRIORITY_COLOR = { 1: 'var(--bad)', 2: 'var(--accent-edge)', 3: 'var(--line)' } as const;
 export const SCOPE_LABEL: Record<(typeof TASK_SCOPES)[number], string> = {
   day: 'Day',
   week: 'Week',
   month: 'Month',
   personal: 'Personal',
 };
-
-const select =
-  'h-8 rounded-md border border-line bg-surface px-1.5 text-xs font-medium outline-none focus:border-brand-ink';
 
 export function taskState(t: TaskDto, today: string) {
   if (t.done) return 'done' as const;
@@ -27,6 +26,7 @@ export function taskState(t: TaskDto, today: string) {
   return 'open' as const;
 }
 
+/** One task: tick it off, or press it to change it. */
 export function TaskRow({
   task,
   today,
@@ -36,115 +36,197 @@ export function TaskRow({
 }: {
   task: TaskDto;
   today: string;
+  /** On a day's own list: leave out what that list already says. */
   compact?: boolean;
   onPatch: (p: TaskPatch) => void;
   onRemove: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const state = taskState(task, today);
-  const closed = state === 'done' || state === 'missed';
+  const details = [
+    state === 'overdue'
+      ? `Overdue since ${shortDate(task.due!)}`
+      : state === 'missed'
+        ? `Missed${task.missedOn ? ` on ${shortDate(task.missedOn)}` : ''}`
+        : task.due === today
+          ? !compact && 'Today'
+          : task.due
+            ? `Due ${shortDate(task.due)}`
+            : 'No date',
+    task.priority === 1 && 'High priority',
+    !compact && task.scope !== 'day' && SCOPE_LABEL[task.scope],
+    !compact && task.budget != null && `Budget ${task.budget.toLocaleString()}`,
+  ].filter(Boolean);
   return (
-    <li
-      className={cn(
-        'group relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2 py-1.5',
-        closed && 'opacity-70',
-      )}
-    >
-      <input
-        type="checkbox"
-        checked={task.done}
-        onChange={(e) => onPatch({ done: e.target.checked })}
-        aria-label={`Mark "${task.title}" done`}
-        className="size-5 shrink-0 accent-brand"
+    <li className="flex items-center pr-2 sm:pr-3">
+      <button
+        type="button"
+        aria-label={`Open ${task.title}`}
+        onClick={() => setOpen(true)}
+        className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left hover:bg-line-2/50 sm:pl-4"
+      >
+        <span
+          aria-hidden="true"
+          className="h-9 w-1.75 shrink-0 rounded-full"
+          style={{ background: PRIORITY_COLOR[task.priority] }}
+        />
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              'block truncate text-[17px] leading-snug font-bold',
+              (task.done || task.missed) && 'text-muted',
+              task.missed && 'line-through',
+            )}
+          >
+            {task.title}
+          </span>
+          {details.length > 0 && (
+            <span
+              className={cn(
+                'block truncate text-sm',
+                state === 'overdue' ? 'font-bold text-bad' : 'text-muted',
+              )}
+            >
+              {details.join(', ')}
+            </span>
+          )}
+        </span>
+      </button>
+      <Tick
+        status={task.done ? 'done' : task.missed ? 'missed' : 'pending'}
+        name={task.title}
+        onChange={(s) => onPatch({ done: s === 'done' })}
       />
-      <div className="min-w-40 flex-1 max-sm:pr-8">
-        <EditableText
-          label="Task title"
-          value={task.title}
-          onCommit={(title) => title.trim() && onPatch({ title })}
-          className={cn(task.done && 'line-through', task.missed && 'text-bad line-through')}
-          maxLength={200}
+      {open && (
+        <TaskSheet
+          task={task}
+          today={today}
+          onPatch={onPatch}
+          onRemove={onRemove}
+          onClose={() => setOpen(false)}
         />
-      </div>
-      <span className="flex flex-wrap items-center gap-1.5">
-        {state === 'overdue' && (
-          <span className="rounded-full bg-bad/10 px-2 py-0.5 text-xs font-semibold text-bad">
-            Overdue · {shortDate(task.due!)}
-          </span>
-        )}
-        {state === 'missed' && (
-          <span className="rounded-full bg-bad/10 px-2 py-0.5 text-xs font-semibold text-bad">
-            Missed{task.missedOn ? ` ${shortDate(task.missedOn)}` : ''}
-          </span>
-        )}
-        <select
-          aria-label="Priority"
-          value={task.priority}
-          onChange={(e) => onPatch({ priority: Number(e.target.value) as 1 | 2 | 3 })}
-          className={cn(select, PRIORITY_TONE[task.priority])}
-        >
-          {([1, 2, 3] as const).map((p) => (
-            <option key={p} value={p}>
-              {PRIORITY_LABEL[p]}
-            </option>
-          ))}
-        </select>
-        {!compact && (
-          <select
-            aria-label="Scope"
-            value={task.scope}
-            onChange={(e) => onPatch({ scope: e.target.value as TaskDto['scope'] })}
-            className={select}
-          >
-            {TASK_SCOPES.map((s) => (
-              <option key={s} value={s}>
-                {SCOPE_LABEL[s]}
-              </option>
-            ))}
-          </select>
-        )}
-        <input
-          type="date"
-          aria-label="Due date"
-          value={task.due ?? ''}
-          onChange={(e) => onPatch({ due: e.target.value || null })}
-          className={cn(select, 'w-30 sm:w-34')}
-        />
-        {task.scope === 'personal' && !compact && (
-          <span className="flex items-center gap-1 text-xs text-muted">
-            Budget
-            <EditableNumber
-              label="Budget"
-              value={task.budget}
-              onCommit={(budget) => onPatch({ budget })}
-              max={1e9}
-              className="h-8 w-24"
-            />
-          </span>
-        )}
-        {closed ? (
-          <button
-            onClick={() => onPatch({ done: false, missed: false })}
-            className="h-8 rounded-md px-2 text-xs font-medium text-muted hover:bg-line-2"
-          >
-            Reopen
-          </button>
-        ) : (
-          <button
-            onClick={() => onPatch({ missed: true })}
-            className="h-8 rounded-md px-2 text-xs font-medium text-muted hover:bg-bad/10 hover:text-bad"
-            title="Counts against the day you mark it"
-          >
-            Missed
-          </button>
-        )}
-        <button
-          onClick={onRemove}
-          aria-label={`Delete "${task.title}"`}
-          className="grid size-8 place-items-center max-sm:absolute max-sm:top-2 max-sm:right-1 rounded-md text-muted hover:bg-bad/10 hover:text-bad"
-        >
-          ×
-        </button>
-      </span>
+      )}
     </li>
+  );
+}
+
+const box = 'field h-11! rounded-xl!';
+
+function TaskSheet({
+  task,
+  today,
+  onPatch,
+  onRemove,
+  onClose,
+}: {
+  task: TaskDto;
+  today: string;
+  onPatch: (p: TaskPatch) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const closed = task.done || task.missed;
+  const label = 'text-sm font-bold text-muted';
+  return (
+    <Sheet title={task.title} onClose={onClose}>
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <p aria-hidden="true" className={label}>
+            What
+          </p>
+          <EditableText
+            label="Task title"
+            value={task.title}
+            onCommit={(title) => title.trim() && onPatch({ title })}
+            className={box}
+            maxLength={200}
+          />
+        </div>
+        <div className="space-y-2">
+          <p aria-hidden="true" className={label}>
+            When
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Chips
+              label="When"
+              options={[
+                { value: today, label: 'Today' },
+                { value: addDays(today, 1), label: 'Tomorrow' },
+                { value: '', label: 'No date' },
+              ]}
+              value={task.due ?? ''}
+              onChange={(d) => onPatch({ due: d || null })}
+            />
+            <input
+              type="date"
+              aria-label="Due date"
+              value={task.due ?? ''}
+              onChange={(e) => onPatch({ due: e.target.value || null })}
+              className={box}
+            />
+          </div>
+          <p className="text-sm text-muted">It counts for the score of that day.</p>
+        </div>
+        <div className="space-y-2">
+          <p aria-hidden="true" className={label}>
+            Priority
+          </p>
+          <Chips
+            label="Priority"
+            options={([1, 2, 3] as const).map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
+            value={task.priority}
+            onChange={(priority) => onPatch({ priority })}
+          />
+        </div>
+        <div className="space-y-2">
+          <p aria-hidden="true" className={label}>
+            List
+          </p>
+          <Chips
+            label="List"
+            options={TASK_SCOPES.map((s) => ({ value: s, label: SCOPE_LABEL[s] }))}
+            value={task.scope}
+            onChange={(scope) => onPatch({ scope })}
+          />
+          {task.scope === 'personal' && (
+            <label className="flex items-center gap-2 pt-1">
+              Budget
+              <EditableNumber
+                label="Budget"
+                value={task.budget}
+                onCommit={(budget) => onPatch({ budget })}
+                max={1e9}
+                className={cn(box, 'w-32!')}
+              />
+            </label>
+          )}
+        </div>
+        <div className="flex items-center justify-between border-t-2 border-line-2 pt-3">
+          <Button
+            variant="ghost"
+            className="-ml-3"
+            title={closed ? undefined : 'Counts against today'}
+            onClick={() => {
+              onPatch(closed ? { done: false, missed: false } : { missed: true });
+              onClose();
+            }}
+          >
+            {closed ? 'Open it again' : 'I missed it'}
+          </Button>
+          <Button
+            variant="ghost"
+            className="-mr-3 text-bad!"
+            aria-label={`Delete "${task.title}"`}
+            onClick={() => {
+              onRemove();
+              onClose();
+            }}
+          >
+            <Icon name="trash" className="size-4.5" />
+            Delete
+          </Button>
+        </div>
+      </div>
+    </Sheet>
   );
 }

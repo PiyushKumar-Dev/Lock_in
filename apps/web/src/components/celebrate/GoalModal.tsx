@@ -23,7 +23,7 @@ export function GoalModal({
       ref={ref}
       onClose={onClose}
       aria-labelledby="goal-done-title"
-      className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,28rem)] rounded-3xl bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
     >
       <div className="space-y-4 p-8 text-center">
         <div aria-hidden="true" className="text-6xl">

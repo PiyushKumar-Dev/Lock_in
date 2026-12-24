@@ -3,6 +3,7 @@ import {
   DEFAULT_PRIVACY,
   DEFAULT_SETTINGS,
   HIDEABLE_PAGES,
+  LOCK_IDS,
   FOCUS_MAX,
   PROFILE_VISIBILITY,
   ROLES,
@@ -17,6 +18,7 @@ const settingsSchema = new Schema(
     kcalTarget: { type: Number, default: null, min: 0 },
     waterTarget: { type: Number, default: null, min: 0 },
     hiddenPages: { type: [{ type: String, enum: HIDEABLE_PAGES }], default: [] },
+    lock: { type: String, enum: LOCK_IDS, default: DEFAULT_SETTINGS.lock },
   },
   { _id: false },
 );

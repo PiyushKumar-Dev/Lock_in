@@ -16,11 +16,11 @@ export function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-brand p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-accent p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <Link to="/" className="w-fit">
           <Logo />
         </Link>
-        <div className="[--lock-body:var(--brand)]">
+        <div className="[--lock-body:var(--accent)]">
           <ScoreLock score={82} className="w-56" />
           <p className="display mt-10 max-w-md text-4xl leading-tight text-balance">
             Finish the day. Close the lock.

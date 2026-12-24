@@ -54,7 +54,7 @@ function VerifyEmailForm() {
     return (
       <AuthLayout title="Email confirmed">
         <Alert tone="success">You're confirmed and can now appear on leaderboards.</Alert>
-        <Link to={next} className="font-medium text-brand-ink underline-offset-4 hover:underline">
+        <Link to={next} className="font-medium text-ink underline-offset-4 hover:underline">
           {status === 'signed-in' ? 'Go to Today' : 'Sign in'}
         </Link>
       </AuthLayout>
@@ -96,7 +96,7 @@ function VerifyEmailForm() {
           ) : (
             <button
               type="button"
-              className="font-medium underline underline-offset-4"
+              className="textlink"
               onClick={() => {
                 const email = getValues('email');
                 if (email) void authApi.resendVerification(email).then(() => setResent(true));
