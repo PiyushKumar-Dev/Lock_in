@@ -50,38 +50,55 @@ async function startSession(user: UserDoc, userAgent?: string): Promise<Session>
   return { accessToken: signAccessToken(user.id), refreshToken, user };
 }
 
-/** Rotates the refresh token. Presenting an already-rotated token revokes the whole family (likely theft). */
+/** How long a token that was just rotated may be used again (see `refresh`). */
+const ROTATION_GRACE_MS = 60_000;
+
+/**
+ * Rotates the refresh token. Presenting an already-rotated token revokes the whole family (likely theft),
+ * with one exception: someone who closes or reloads the page before the answer arrives still holds the old
+ * token. So for a minute it may be used again, as long as its replacement is untouched: not used, and not
+ * ended by a sign-out or a password change.
+ */
 export async function refresh(rawToken: string | undefined, userAgent?: string): Promise<Session> {
   if (!rawToken) throw invalidSession();
   const now = new Date();
-  const current = await RefreshToken.findOne({ tokenHash: sha256(rawToken) });
+  const tokenHash = sha256(rawToken);
+  const current = await RefreshToken.findOne({ tokenHash });
   if (!current) throw invalidSession();
-  if (current.revokedAt) {
-    await RefreshToken.updateMany({ family: current.family, revokedAt: null }, { $set: { revokedAt: now } });
-    throw invalidSession();
-  }
   if (current.expiresAt <= now) throw invalidSession();
-
-  // Atomic claim so two parallel refreshes can't both succeed with the same token.
-  const claimed = await RefreshToken.findOneAndUpdate(
-    { _id: current._id, revokedAt: null },
-    { $set: { revokedAt: now } },
-    { returnDocument: 'after' },
-  );
-  if (!claimed) throw invalidSession();
-
   const user = await User.findById(current.userId);
   if (!user) throw invalidSession();
 
+  // The replacement is stored first, so whoever finds the old token rotated can also find what replaced it.
   const next = await issueRefreshToken(user.id, current.family, userAgent);
-  await RefreshToken.updateOne({ _id: current._id }, { $set: { replacedBy: sha256(next) } });
+  // Atomic claim: only one request rotates the token.
+  const claimed = await RefreshToken.findOneAndUpdate(
+    { _id: current._id, revokedAt: null },
+    { $set: { revokedAt: now, replacedBy: sha256(next) } },
+    { returnDocument: 'after' },
+  );
+  if (!claimed && !(await inGrace(tokenHash, now))) {
+    await RefreshToken.updateMany({ family: current.family, revokedAt: null }, { $set: { revokedAt: now } });
+    throw invalidSession();
+  }
   return { accessToken: signAccessToken(user.id), refreshToken: next, user };
+}
+
+/** Whether a rotated token is still in its minute of grace. */
+async function inGrace(tokenHash: string, now: Date): Promise<boolean> {
+  const old = await RefreshToken.findOne({ tokenHash }).lean();
+  if (!old?.revokedAt || !old.replacedBy) return false; // ended by a sign-out, not rotated
+  if (now.getTime() - old.revokedAt.getTime() > ROTATION_GRACE_MS) return false;
+  return (await RefreshToken.exists({ tokenHash: old.replacedBy, revokedAt: null })) !== null;
 }
 
 export async function logout(rawToken: string | undefined) {
   if (!rawToken) return;
-  await RefreshToken.updateOne(
-    { tokenHash: sha256(rawToken), revokedAt: null },
+  const current = await RefreshToken.findOne({ tokenHash: sha256(rawToken) }).lean();
+  if (!current) return;
+  // The whole family, so a replacement the browser never received can't keep this sign-in alive.
+  await RefreshToken.updateMany(
+    { family: current.family, revokedAt: null },
     { $set: { revokedAt: new Date() } },
   );
 }

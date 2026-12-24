@@ -250,17 +250,55 @@ describe('refresh token rotation', () => {
     expect((await request(a).post(`${api}/refresh`).set('Cookie', next)).status).toBe(200);
   });
 
-  it('reusing a rotated token revokes the whole family (theft detection)', async () => {
+  it('reusing a rotated token revokes the whole family once its replacement was used (theft detection)', async () => {
     const a = app();
     const { cookie: first } = await signup(a);
-    const r1 = await request(a).post(`${api}/refresh`).set('Cookie', first);
-    const second = refreshCookie(r1);
+    const second = refreshCookie(await request(a).post(`${api}/refresh`).set('Cookie', first));
+    const third = refreshCookie(await request(a).post(`${api}/refresh`).set('Cookie', second));
 
-    const replay = await request(a).post(`${api}/refresh`).set('Cookie', first);
-    expect(replay.status).toBe(401);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', first)).status).toBe(401);
     // the legitimate newer token is now dead too
-    expect((await request(a).post(`${api}/refresh`).set('Cookie', second)).status).toBe(401);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', third)).status).toBe(401);
     expect(await RefreshToken.countDocuments({ revokedAt: null })).toBe(0);
+  });
+
+  it('a page closed before the answer arrived can use the same token again for a minute', async () => {
+    const a = app();
+    const { cookie: first } = await signup(a);
+    await request(a).post(`${api}/refresh`).set('Cookie', first); // the browser never saw this answer
+    await request(a).post(`${api}/refresh`).set('Cookie', first); // nor this one
+    const again = await request(a).post(`${api}/refresh`).set('Cookie', first);
+    expect(again.status).toBe(200);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', refreshCookie(again))).status).toBe(200);
+  });
+
+  it('after that minute the same token revokes the family', async () => {
+    const a = app();
+    const { cookie: first } = await signup(a);
+    const second = refreshCookie(await request(a).post(`${api}/refresh`).set('Cookie', first));
+    await RefreshToken.updateMany(
+      { revokedAt: { $ne: null } },
+      { $set: { revokedAt: new Date(Date.now() - 61_000) } },
+    );
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', first)).status).toBe(401);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', second)).status).toBe(401);
+  });
+
+  it('two refreshes at the same moment both work', async () => {
+    const a = app();
+    const { cookie } = await signup(a);
+    const both = await Promise.all([1, 2].map(() => request(a).post(`${api}/refresh`).set('Cookie', cookie)));
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+  });
+
+  it('signing out ends it at once, also for the token used just before', async () => {
+    const a = app();
+    const { cookie: first } = await signup(a);
+    await request(a).post(`${api}/refresh`).set('Cookie', first); // an answer the browser never saw
+    const second = refreshCookie(await request(a).post(`${api}/refresh`).set('Cookie', first));
+    await request(a).post(`${api}/logout`).set('Cookie', second);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', second)).status).toBe(401);
+    expect((await request(a).post(`${api}/refresh`).set('Cookie', first)).status).toBe(401);
   });
 
   it('rejects missing, unknown and expired tokens', async () => {

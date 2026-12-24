@@ -63,7 +63,9 @@ What's left: 1 **low** item in `esbuild` (used by Vite's dev server only, never 
 - **Access token:** HS256 only (algorithm pinned, so a forged "none" token fails), issuer and audience
   checked, 15 minutes, secret must be ≥ 32 characters.
 - **Refresh token:** random, stored only as a SHA-256 hash, rotated on every use with an atomic claim;
-  reusing an old one signs out that whole login (theft detection). Cookie is `httpOnly`, `sameSite=lax`,
+  reusing an old one signs out that whole login (theft detection). Since 24 Dec, an old one still works for a
+  minute while its replacement is unused, because closing the page mid-refresh used to sign people out. Signing
+  out ends the whole login at once. Cookie is `httpOnly`, `sameSite=lax`,
   limited to `/api/v1/auth`, and `Secure` is required in production.
 - **CSRF:** the cookie only works on `/api/v1/auth`, `sameSite=lax` stops other sites posting with it, and
   every other route needs the `Authorization` header, which other sites can't set.

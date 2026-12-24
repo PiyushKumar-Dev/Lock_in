@@ -765,3 +765,8 @@ after a week. He chose "Lock buddy" from four researched designs.
 - Recharts is gone; the few charts are small SVGs. Colours come from the lock (`data-lock`).
 - A plan that fails to load now says so. Before, it looked like an empty day.
 - `settings.lock` is new. Accounts without it get the yellow lock, so no migration is needed.
+
+**Found while checking the live site.** Reloading or closing the app within a second of opening it signed you out:
+the server had already swapped the refresh token, the browser never received the new one, and the old one looked
+stolen. The old token now works for one more minute while its replacement is unused (`refresh()` in
+`auth/service.ts`), and the refresh request finishes even when the page closes (`keepalive`).

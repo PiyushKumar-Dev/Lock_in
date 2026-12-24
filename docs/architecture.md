@@ -84,7 +84,8 @@ Details worth knowing:
   (never in localStorage, which any script on the page could read).
 - **Refresh token**: random 32 bytes in the `lockin_rt` cookie (`HttpOnly`, `SameSite=Lax`, path
   `/api/v1/auth`, `Secure` in production). The database stores only its sha256 hash.
-  Every refresh **rotates** it. Reusing an old one revokes the whole family.
+  Every refresh **rotates** it. Reusing an old one revokes the whole family,
+  except within a minute while its replacement is unused (the page was closed before the answer arrived).
 - **Page load**: `AuthProvider` calls `/auth/refresh` once. If the cookie is valid you are signed in
   without typing anything.
 - **Many tabs**: refreshes are "single-flight" (one at a time) and use `navigator.locks` so two tabs don't

@@ -89,7 +89,8 @@ export function refreshSession(): Promise<AuthResponse | null> {
       refreshFailed = false;
       let res: Response;
       try {
-        res = await send(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+        // keepalive: the new cookie still arrives when the page is closed or reloaded before the answer.
+        res = await send(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include', keepalive: true });
       } catch {
         refreshFailed = true; // no answer at all: offline, or the server is unreachable
         return null;
