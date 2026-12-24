@@ -8,7 +8,6 @@ import { authApi } from '../../api/auth';
 import { useAuth } from '../../auth/AuthProvider';
 import { applyServerErrors } from '../../lib/forms';
 import { Alert } from '../../components/ui/Alert';
-import { FullPageSpinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { AuthLayout } from './AuthLayout';
@@ -17,11 +16,6 @@ type FormValues = z.input<typeof verifyEmailSchema>;
 
 /** Confirm your email by typing the 6-digit code from the email. */
 export function VerifyEmailPage() {
-  // Wait for the session check, so a signed-in user's email is filled in.
-  return useAuth().status === 'loading' ? <FullPageSpinner /> : <VerifyEmailForm />;
-}
-
-function VerifyEmailForm() {
   const { status, user, setUser } = useAuth();
   const stateEmail = (useLocation().state as { email?: string } | null)?.email;
   const [done, setDone] = useState(false);
@@ -54,7 +48,7 @@ function VerifyEmailForm() {
     return (
       <AuthLayout title="Email confirmed">
         <Alert tone="success">You're confirmed and can now appear on leaderboards.</Alert>
-        <Link to={next} className="font-medium text-ink underline-offset-4 hover:underline">
+        <Link to={next} className="textlink text-ink">
           {status === 'signed-in' ? 'Go to Today' : 'Sign in'}
         </Link>
       </AuthLayout>
@@ -86,7 +80,7 @@ function VerifyEmailForm() {
           error={errors.code?.message}
           {...register('code')}
         />
-        <Button type="submit" full loading={isSubmitting}>
+        <Button type="submit" full className="h-12! text-[17px]!" loading={isSubmitting}>
           Confirm email
         </Button>
         <p className="text-sm text-muted">

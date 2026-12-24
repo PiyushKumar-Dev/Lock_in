@@ -3,8 +3,10 @@ import { HIDEABLE_PAGES, type HideablePage } from '@lockin/shared';
 import { accountApi } from '../../api/account';
 import { useAuth } from '../../auth/AuthProvider';
 import { NAV } from '../../components/layout/nav';
-import { Button } from '../../components/ui/Button';
+import { Check } from '../../components/ui/Check';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
+import { Empty } from '../../components/ui/Empty';
+import { IconButton } from '../../components/ui/IconButton';
 import { EditableText } from '../../components/ui/Editable';
 import { isHidden } from '../../lib/pages';
 import { AddCategory } from '../sections/AddCategory';
@@ -28,20 +30,22 @@ function MyCategories() {
     <section className="space-y-4">
       <div>
         <h2 className="display text-xl">Your categories</h2>
-        <p className="text-sm text-muted">
+        <p className="text-muted">
           Add anything you care about: a subject, a hobby, a side project. Each one gets its own page and
           colours its blocks on Today.
         </p>
       </div>
-      <div className="card p-4 sm:p-5">
+      <div className="card p-5">
         <AddCategory />
       </div>
       {isLoading ? (
         <div className="h-32 animate-pulse rounded-xl bg-line-2" />
       ) : items.length === 0 ? (
-        <p className="card p-6 text-center text-muted">No categories yet. Add your first one above.</p>
+        <Empty title="No categories yet">
+          <p>Add your first one above.</p>
+        </Empty>
       ) : (
-        <ul className="divide-y divide-line-2 card">
+        <ul className="card divide-y-2 divide-line-2 px-2">
           {items.map((c, i) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
               <IconPicker
@@ -55,7 +59,7 @@ function MyCategories() {
                 value={c.color}
                 aria-label={`Colour for ${c.name}`}
                 onChange={(e) => patch.mutate({ id: c.id, color: e.target.value })}
-                className="h-8 w-10 cursor-pointer rounded border border-line bg-surface p-0.5"
+                className="h-11 w-11 cursor-pointer rounded-[0.875rem] border-2 border-line bg-surface p-1"
               />
               <span className="min-w-32 flex-1">
                 <EditableText
@@ -65,35 +69,27 @@ function MyCategories() {
                   onCommit={(v) => v.trim() && patch.mutate({ id: c.id, name: v.trim() })}
                 />
               </span>
-              <label className="flex items-center gap-2 text-sm text-muted">
-                <input
-                  type="checkbox"
+              <span className="flex items-center text-[15px] text-muted">
+                <Check
                   checked={Boolean(c.inSidebar)}
-                  onChange={(e) => patch.mutate({ id: c.id, inSidebar: e.target.checked })}
-                  aria-label={`Show ${c.name} in the menu`}
-                  className="size-4 accent-[var(--accent-edge)]"
+                  onChange={(inSidebar) => patch.mutate({ id: c.id, inSidebar })}
+                  label={`Show ${c.name} in the menu`}
                 />
                 In menu
-              </label>
+              </span>
               <span className="flex">
-                <Button
-                  variant="ghost"
-                  className="px-2"
+                <IconButton
+                  icon="up"
+                  label={`Move ${c.name} up`}
                   disabled={i === 0}
                   onClick={() => move(c.id, -1)}
-                  aria-label={`Move ${c.name} up`}
-                >
-                  ↑
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="px-2"
+                />
+                <IconButton
+                  icon="down"
+                  label={`Move ${c.name} down`}
                   disabled={i === items.length - 1}
                   onClick={() => move(c.id, 1)}
-                  aria-label={`Move ${c.name} down`}
-                >
-                  ↓
-                </Button>
+                />
               </span>
               <ConfirmButton
                 label="Delete"
@@ -120,7 +116,7 @@ function Pages() {
     <section className="space-y-4">
       <div>
         <h2 className="display text-xl">Pages in your menu</h2>
-        <p className="text-sm text-muted">
+        <p className="text-muted">
           Untick what you don't use. Nothing is deleted, and you can tick it again any time. Your{' '}
           <Link to="/settings/templates" className="textlink">
             day formats
@@ -128,17 +124,17 @@ function Pages() {
           are separate.
         </p>
       </div>
-      <ul className="grid gap-1 card p-3 sm:grid-cols-2">
+      <ul className="card grid gap-1 p-3 sm:grid-cols-2">
         {NAV.map((n) =>
           n.page ? (
             <li key={n.to}>
-              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-line-2">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 font-bold hover:bg-line-2">
                 <input
                   type="checkbox"
                   checked={!isHidden(user, n.page)}
                   disabled={save.isPending}
                   onChange={(e) => toggle(n.page!, e.target.checked)}
-                  className="size-4 accent-[var(--accent-edge)]"
+                  className="size-5 accent-[var(--accent-edge)]"
                 />
                 {n.icon}
                 {n.label}

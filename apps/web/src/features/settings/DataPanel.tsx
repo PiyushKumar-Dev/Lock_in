@@ -177,10 +177,10 @@ function ImportCard() {
       </Button>
 
       {file && preview && (
-        <div className="space-y-4 rounded-lg border border-line p-4">
-          <p className="text-sm font-medium">{file.name}</p>
+        <div className="space-y-4 border-t-2 border-line-2 pt-4">
+          <p className="text-[15px] font-bold">{file.name}</p>
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-medium">How to import</legend>
+            <legend className="mb-1 text-[15px] font-bold">How to import</legend>
             {(
               [
                 ['merge', 'Add to what I have', 'Keeps everything here and adds only what is missing.'],
@@ -194,8 +194,8 @@ function ImportCard() {
               <label
                 key={value}
                 className={cn(
-                  'flex cursor-pointer gap-3 rounded-lg border p-3',
-                  mode === value ? 'border-ink' : 'border-line',
+                  'flex cursor-pointer gap-3 rounded-2xl border-2 p-3.5',
+                  mode === value ? 'border-accent-edge bg-accent-soft' : 'border-line',
                 )}
               >
                 <input
@@ -209,14 +209,14 @@ function ImportCard() {
                   className="mt-1 accent-[var(--accent-edge)]"
                 />
                 <span>
-                  <span className="block text-sm font-medium">{label}</span>
-                  <span className="block text-xs text-muted">{help}</span>
+                  <span className="block text-[15px] font-bold">{label}</span>
+                  <span className="block text-sm text-muted">{help}</span>
                 </span>
               </label>
             ))}
           </fieldset>
           <div>
-            <h3 className="mb-1 text-sm font-medium">What will come in</h3>
+            <h3 className="mb-1 text-[15px] font-bold">What will come in</h3>
             <Counts r={preview} />
           </div>
           <Button
@@ -234,7 +234,7 @@ function ImportCard() {
 
 export function DataPanel() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <ExportCard />
       <ImportCard />
     </div>

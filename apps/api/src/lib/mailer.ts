@@ -86,15 +86,15 @@ export async function sendMail(mail: Mail): Promise<void> {
  * page address is plain text (it holds no secret).
  */
 const shell = (title: string, body: string, code: string, pageUrl: string) => `<!doctype html>
-<html><body style="margin:0;background:#f5f4fc;font-family:Segoe UI,Arial,sans-serif;color:#17123a">
+<html><body style="margin:0;background:#eef1f5;font-family:Segoe UI,Arial,sans-serif;color:#101418">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" style="max-width:480px;background:#fff;border:1px solid #d9d6ec;border-radius:12px">
-<tr><td style="padding:24px 24px 0;font-weight:700;font-size:18px;color:#4326e8">Lock-in</td></tr>
+<table role="presentation" width="100%" style="max-width:480px;background:#fff;border-radius:20px">
+<tr><td style="padding:24px 24px 0;font-weight:700;font-size:20px;color:#101418">Lock-in</td></tr>
 <tr><td style="padding:16px 24px 24px"><h1 style="font-size:20px;margin:0 0 8px">${title}</h1>
 <p style="font-size:15px;line-height:1.5;margin:0 0 20px">${body}</p>
-<div style="font-size:32px;font-weight:700;letter-spacing:8px;font-family:Consolas,Menlo,monospace;background:#ebe9f7;border-radius:8px;padding:16px;text-align:center;color:#4326e8">${code}</div>
+<div style="font-size:32px;font-weight:700;letter-spacing:8px;font-family:Consolas,Menlo,monospace;background:#ffc83d;border-radius:14px;padding:16px;text-align:center;color:#101418">${code}</div>
 <p style="font-size:14px;line-height:1.5;margin:20px 0 0">Enter it on this page:<br><strong style="word-break:break-all">${escapeHtml(pageUrl)}</strong></p>
-<p style="font-size:13px;color:#5d587b;margin:16px 0 0">Never share this code. Lock-in will never ask you for it.</p>
+<p style="font-size:13px;color:#56606e;margin:16px 0 0">Never share this code. Lock-in will never ask you for it.</p>
 </td></tr></table></td></tr></table></body></html>`;
 
 export function verifyEmailMail(to: string, name: string, code: string, pageUrl: string): Mail {

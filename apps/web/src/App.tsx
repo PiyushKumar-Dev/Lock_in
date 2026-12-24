@@ -24,6 +24,9 @@ const FocusPage = lazy(() => import('./features/focus/FocusPage').then((m) => ({
 const SettingsLayout = lazy(() =>
   import('./features/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
 );
+const SettingsIndex = lazy(() =>
+  import('./features/settings/SettingsLayout').then((m) => ({ default: m.SettingsIndex })),
+);
 const CategoriesPanel = lazy(() =>
   import('./features/settings/CategoriesPanel').then((m) => ({ default: m.CategoriesPanel })),
 );
@@ -60,6 +63,7 @@ const NumbersPanel = lazy(() =>
 const PrivacyPanel = lazy(() =>
   import('./features/settings/PrivacyPanel').then((m) => ({ default: m.PrivacyPanel })),
 );
+const LockPanel = lazy(() => import('./features/settings/LockPanel').then((m) => ({ default: m.LockPanel })));
 const DataPanel = lazy(() => import('./features/settings/DataPanel').then((m) => ({ default: m.DataPanel })));
 const AccountPanel = lazy(() =>
   import('./features/settings/AccountPanel').then((m) => ({ default: m.AccountPanel })),
@@ -153,11 +157,12 @@ export function AppRoutes() {
               <Route path="workouts" element={page(<WorkoutsPage />)} />
             </Route>
             <Route path="/settings" element={page(<SettingsLayout />)}>
-              <Route index element={<Navigate to="profile" replace />} />
+              <Route index element={page(<SettingsIndex />)} />
               <Route
                 path="profile"
                 element={page(
-                  <div className="space-y-6">
+                  <div className="space-y-5">
+                    <LockPanel />
                     <ProfilePanel />
                     <AboutPanel />
                   </div>,
@@ -186,7 +191,7 @@ export function App() {
       persistOptions={{
         persister: persister!,
         maxAge: OFFLINE_MAX_AGE,
-        buster: 'v1', // bump when the shape of saved data changes, so old copies are thrown away
+        buster: 'v2', // bump when the shape of saved data changes, so old copies are thrown away
         dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
       }}
     >

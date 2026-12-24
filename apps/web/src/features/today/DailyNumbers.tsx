@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { metricMet, type MetricLogDto } from '@lockin/shared';
 import { healthApi, hk } from '../../api/health';
 import { EditableNumber } from '../../components/ui/Editable';
+import { Icon } from '../../components/ui/Icon';
 import { cn } from '../../lib/cn';
 
 /** Today's "daily numbers" plus one-line links to the day's nutrition and workout. */
@@ -49,31 +50,30 @@ export function DailyNumbers({
   const q = `?date=${date}`;
 
   return (
-    <section aria-label="Daily numbers" className="card p-4 sm:p-5">
-      <h2 className="mb-3 display text-xl">Daily numbers</h2>
+    <section aria-label="Daily numbers" className="card p-5 sm:p-6">
+      <h2 className="display text-xl">Daily numbers</h2>
       {metrics.data?.length ? (
-        <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-2 divide-y-2 divide-line-2">
           {metrics.data.map((m) => {
             const v = values[m.id];
             const met = metricMet(m, v);
+            const goal =
+              m.target != null && (m.better === 'lower' ? `at most ${m.target}` : `goal ${m.target}`);
+            const about = [m.unit, goal].filter(Boolean).join(', ');
             return (
-              <label key={m.id} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">
-                  {m.name}
-                  {m.unit && <span className="text-muted"> ({m.unit})</span>}
-                  {m.target != null && (
-                    <span className="ml-1 text-xs text-muted">
-                      {m.better === 'lower' ? `≤ ${m.target}` : `goal ${m.target}`}
-                    </span>
-                  )}
-                </span>
-                <span className="flex items-center gap-1">
+              <li key={m.id}>
+                <label className="flex items-center gap-2 py-1.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-bold">{m.name}</span>
+                    {about && <span className="ml-2 text-[15px] text-muted">{about}</span>}
+                  </span>
                   {met != null && (
-                    <span
-                      className={cn('text-xs font-semibold', met ? 'text-good' : 'text-bad')}
-                      aria-label={met ? 'target met' : 'target missed'}
-                    >
-                      {met ? '✓' : '✗'}
+                    <span role="img" aria-label={met ? 'target met' : 'target missed'}>
+                      <Icon
+                        name={met ? 'check' : 'cross'}
+                        className={cn('size-5', met ? 'text-good' : 'text-bad')}
+                        strokeWidth={3.4}
+                      />
                     </span>
                   )}
                   <EditableNumber
@@ -83,32 +83,32 @@ export function DailyNumbers({
                     max={1e9}
                     decimals={2}
                     step={1}
+                    placeholder="0"
                     onCommit={(x) => save.mutate({ [m.id]: x })}
-                    className="w-24 border-line"
+                    className="w-22! rounded-xl! border-line! font-bold"
                   />
-                </span>
-              </label>
+                </label>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : (
-        <p className="text-sm text-muted">
-          Track numbers like problems solved or screen time.{' '}
+        <p className="mt-1 text-muted">
+          Count anything you like, such as problems solved or screen time.{' '}
           <Link to="/settings/numbers" className="textlink text-ink">
-            Add them in Settings
+            Add a number
           </Link>
-          .
         </p>
       )}
       {showHealth && (
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-line-2 pt-3 text-sm">
-          <Link to={`/health/nutrition${q}`} className="text-muted hover:text-ink hover:underline">
-            Protein: <b className="text-ink">{diet.data?.protein ?? 0} g</b>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t-2 border-line-2 pt-3 text-[15px]">
+          <Link to={`/health/nutrition${q}`} className="text-muted hover:text-ink">
+            Protein <b className="text-ink">{diet.data?.protein ?? 0} g</b>
             {proteinTarget ? ` of ${proteinTarget} g` : ''}
           </Link>
-          <Link to={`/health/workouts${q}`} className="text-muted hover:text-ink hover:underline">
-            Exercise:{' '}
-            <b className="text-ink">{ex.length ? `${exDone} of ${ex.length} done` : 'nothing logged'}</b>
+          <Link to={`/health/workouts${q}`} className="text-muted hover:text-ink">
+            Exercise{' '}
+            <b className="text-ink">{ex.length ? `${exDone} of ${ex.length} done` : 'nothing yet'}</b>
           </Link>
         </div>
       )}

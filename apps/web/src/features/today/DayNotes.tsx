@@ -16,8 +16,8 @@ export function DayNotes({
     if (v !== notes) onSave(v);
   };
   return (
-    <section className="card p-4 sm:p-5">
-      <label htmlFor="day-notes" className="text-sm font-semibold">
+    <section className="card p-5 sm:p-6">
+      <label htmlFor="day-notes" className="display text-xl">
         Notes
       </label>
       <textarea
@@ -36,7 +36,7 @@ export function DayNotes({
           if (draft !== null) commit(draft);
           setDraft(null);
         }}
-        className="mt-2 w-full rounded-lg border border-line bg-paper p-3 text-sm outline-none focus:border-ink"
+        className="mt-3 block w-full rounded-2xl border-2 border-line bg-surface p-3.5 text-base outline-none placeholder:text-muted/80 focus:border-ink"
       />
     </section>
   );

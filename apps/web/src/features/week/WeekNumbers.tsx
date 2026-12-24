@@ -29,21 +29,20 @@ export function WeekNumbers({ dates }: { dates: string[] }) {
 
   if (!metrics.data?.length)
     return (
-      <p className="text-sm text-muted">
-        Track numbers like problems solved or screen time.{' '}
+      <p className="text-muted">
+        Count anything you like, such as problems solved or screen time.{' '}
         <Link to="/settings/numbers" className="textlink text-ink">
-          Add them in Settings
+          Add a number
         </Link>
-        .
       </p>
     );
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[720px] text-[15px]">
         <thead>
-          <tr className="text-xs text-muted">
-            <th className="pb-2 text-left font-medium">Number</th>
+          <tr className="text-sm text-muted">
+            <th className="pb-2 text-left font-semibold">Number</th>
             {dates.map((d) => (
               <th key={d} className="pb-2 text-right font-medium">
                 {weekdayShort(d)} {Number(d.slice(8))}
@@ -57,12 +56,12 @@ export function WeekNumbers({ dates }: { dates: string[] }) {
             const vals = dates.map((d) => byDate.get(d)?.[m.id]).filter((v): v is number => v != null);
             const agg = weekAggregate(m, vals);
             return (
-              <tr key={m.id} className="border-t border-line-2">
-                <th scope="row" className="py-1 pr-2 text-left font-medium">
+              <tr key={m.id} className="border-t-2 border-line-2">
+                <th scope="row" className="py-1 pr-2 text-left font-bold">
                   {m.name}
-                  {m.unit && <span className="font-normal text-muted"> ({m.unit})</span>}
+                  {m.unit && <span className="font-semibold text-muted"> ({m.unit})</span>}
                   {m.target != null && (
-                    <span className="block text-xs font-normal text-muted">
+                    <span className="block text-sm font-normal text-muted">
                       {m.better === 'lower' ? `at most ${m.target} a day` : `${m.target} a day`}
                     </span>
                   )}

@@ -1,42 +1,48 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PERIODS, type LeaderboardScope, type Period } from '@lockin/shared';
-import { socialApi, sk } from '../../api/social';
-import { InviteLink } from '../../components/social/InviteLink';
-import { useAuth } from '../../auth/AuthProvider';
+import {
+  addDays,
+  daysBetween,
+  mondayOf,
+  monthDates,
+  PERIODS,
+  type LeaderboardScope,
+  type Period,
+} from '@lockin/shared';
 import { accountApi } from '../../api/account';
+import { socialApi, sk } from '../../api/social';
+import { useAuth } from '../../auth/AuthProvider';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { PeopleTabs } from '../../components/layout/PageTabs';
 import { CountryOptions } from '../../components/social/CountryOptions';
+import { InviteLink } from '../../components/social/InviteLink';
 import { Button } from '../../components/ui/Button';
+import { Chips, Segments } from '../../components/ui/Choice';
+import { Empty } from '../../components/ui/Empty';
 import { SelectField } from '../../components/ui/Field';
-import { useUpdateMe } from '../settings/useMe';
 import { countryName } from '../../lib/countries';
-import { cn } from '../../lib/cn';
+import { todayFor } from '../../lib/dates';
+import { useUpdateMe } from '../settings/useMe';
 import { Board } from './Board';
 
-const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
+const PERIOD_LABEL: Record<Period, string> = { week: 'Week', month: 'Month', all: 'All time' };
 
-/** The "nobody to compare with" state: a copyable link to your profile, where people can add you. */
+/** The "nobody to compare with" state: a link to your profile, where people can add you. */
 export function InviteFriends() {
   return (
-    <div className="space-y-3 card p-6 text-center">
-      <p className="font-medium">It's just you so far.</p>
-      <p className="text-sm text-muted">
-        Send friends your profile link. Once they add you, you'll see each other here.
-      </p>
+    <Empty title="It's just you so far" mood="happy">
+      <p>Send a friend your link. Once they add you, you'll see each other here.</p>
       <InviteLink />
-      <Link to="/friends?tab=find" className="inline-block text-sm textlink">
-        Or find people by name
-      </Link>
-    </div>
+      <p>
+        or{' '}
+        <Link to="/friends?tab=find" className="textlink text-ink">
+          find people by name
+        </Link>
+      </p>
+    </Empty>
   );
 }
-
-const tabClass = (active: boolean) =>
-  cn(
-    'rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap',
-    active ? 'bg-selected text-on-selected' : 'text-muted hover:bg-line-2 hover:text-ink',
-  );
 
 /** The country board before you've said where you are. Picking one saves it to your profile. */
 function PickCountry() {
@@ -47,7 +53,7 @@ function PickCountry() {
   });
   return (
     <form
-      className="max-w-md space-y-3 card p-5"
+      className="card space-y-4 p-5"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate({ country: code });
@@ -55,7 +61,7 @@ function PickCountry() {
     >
       <SelectField
         label="Which country do you want to compete in?"
-        hint="You can change or remove it any time in Settings → Profile."
+        hint="You can change or remove it any time in your profile settings."
         value={code}
         onChange={(e) => setCode(e.target.value)}
       >
@@ -66,6 +72,14 @@ function PickCountry() {
       </Button>
     </form>
   );
+}
+
+/** How long this week's or month's race still runs. */
+function timeLeft(period: Period, today: string) {
+  if (period === 'all') return 'Everything since you joined';
+  const end = period === 'week' ? addDays(mondayOf(today), 6) : monthDates(today.slice(0, 7)).at(-1)!;
+  const left = daysBetween(today, end) + 1;
+  return left === 1 ? `Last day of this ${period}` : `${left} days left this ${period}`;
 }
 
 export function LeaderboardPage() {
@@ -91,86 +105,43 @@ export function LeaderboardPage() {
   };
 
   return (
-    <div className="max-w-4xl space-y-5">
-      <header>
-        <h1 className="text-2xl sm:text-3xl">Leaderboard</h1>
-        <p className="text-sm text-muted">
-          Who showed up and did the work. Weeks start Monday in each person's time zone.
-        </p>
-      </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Which board" className="flex flex-wrap items-center gap-1">
-          <button
-            aria-pressed={scope === 'friends'}
-            className={tabClass(scope === 'friends')}
-            onClick={() => set({ scope: 'friends' })}
-          >
-            Friends
-          </button>
-          <button
-            aria-pressed={scope === 'country'}
-            className={tabClass(scope === 'country')}
-            onClick={() => set({ scope: 'country' })}
-          >
-            {user?.country ? countryName(user.country) : 'Country'}
-          </button>
-          <button
-            aria-pressed={scope === 'global'}
-            className={tabClass(scope === 'global')}
-            onClick={() => set({ scope: 'global' })}
-          >
-            Global
-          </button>
-          {(groups.data?.length ?? 0) > 0 && (
-            <label className="flex items-center gap-1">
-              <span className="sr-only">Group</span>
-              <select
-                value={scope === 'group' ? groupId : ''}
-                onChange={(e) =>
-                  e.target.value ? set({ scope: 'group', group: e.target.value }) : set({ scope: 'friends' })
-                }
-                className={cn(
-                  'h-8 rounded-lg border border-line bg-surface px-2 text-sm',
-                  scope === 'group' && 'border-ink font-medium',
-                )}
-              >
-                <option value="">Groups…</option>
-                {groups.data!.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </nav>
-        <div role="group" aria-label="Period" className="flex gap-1 rounded-xl bg-line-2 p-1">
-          {PERIODS.map((p) => (
-            <button
-              key={p}
-              aria-pressed={period === p}
-              onClick={() => set({ period: p })}
-              className={cn(
-                'rounded-lg px-3 py-1 text-sm font-medium',
-                period === p ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
-              )}
-            >
-              {PERIOD_LABEL[p]}
-            </button>
-          ))}
+    <>
+      <PageHeader title="Leaderboard" sub={timeLeft(period, todayFor(user?.timezone))} />
+      <PeopleTabs />
+      <div className="max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Chips
+            label="Which board"
+            options={[
+              { value: 'friends', label: 'My friends' },
+              { value: 'country', label: user?.country ? countryName(user.country) : 'My country' },
+              { value: 'global', label: 'Global' },
+              ...(groups.data ?? []).map((g) => ({ value: `group:${g.id}`, label: g.name })),
+            ]}
+            value={scope === 'group' ? `group:${groupId}` : scope}
+            onChange={(v) =>
+              v.startsWith('group:') ? set({ scope: 'group', group: v.slice(6) }) : set({ scope: v })
+            }
+          />
+          <Segments
+            label="Period"
+            options={PERIODS.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))}
+            value={period}
+            onChange={(p) => set({ period: p })}
+            className="w-full sm:ml-auto sm:w-auto"
+          />
         </div>
-      </div>
 
-      {scope === 'country' && !user?.country ? (
-        <PickCountry />
-      ) : (
-        <Board
-          key={`${scope}-${groupId}-${user?.country}-${period}`}
-          args={{ scope, period, groupId: scope === 'group' ? groupId : undefined }}
-          empty={scope === 'friends' ? <InviteFriends /> : undefined}
-        />
-      )}
-    </div>
+        {scope === 'country' && !user?.country ? (
+          <PickCountry />
+        ) : (
+          <Board
+            key={`${scope}-${groupId}-${user?.country}-${period}`}
+            args={{ scope, period, groupId: scope === 'group' ? groupId : undefined }}
+            empty={scope === 'friends' ? <InviteFriends /> : undefined}
+          />
+        )}
+      </div>
+    </>
   );
 }

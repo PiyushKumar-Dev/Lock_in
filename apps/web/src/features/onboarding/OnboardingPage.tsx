@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { suggestionsFor, type About, type ProfileVisibility, type Suggestion } from '@lockin/shared';
+import {
+  DEFAULT_LOCK,
+  LOCKS,
+  suggestionsFor,
+  type About,
+  type LockId,
+  type ProfileVisibility,
+  type Suggestion,
+} from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { accountApi } from '../../api/account';
 import { HttpError } from '../../api/client';
@@ -8,11 +16,18 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Logo } from '../../components/ui/Logo';
+import { LockBuddy } from '../../components/lock/LockBuddy';
+import { applyLock } from '../../components/lock/useLock';
 import { cn } from '../../lib/cn';
 import { colorAt } from '../sections/look';
-import { AboutFields, chip } from './AboutFields';
+import { AboutFields } from './AboutFields';
 
-const STEPS = ['What do you do?', 'What do you want to keep up with?', 'Your main goal'] as const;
+const STEPS = [
+  'What do you do?',
+  'What do you want to keep up with?',
+  'What are you aiming for?',
+  'Pick your lock',
+] as const;
 const MAX_PICKS = 20;
 
 function Choice({
@@ -31,8 +46,8 @@ function Choice({
   return (
     <label
       className={cn(
-        'flex cursor-pointer gap-3 rounded-lg border p-3',
-        checked ? 'border-ink bg-accent-soft' : 'border-line',
+        'flex cursor-pointer gap-3 rounded-2xl border-2 p-3.5',
+        checked ? 'border-accent-edge bg-accent-soft' : 'border-line',
       )}
     >
       <input
@@ -40,18 +55,18 @@ function Choice({
         name={name}
         checked={checked}
         onChange={onChange}
-        className="mt-1 accent-[var(--accent-edge)]"
+        className="mt-0.5 size-4.5 shrink-0 accent-[var(--accent-edge)]"
       />
       <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
-        {children && <span className="block text-xs text-muted">{children}</span>}
+        <span className="block font-bold">{title}</span>
+        {children && <span className="block text-sm text-muted">{children}</span>}
       </span>
     </label>
   );
 }
 
 /**
- * First-run setup, shown once after sign-up: three short, skippable screens about the person. Everything can
+ * First-run setup, shown once after sign-up: four short, skippable screens about the person. Everything can
  * be changed later. Nothing is saved until the last one, then one POST /me/onboarding stores it all.
  * It never makes a plan for them; scoring settings keep their defaults and live in Settings.
  */
@@ -66,6 +81,7 @@ export function OnboardingPage() {
   const [own, setOwn] = useState('');
   const [health, setHealth] = useState<boolean | null>(null);
   const [goal, setGoal] = useState({ title: '', targetDate: '', company: '' });
+  const [lock, setLock] = useState<LockId>(user?.settings.lock ?? DEFAULT_LOCK);
   const [profile, setProfile] = useState<ProfileVisibility>(user?.privacy.profile ?? 'friends');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,7 +119,7 @@ export function OnboardingPage() {
         mainGoal: goal.title.trim() ? goal : null,
         profile,
       });
-      setUser(me);
+      setUser(lock === me.settings.lock ? me : await accountApi.patchSettings({ lock }).catch(() => me));
       navigate(next, { replace: true });
     } catch (e) {
       setError(e instanceof HttpError ? e.message : 'Could not reach the server. Try again.');
@@ -116,27 +132,27 @@ export function OnboardingPage() {
       <div className="mx-auto max-w-xl space-y-6">
         <Logo />
         <div>
-          <p className="text-sm text-muted">
+          <p className="font-semibold text-muted">
             {step === 0
-              ? `Welcome, ${user.displayName.split(' ')[0]}. Three quick questions to make this yours.`
+              ? `Welcome, ${user.displayName.split(' ')[0]}. Four quick questions to make this yours.`
               : `Step ${step + 1} of ${STEPS.length}`}
           </p>
-          <h1 className="text-2xl sm:text-3xl">{STEPS[step]}</h1>
-          <ol className="mt-3 grid grid-cols-3 gap-1" aria-hidden="true">
+          <h1 className="mt-1 text-3xl sm:text-4xl">{STEPS[step]}</h1>
+          <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden="true">
             {STEPS.map((s, i) => (
-              <li key={s} className={cn('h-1.5 rounded-full', i <= step ? 'bg-accent' : 'bg-line')} />
+              <li key={s} className={cn('h-2 rounded-full', i <= step ? 'bg-accent' : 'bg-line')} />
             ))}
           </ol>
         </div>
 
-        <div className="space-y-4 card p-5">
+        <div className="card space-y-4 p-5 sm:p-6">
           {error && <Alert>{error}</Alert>}
 
           {step === 0 && <AboutFields value={about} onChange={setAbout} />}
 
           {step === 1 && (
             <>
-              <p className="text-sm text-muted">
+              <p className="text-muted">
                 Tap what matters to you, or add your own. Each one gets a page in your menu, and you can add,
                 rename or remove them whenever you like.
               </p>
@@ -148,7 +164,7 @@ export function OnboardingPage() {
                     aria-pressed={picked(x.name)}
                     disabled={!picked(x.name) && picks.length >= MAX_PICKS}
                     onClick={() => toggle(x)}
-                    className={chip(picked(x.name))}
+                    className="chip"
                   >
                     {x.icon && <span aria-hidden="true">{x.icon} </span>}
                     {x.name}
@@ -174,16 +190,16 @@ export function OnboardingPage() {
                   Add
                 </Button>
               </form>
-              <label className="flex cursor-pointer items-start gap-3 border-t border-line-2 pt-4 text-sm">
+              <label className="flex cursor-pointer items-start gap-3 border-t-2 border-line-2 pt-4">
                 <input
                   type="checkbox"
                   checked={wantsHealth}
                   onChange={(e) => setHealth(e.target.checked)}
-                  className="mt-0.5 size-4 accent-[var(--accent-edge)]"
+                  className="mt-0.5 size-5 accent-[var(--accent-edge)]"
                 />
                 <span>
-                  <span className="font-medium">Show the Health page</span>
-                  <span className="block text-xs text-muted">Track food, workouts and body weight.</span>
+                  <span className="font-bold">Show the Health page</span>
+                  <span className="block text-sm text-muted">Track food, workouts and body weight.</span>
                 </span>
               </label>
             </>
@@ -191,7 +207,7 @@ export function OnboardingPage() {
 
           {step === 2 && (
             <>
-              <p className="text-sm text-muted">
+              <p className="text-muted">
                 The one big thing you're working towards. It stays on top with a countdown. You can leave it
                 empty.
               </p>
@@ -211,9 +227,9 @@ export function OnboardingPage() {
               <div
                 role="radiogroup"
                 aria-label="Who can see your progress"
-                className="space-y-2 border-t border-line-2 pt-4"
+                className="space-y-2 border-t-2 border-line-2 pt-4"
               >
-                <p className="text-sm font-medium">Who can see your progress?</p>
+                <p className="font-bold">Who can see your progress?</p>
                 <Choice
                   name="vis"
                   checked={profile === 'public'}
@@ -241,6 +257,39 @@ export function OnboardingPage() {
               </div>
             </>
           )}
+
+          {step === 3 && (
+            <>
+              <p className="text-muted">
+                You press it to start, and friends see it next to your name. Days in a row earn you more.
+              </p>
+              <div role="group" aria-label="Your lock" className="grid grid-cols-4 gap-2 py-2">
+                {LOCKS.filter((l) => l.days === 0).map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    aria-pressed={lock === l.id}
+                    onClick={() => {
+                      setLock(l.id);
+                      applyLock(l.id);
+                    }}
+                    className={cn(
+                      'rounded-2xl border-[2.5px] px-2 pt-4 pb-2 text-sm font-bold',
+                      lock === l.id ? 'border-ink' : 'border-transparent hover:bg-line-2',
+                    )}
+                  >
+                    <LockBuddy
+                      lock={l.id}
+                      open={false}
+                      mood={lock === l.id ? 'happy' : 'ready'}
+                      className="mx-auto mb-2 w-full max-w-24"
+                    />
+                    {l.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center justify-between">
@@ -253,6 +302,7 @@ export function OnboardingPage() {
           )}
           {step < STEPS.length - 1 ? (
             <Button
+              className="h-12! px-8!"
               onClick={() => {
                 addOwn(); // something typed but not added yet still counts
                 setStep(step + 1);
@@ -261,7 +311,7 @@ export function OnboardingPage() {
               {skipping ? 'Skip' : 'Next'}
             </Button>
           ) : (
-            <Button loading={busy} onClick={finish}>
+            <Button className="h-12! px-6!" loading={busy} onClick={finish}>
               Start using Lock-in
             </Button>
           )}

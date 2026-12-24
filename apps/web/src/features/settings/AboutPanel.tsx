@@ -17,8 +17,8 @@ export function AboutPanel() {
   const save = useUpdateMe((about: About) => accountApi.patchProfile({ about }), { success: 'Saved' });
   const dirty = value.role !== saved.role || (value.focus ?? '') !== (saved.focus ?? '');
   return (
-    <section aria-labelledby="about-title" className="max-w-xl space-y-4 card p-5">
-      <h2 id="about-title" className="font-semibold">
+    <section aria-labelledby="about-title" className="card max-w-2xl space-y-4 p-5 sm:p-6">
+      <h2 id="about-title" className="display text-xl">
         What you're working on
       </h2>
       <AboutFields value={value} onChange={setDraft} />

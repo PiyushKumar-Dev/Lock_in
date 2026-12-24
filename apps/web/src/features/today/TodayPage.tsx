@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { daysBetween, nowIn, ymd, type CategoryDto, type MeDto } from '@lockin/shared';
+import { Link } from 'react-router-dom';
+import { daysBetween, nowIn, type CategoryDto, type MeDto } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { planningApi, qk } from '../../api/planning';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { confetti } from '../../components/celebrate/confetti';
-import { Icon, MiniLock } from '../../components/ui/Icon';
+import { DateButton } from '../../components/ui/DayPicker';
+import { MiniLock } from '../../components/ui/Icon';
+import { More } from '../../components/ui/More';
 import { dayMonth, relDay, weekdayLong } from '../../lib/dates';
 import { isHidden } from '../../lib/pages';
+import { useDateParam } from '../../lib/useDateParam';
 import { useNow } from '../../lib/useNow';
 import { useWide } from '../../lib/useWide';
 import { NextUp } from '../focus/NextUp';
@@ -32,11 +35,8 @@ export function TodayPage() {
   const wide = useWide();
   const now = nowIn(user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, useNow(15_000));
   const today = now.date;
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('date');
-  const date = raw && ymd.safeParse(raw).success ? raw : today;
+  const [date, setDate] = useDateParam(today);
   const isToday = date === today;
-  const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
 
   const view = useDayScore(date, isToday ? now.minutes : null);
   const { day, blocks, slots, timings, score, line, locked } = view;
@@ -110,7 +110,11 @@ export function TodayPage() {
   return (
     <>
       <PageHeader
-        title={<DateTitle date={date} short={!wide} onChange={setDate} />}
+        title={
+          <DateButton date={date} onChange={setDate}>
+            {wide ? `${weekdayLong(date)}, ${dayMonth(date)}` : weekdayLong(date)}
+          </DateButton>
+        }
         sub={
           isToday ? (
             <TodayLine user={user} today={today} days={days} locked={locked} line={line} wide={wide} />
@@ -182,47 +186,6 @@ export function TodayPage() {
   );
 }
 
-/** The date, which opens a calendar when pressed. */
-function DateTitle({
-  date,
-  short,
-  onChange,
-}: {
-  date: string;
-  short: boolean;
-  onChange: (d: string) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <span className="relative inline-flex max-w-full">
-      <button
-        type="button"
-        title="Choose another day"
-        onClick={() => {
-          const el = input.current;
-          if (el?.showPicker) el.showPicker();
-          else el?.focus();
-        }}
-        className="flex min-w-0 items-center gap-1"
-      >
-        <span className="truncate">
-          {short ? weekdayLong(date) : `${weekdayLong(date)}, ${dayMonth(date)}`}
-        </span>
-        <Icon name="down" className="size-5 text-muted lg:size-6" strokeWidth={3} />
-      </button>
-      <input
-        ref={input}
-        type="date"
-        value={date}
-        aria-label="Go to a day"
-        onChange={(e) => e.target.value && onChange(e.target.value)}
-        className="pointer-events-none absolute inset-0 -z-10 text-base opacity-0"
-        tabIndex={-1}
-      />
-    </span>
-  );
-}
-
 function goalLine(goal: MeDto['mainGoal'], today: string): string | null {
   if (!goal || goal.done || !goal.targetDate) return null;
   const left = daysBetween(today, goal.targetDate);
@@ -263,18 +226,6 @@ function TodayLine({
         </Link>
       )}
     </>
-  );
-}
-
-function More({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <details className="group px-1">
-      <summary className="flex w-fit list-none items-center gap-1.5 rounded-lg py-1.5 font-bold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-        <Icon name="next" className="size-4.5 transition-transform group-open:rotate-90" strokeWidth={3} />
-        {label}
-      </summary>
-      <div className="mt-2">{children}</div>
-    </details>
   );
 }
 

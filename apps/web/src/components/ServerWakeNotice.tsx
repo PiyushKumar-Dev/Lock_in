@@ -16,11 +16,11 @@ export function ServerWakeNotice() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-3 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-paper shadow-lg"
+      className="fixed inset-x-0 top-3 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-[15px] text-paper shadow-lg"
     >
       <Spinner className="size-4 shrink-0" />
       <span>
-        <strong className="font-semibold">Waking up the server…</strong> After a quiet spell the first load
+        <strong className="font-extrabold">Waking up the server…</strong> After a quiet spell the first load
         can take up to a minute. It's quick after that.
       </span>
     </div>

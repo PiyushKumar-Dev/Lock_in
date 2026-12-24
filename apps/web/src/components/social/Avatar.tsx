@@ -10,9 +10,17 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
-const SIZE = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-20 text-2xl' };
+const SIZE = {
+  sm: 'size-8 text-xs',
+  md: 'size-10.5 text-sm',
+  step: 'size-15 text-xl sm:size-18',
+  lg: 'size-20 text-2xl sm:size-24',
+};
 
-/** A round picture. Without one it is the person's own lock, or their initials where no lock is given. */
+/**
+ * How a person looks in a list: their lock, or their picture with the lock in its corner. Where no lock is
+ * given it is the picture or their initials.
+ */
 export function Avatar({
   name,
   url,
@@ -25,11 +33,23 @@ export function Avatar({
   size?: keyof typeof SIZE;
 }) {
   const box = SIZE[size];
-  if (url) return <img src={url} alt="" className={cn('shrink-0 rounded-full object-cover', box)} />;
+  if (url)
+    return (
+      <span className={cn('relative shrink-0', box)}>
+        <img src={url} alt="" className="size-full rounded-full object-cover" />
+        {lock && (
+          <LockBuddy
+            lock={lock}
+            open={false}
+            className="absolute -right-1 -bottom-0.5 w-1/2 **:animate-none!"
+          />
+        )}
+      </span>
+    );
   if (lock)
     return (
       <span className={cn('grid shrink-0 place-items-center', box)}>
-        <LockBuddy lock={lock} open={false} className="w-full" />
+        <LockBuddy lock={lock} open={false} className="w-full **:animate-none!" />
       </span>
     );
   return (

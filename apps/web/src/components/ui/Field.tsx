@@ -8,9 +8,6 @@ import {
 } from 'react';
 import { cn } from '../../lib/cn';
 
-const control =
-  'h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-ink';
-
 interface FieldProps {
   label: string;
   error?: string;
@@ -26,7 +23,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps & { action?
     const msgId = `${fid}-msg`;
     return (
       <div className={cn('space-y-1.5', className)}>
-        <label htmlFor={fid} className="block text-sm font-medium">
+        <label htmlFor={fid} className="block text-[15px] font-bold">
           {label}
         </label>
         <div className="relative">
@@ -35,13 +32,13 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps & { action?
             id={fid}
             aria-invalid={error ? true : undefined}
             aria-describedby={error || hint ? msgId : undefined}
-            className={cn(control, error ? 'border-bad' : 'border-line', Boolean(action) && 'pr-11')}
+            className={cn('field w-full', error && 'border-bad!', Boolean(action) && 'pr-12!')}
             {...rest}
           />
           {action}
         </div>
         {(error || hint) && (
-          <p id={msgId} className={cn('text-xs', error ? 'text-bad' : 'text-muted')}>
+          <p id={msgId} className={cn('text-sm', error ? 'font-semibold text-bad' : 'text-muted')}>
             {error ?? hint}
           </p>
         )}
@@ -69,14 +66,14 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<TextFieldProps, '
             onClick={() => setShown(!shown)}
             aria-label={`${verb} ${props.label.toLowerCase()}`}
             title={verb}
-            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted hover:text-ink"
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-muted hover:text-ink"
           >
             <svg
               viewBox="0 0 24 24"
               className="size-5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
@@ -101,7 +98,7 @@ export const SelectField = forwardRef<
   const msgId = `${fid}-msg`;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label htmlFor={fid} className="block text-sm font-medium">
+      <label htmlFor={fid} className="block text-[15px] font-bold">
         {label}
       </label>
       <select
@@ -109,13 +106,13 @@ export const SelectField = forwardRef<
         id={fid}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? msgId : undefined}
-        className={cn(control, error ? 'border-bad' : 'border-line')}
+        className={cn('field w-full', error && 'border-bad!')}
         {...rest}
       >
         {children}
       </select>
       {(error || hint) && (
-        <p id={msgId} className={cn('text-xs', error ? 'text-bad' : 'text-muted')}>
+        <p id={msgId} className={cn('text-sm', error ? 'font-semibold text-bad' : 'text-muted')}>
           {error ?? hint}
         </p>
       )}

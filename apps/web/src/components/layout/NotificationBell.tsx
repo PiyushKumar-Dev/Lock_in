@@ -5,6 +5,8 @@ import type { NotificationDto } from '@lockin/shared';
 import { communityApi, ck } from '../../api/community';
 import { timeAgo } from '../../lib/dates';
 import { cn } from '../../lib/cn';
+import { LockBuddy } from '../lock/LockBuddy';
+import { Icon } from '../ui/Icon';
 import { Avatar } from '../social/Avatar';
 
 const EVENT_WORD: Record<string, string> = {
@@ -41,7 +43,9 @@ export function describeNotification(n: NotificationDto): { text: string; to: st
       return { text: `${who} passed you on this week's leaderboard`, to: '/leaderboard' };
     case 'streak_risk':
       return {
-        text: `Your ${String(p.streak)}-day streak is at risk. Today is at ${p.score == null ? '0' : String(p.score)}%.`,
+        text: p.freeDayOn
+          ? `Today is at ${String(p.score ?? 0)}%. Lock it to keep your ${String(p.streak)} days in a row.`
+          : `Today is at ${String(p.score ?? 0)}%. If you skip it, that uses your free day this week.`,
         to: '/today',
       };
   }
@@ -95,23 +99,14 @@ export function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative grid size-9 place-items-center rounded-lg text-muted hover:bg-line-2"
+        className="relative grid size-10 place-items-center rounded-xl text-muted hover:bg-line-2 hover:text-ink"
         aria-label={count ? `Notifications, ${count} unread` : 'Notifications'}
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="size-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          aria-hidden="true"
-        >
-          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
+        <Icon name="bell" className="size-5.5" />
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-bad px-1 text-center text-[10px] leading-4 font-semibold text-surface"
+            className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-bad px-1 text-center text-[11px] leading-4 font-extrabold text-surface"
           >
             {count > 99 ? '99+' : count}
           </span>
@@ -123,10 +118,10 @@ export function NotificationBell() {
           aria-label="Notifications"
           className="fixed inset-x-2 top-14 z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border-2 border-line bg-surface shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96"
         >
-          <div className="sticky top-0 flex items-center justify-between border-b border-line-2 bg-surface px-4 py-2.5">
+          <div className="sticky top-0 flex items-center justify-between border-b-2 border-line-2 bg-surface px-4 py-3">
             <h2 className="display text-xl">Notifications</h2>
             <button
-              className="text-xs font-medium text-muted hover:text-ink disabled:opacity-50"
+              className="text-[15px] font-bold text-muted hover:text-ink disabled:opacity-50"
               disabled={!count || markRead.isPending}
               onClick={() => {
                 qc.setQueryData(ck.unread, { count: 0 });
@@ -139,9 +134,9 @@ export function NotificationBell() {
           {list.isLoading ? (
             <div className="m-4 h-24 animate-pulse rounded-lg bg-line-2" aria-busy="true" />
           ) : items.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted">You're all caught up.</p>
+            <p className="p-6 text-center text-muted">You're all caught up.</p>
           ) : (
-            <ul className="divide-y divide-line-2">
+            <ul className="divide-y-2 divide-line-2">
               {items.map((n) => {
                 const d = describeNotification(n);
                 return (
@@ -154,18 +149,18 @@ export function NotificationBell() {
                       )}
                     >
                       {n.actor ? (
-                        <Avatar name={n.actor.displayName} url={n.actor.avatarUrl} size="sm" />
+                        <Avatar
+                          name={n.actor.displayName}
+                          url={n.actor.avatarUrl}
+                          lock={n.actor.lock}
+                          size="sm"
+                        />
                       ) : (
-                        <span
-                          aria-hidden="true"
-                          className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft"
-                        >
-                          🔥
-                        </span>
+                        <LockBuddy mood="sleepy" open={false} className="w-8 shrink-0" />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className={cn('block text-sm', !n.read && 'font-medium')}>{d.text}</span>
-                        <span className="block text-xs text-muted">{timeAgo(n.createdAt)}</span>
+                        <span className={cn('block text-[15px]', !n.read && 'font-bold')}>{d.text}</span>
+                        <span className="block text-sm text-muted">{timeAgo(n.createdAt)}</span>
                       </span>
                       {!n.read && (
                         <span className="mt-1.5 size-2 shrink-0 rounded-full bg-bad">
@@ -180,7 +175,7 @@ export function NotificationBell() {
           )}
           {list.hasNextPage && (
             <button
-              className="w-full border-t border-line-2 py-2 text-sm font-medium text-muted hover:text-ink"
+              className="w-full border-t-2 border-line-2 py-2.5 text-[15px] font-bold text-muted hover:text-ink"
               onClick={() => list.fetchNextPage()}
             >
               Older

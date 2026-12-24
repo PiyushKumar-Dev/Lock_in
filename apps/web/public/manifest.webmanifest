@@ -1,12 +1,12 @@
 {
   "name": "Lock-in",
   "short_name": "Lock-in",
-  "description": "Plan your day in time blocks, track honest progress and stay consistent with friends.",
+  "description": "Plan your day in one line, focus with one press, and keep a streak with your friends.",
   "start_url": "/today",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#160f3d",
-  "theme_color": "#160f3d",
+  "background_color": "#eef1f5",
+  "theme_color": "#eef1f5",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

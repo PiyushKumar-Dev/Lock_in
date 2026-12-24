@@ -5,6 +5,9 @@ import { planningApi, qk } from '../../api/planning';
 import { HttpError } from '../../api/client';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
+import { Empty } from '../../components/ui/Empty';
+import { IconButton } from '../../components/ui/IconButton';
+import { fmtDur } from '@lockin/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { todayFor } from '../../lib/dates';
 import { useNavigate } from 'react-router-dom';
@@ -39,15 +42,15 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
   });
   const input = 'field h-10! w-full rounded-xl! px-2.5!';
   return (
-    <div className="space-y-3 border-t border-line-2 p-4">
-      <label className="block max-w-sm space-y-1 text-sm font-medium">
+    <div className="space-y-3 border-t-2 border-line-2 p-5">
+      <label className="block max-w-sm space-y-1 text-[15px] font-bold">
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={input} />
       </label>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[640px]">
           <thead>
-            <tr className="text-left text-xs text-muted">
+            <tr className="text-left text-sm text-muted">
               <th className="py-1">Block</th>
               <th className="py-1">Category</th>
               <th className="py-1 text-right">Planned (min)</th>
@@ -108,25 +111,24 @@ function TemplateEditor({ t, onDone }: { t: TemplateDto; onDone: () => void }) {
                     className={input}
                   />
                 </td>
-                <td className="py-1 whitespace-nowrap">
-                  {([-1, 1] as const).map((by) => (
-                    <button
-                      key={by}
-                      onClick={() => swap(i, i + by)}
-                      disabled={i + by < 0 || i + by >= rows.length}
-                      className="inline-grid size-8 place-items-center rounded-md text-muted hover:text-ink disabled:opacity-30"
-                      aria-label={by < 0 ? 'Move block up' : 'Move block down'}
-                    >
-                      {by < 0 ? '↑' : '↓'}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))}
-                    className="inline-grid size-8 place-items-center rounded-md text-muted hover:text-bad"
-                    aria-label="Remove block"
-                  >
-                    ×
-                  </button>
+                <td className="py-1">
+                  <span className="flex">
+                    {([-1, 1] as const).map((by) => (
+                      <IconButton
+                        key={by}
+                        icon={by < 0 ? 'up' : 'down'}
+                        label={by < 0 ? 'Move block up' : 'Move block down'}
+                        onClick={() => swap(i, i + by)}
+                        disabled={i + by < 0 || i + by >= rows.length}
+                      />
+                    ))}
+                    <IconButton
+                      icon="cross"
+                      danger
+                      label="Remove block"
+                      onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))}
+                    />
+                  </span>
                 </td>
               </tr>
             ))}
@@ -190,49 +192,48 @@ export function TemplatesPanel() {
 
   return (
     <section className="max-w-4xl space-y-4">
-      <p className="text-sm text-muted">
-        Every day is different. Build the kinds of day you have, such as a class day, a match day or an exam
-        day, and put one on any date with one tap. You can also plan a day on Today and press "Save as day
-        format". Changing or deleting a format never touches days you already planned.
+      <p className="text-muted">
+        Build the kinds of day you have, such as a class day or an exam day, and put one on any date with one
+        press. Changing or deleting a format never touches days you already planned.
       </p>
       <form
-        className="flex flex-wrap items-end gap-2 card p-4 sm:p-5"
+        className="card flex flex-wrap items-end gap-2 p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (newName.trim()) add.mutate(newName.trim());
         }}
       >
-        <label className="flex-1 space-y-1.5 text-sm font-medium">
+        <label className="flex-1 space-y-1.5 text-[15px] font-bold">
           New day format
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={60}
             placeholder="Name this kind of day"
-            className="field w-full"
+            className="field block w-full font-normal"
           />
         </label>
-        <Button type="submit" loading={add.isPending} disabled={!newName.trim()}>
+        <Button type="submit" className="h-11!" loading={add.isPending} disabled={!newName.trim()}>
           Create
         </Button>
       </form>
       {list.isLoading ? (
         <div className="h-32 animate-pulse rounded-xl bg-line-2" />
       ) : !list.data?.length ? (
-        <p className="card p-6 text-center text-muted">
-          No day formats yet. Name your first kind of day above.
-        </p>
+        <Empty title="No day formats yet">
+          <p>Name your first kind of day above, or plan a day on Today and save it from there.</p>
+        </Empty>
       ) : (
         <ul className="space-y-2">
           {list.data.map((t) => (
             <li key={t.id} className="card">
-              <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2 px-5 py-4">
                 <div className="min-w-40 flex-1">
-                  <p className="truncate font-medium">{t.name}</p>
-                  <p className="text-xs text-muted">
-                    {t.blocks.length} blocks ·{' '}
-                    {Math.round((t.blocks.reduce((a, b) => a + (b.plannedMin ?? 0), 0) / 60) * 10) / 10} h
-                    planned
+                  <p className="truncate text-lg font-extrabold">{t.name}</p>
+                  <p className="text-[15px] text-muted">
+                    {t.blocks.length
+                      ? `${t.blocks.length} ${t.blocks.length === 1 ? 'block' : 'blocks'}, ${fmtDur(t.blocks.reduce((a, b) => a + (b.plannedMin ?? 0), 0))}`
+                      : 'Empty, press Edit to fill it'}
                   </p>
                 </div>
                 <Button

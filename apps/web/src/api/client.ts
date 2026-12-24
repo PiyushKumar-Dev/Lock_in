@@ -74,9 +74,9 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 }
 
 let refreshing: Promise<AuthResponse | null> | null = null;
-/** true when the last refresh failed because the network was down (not because the session ended). */
-let refreshOffline = false;
-export const lastRefreshWasOffline = () => refreshOffline;
+/** true when the last refresh got no real answer (no network, or a server error), so the session may be fine. */
+let refreshFailed = false;
+export const lastRefreshFailed = () => refreshFailed;
 
 /**
  * Exchanges the httpOnly refresh cookie for a new access token.
@@ -86,15 +86,18 @@ export const lastRefreshWasOffline = () => refreshOffline;
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshing ??= (async () => {
     const run = async () => {
-      refreshOffline = false;
+      refreshFailed = false;
       let res: Response;
       try {
         res = await send(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
       } catch {
-        refreshOffline = true; // no answer at all: offline, or the server is unreachable
+        refreshFailed = true; // no answer at all: offline, or the server is unreachable
         return null;
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        refreshFailed = res.status >= 500 || res.status === 429;
+        return null;
+      }
       const data = (await res.json()) as AuthResponse;
       setAccessToken(data.accessToken);
       return data;
@@ -116,6 +119,11 @@ export async function api<T>(
   retry = true,
 ): Promise<T> {
   const { json, headers, ...rest } = init;
+  // The app opens before the session is renewed, so a request without a token waits for that first.
+  if (!accessToken && !path.startsWith('/auth/') && !(await refreshSession()) && !refreshFailed) {
+    onSessionEnded?.();
+    throw new HttpError(401, 'UNAUTHORIZED', 'Please sign in again');
+  }
   const res = await send(`${BASE}${path}`, {
     credentials: 'include',
     ...rest,
@@ -131,8 +139,10 @@ export async function api<T>(
   if (res.status === 401 && retry && (!path.startsWith('/auth/') || path === '/auth/change-password')) {
     const session = await refreshSession();
     if (session) return api<T>(path, init, false);
-    setAccessToken(null);
-    onSessionEnded?.();
+    if (!refreshFailed) {
+      setAccessToken(null);
+      onSessionEnded?.();
+    }
   }
   return parse<T>(res);
 }

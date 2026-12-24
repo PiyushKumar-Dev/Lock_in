@@ -1,71 +1,84 @@
-import { useState } from 'react';
-import { ScoreLock } from '../../components/ui/ScoreLock';
-import { confetti } from '../../components/celebrate/confetti';
+import { useEffect, useState } from 'react';
+import { LOCKS, nextLock } from '@lockin/shared';
+import { LockBuddy } from '../../components/lock/LockBuddy';
+import { confetti, prefersReducedMotion } from '../../components/celebrate/confetti';
 import { cn } from '../../lib/cn';
+import { MiniLock } from '../../components/ui/Icon';
 
-const DEMO = [
-  { time: '7:00', title: 'Morning revision', len: '1 h 30 min' },
-  { time: '9:00', title: 'Lecture notes', len: '1 h' },
-  { time: '10:30', title: 'Problem set', len: '2 h' },
-  { time: '14:00', title: 'Project work', len: '1 h 30 min' },
-];
+const MINUTES = 25;
+/** How long a sample session of 25 minutes takes here. */
+const RUN_MS = 2600;
+const LAST = 14;
 
-/** The hero's working miniature of the Today page: tick the sample blocks and the lock closes at 100%. */
+/**
+ * The app in one toy: press the lock, a sample session runs in fast forward, and a day is locked. Keep going
+ * and the lock changes, like it does with a real streak.
+ */
 export function LiveDemo() {
-  const [done, setDone] = useState([true, true, false, false]);
-  const count = done.filter(Boolean).length;
-  const score = Math.round((count / DEMO.length) * 100);
-  const toggle = (i: number) => {
-    const next = done.map((d, j) => (j === i ? !d : d));
-    setDone(next);
-    if (next.every(Boolean)) confetti();
-  };
+  const [days, setDays] = useState(0);
+  const [left, setLeft] = useState<number | null>(null);
+  const running = left !== null;
+
+  useEffect(() => {
+    if (!running) return;
+    const steps = prefersReducedMotion() ? 1 : MINUTES;
+    let n = 0;
+    const t = setInterval(() => {
+      n++;
+      if (n < steps) return setLeft(MINUTES - n);
+      setLeft(null);
+      setDays((d) => d + 1);
+      confetti(70);
+    }, RUN_MS / steps);
+    return () => clearInterval(t);
+  }, [running]);
+
+  const lock = [...LOCKS].reverse().find((l) => l.days <= days && l.days > 0)?.id ?? 'brass';
+  const next = nextLock(days);
+  const over = days >= LAST;
+  const wait = next ? next.days - days : 0;
+  const text = running
+    ? 'Heads down. No phone, one thing.'
+    : days === 0
+      ? 'Go on, press it. This one runs in fast forward.'
+      : over
+        ? `${days} days in a row. Now try it with your own days.`
+        : `${days} ${days === 1 ? 'day' : 'days'} in a row. ${wait} more for ${next?.name}.`;
+
   return (
-    <section aria-label="Try it: finish a sample day" className="[--lock-body:var(--accent)]">
-      <ScoreLock score={score} className="mx-auto w-44 sm:w-60" />
-      <p aria-live="polite" className="mt-4 text-center font-medium text-white/90">
-        {score === 100 ? 'Locked in. That is the whole day done.' : 'Finish the day to close the lock.'}
-      </p>
-      <ul className="mt-5 space-y-2">
-        {DEMO.map((b, i) => (
-          <li key={b.title}>
-            <button
-              type="button"
-              aria-pressed={done[i]}
-              onClick={() => toggle(i)}
-              className={cn(
-                'flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,scale] active:scale-[0.99]',
-                done[i] ? 'bg-white/10 text-white/80' : 'bg-white text-[#17123a] hover:bg-white/90',
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'grid size-6 shrink-0 place-items-center rounded-full border-2',
-                  done[i]
-                    ? 'border-accent-edge bg-accent text-on-accent'
-                    : 'border-[#17123a]/50 text-transparent',
-                )}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                >
-                  <path d="M5 13l4.5 4.5L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span className="w-11 shrink-0 text-sm">{b.time}</span>
-              <span className={cn('min-w-0 flex-1 truncate font-semibold', done[i] && 'line-through')}>
-                {b.title}
-              </span>
-              <span className="shrink-0 text-sm">{b.len}</span>
-            </button>
+    <section aria-label="Try the lock" data-lock={lock} className="text-center">
+      <button
+        type="button"
+        aria-label={running ? `${left} minutes left` : 'Lock in'}
+        disabled={running || over}
+        onClick={() => setLeft(MINUTES)}
+        className="mx-auto block w-full max-w-88 rounded-[3rem] pt-6 transition-transform not-disabled:hover:-rotate-2 not-disabled:active:scale-[0.98]"
+      >
+        <LockBuddy
+          lock={lock}
+          open={!running && !over}
+          pressed={running}
+          mood={running ? 'focus' : days ? 'happy' : 'ready'}
+          label={running ? `${left}:00` : over ? 'Locked' : days ? 'Day ' + (days + 1) : 'Lock in'}
+          className="w-full"
+        />
+      </button>
+      <ol aria-hidden="true" className="mx-auto mt-8 grid w-fit grid-cols-7 gap-1.5">
+        {Array.from({ length: LAST }, (_, i) => (
+          <li
+            key={i}
+            className={cn(
+              'grid size-9 place-items-center rounded-xl border-[2.5px] text-sm font-extrabold sm:size-10',
+              i < days ? 'border-accent-edge bg-accent text-on-accent' : 'border-line bg-surface text-muted',
+            )}
+          >
+            {i < days ? <MiniLock className="size-5" /> : i + 1}
           </li>
         ))}
-      </ul>
+      </ol>
+      <p aria-live="polite" className="mt-4 min-h-6 text-[17px] font-bold text-muted">
+        {text}
+      </p>
     </section>
   );
 }

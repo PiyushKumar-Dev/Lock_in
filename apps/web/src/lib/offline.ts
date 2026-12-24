@@ -6,8 +6,8 @@ import type { MeDto } from '@lockin/shared';
 /*
  * Offline support (step 7). Three pieces work together:
  * 1. The service worker (public/sw.js) keeps the website's own files, so the app opens without a network.
- * 2. A copy of a few query results (your days, streak, categories, tasks) is saved in localStorage,
- *    so the Today page can show your last-seen plan when offline.
+ * 2. A copy of a few query results (your days, streak, categories, tasks, day formats) is saved in localStorage,
+ *    so Today opens at once with your last-seen plan, and works offline.
  * 3. Changes made while offline wait in TanStack Query's mutation queue (it pauses when the browser is
  *    offline) and are sent automatically when the connection comes back, while the tab stays open.
  */
@@ -17,7 +17,7 @@ const USER_KEY = 'lockin-offline-user';
 export const OFFLINE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 /** Only these query families are saved for offline use. Social data is always fetched fresh. */
-const KEEP = new Set(['day', 'streak', 'categories', 'tasks']);
+const KEEP = new Set(['day', 'streak', 'categories', 'tasks', 'range', 'templates', 'metrics']);
 export const shouldPersist = (q: Query) => q.state.status === 'success' && KEEP.has(String(q.queryKey[0]));
 
 export const persister =

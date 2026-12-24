@@ -4,8 +4,8 @@
  * and the label below reads the values out for screen readers and on hover.
  */
 export function Sparkline({ values, label }: { values: Array<number | null>; label: string }) {
-  const W = 64;
-  const H = 20;
+  const W = 72;
+  const H = 24;
   const pad = 2;
   const step = values.length > 1 ? (W - pad * 2) / (values.length - 1) : 0;
   const pt = (v: number, i: number) => [pad + i * step, H - pad - (v / 100) * (H - pad * 2)] as const;
@@ -27,13 +27,13 @@ export function Sparkline({ values, label }: { values: Array<number | null>; lab
       <line x1={pad} x2={W - pad} y1={H - pad} y2={H - pad} stroke="var(--line)" strokeWidth="1" />
       {runs.map((r, i) =>
         r.length === 1 ? (
-          <circle key={i} cx={r[0]![0]} cy={r[0]![1]} r="1.5" fill="var(--chart-bar)" />
+          <circle key={i} cx={r[0]![0]} cy={r[0]![1]} r="1.5" fill="var(--accent-edge)" />
         ) : (
           <polyline
             key={i}
             points={r.map(([x, y]) => `${x},${y}`).join(' ')}
             fill="none"
-            stroke="var(--chart-bar)"
+            stroke="var(--accent-edge)"
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -45,7 +45,7 @@ export function Sparkline({ values, label }: { values: Array<number | null>; lab
           cx={pt(values[lastIdx]!, lastIdx)[0]}
           cy={pt(values[lastIdx]!, lastIdx)[1]}
           r="2.5"
-          fill="var(--chart-bar)"
+          fill="var(--accent-edge)"
           stroke="var(--surface)"
           strokeWidth="1.5"
         />

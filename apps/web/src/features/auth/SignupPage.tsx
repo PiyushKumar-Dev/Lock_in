@@ -61,7 +61,7 @@ export function SignupPage() {
     availability === 'checking'
       ? 'Checking…'
       : availability === 'free'
-        ? `✓ ${username} is available`
+        ? `${username} is free`
         : availability === 'taken'
           ? undefined
           : 'Lowercase letters, numbers and _ (3–20). Friends find you by this.';
@@ -73,7 +73,7 @@ export function SignupPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-ink underline-offset-4 hover:underline">
+          <Link to="/login" className="textlink text-ink">
             Sign in
           </Link>
         </>
@@ -125,7 +125,13 @@ export function SignupPage() {
             </option>
           ))}
         </SelectField>
-        <Button type="submit" full loading={isSubmitting} disabled={availability === 'taken'}>
+        <Button
+          type="submit"
+          full
+          className="h-12! text-[17px]!"
+          loading={isSubmitting}
+          disabled={availability === 'taken'}
+        >
           Create account
         </Button>
       </form>

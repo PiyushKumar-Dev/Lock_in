@@ -1,8 +1,9 @@
 import { useRef, useState, type InputHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 
+/* 16px on phones, where anything smaller makes the page zoom in. */
 const base =
-  'h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none transition-colors hover:border-line focus:border-ink focus:bg-surface';
+  'h-10 w-full rounded-lg border-2 border-transparent bg-transparent px-2 text-base outline-none transition-colors hover:border-line focus:border-ink focus:bg-surface sm:text-[15px]';
 
 type Common = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   label: string;

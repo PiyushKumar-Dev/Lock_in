@@ -34,18 +34,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
       >
         {items.map((t) => (
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex items-center gap-4 rounded-lg px-4 py-3 text-sm shadow-lg ${t.tone === 'error' ? 'bg-bad text-surface' : 'bg-ink text-paper'}`}
+            className={`pointer-events-auto flex items-center gap-4 rounded-2xl px-4 py-3 text-[15px] font-semibold shadow-lg ${t.tone === 'error' ? 'bg-bad text-surface' : 'bg-ink text-paper'}`}
           >
             <span>{t.message}</span>
             {t.action && (
               <button
-                className="font-semibold underline underline-offset-4"
+                className="-my-2 py-2 font-extrabold underline decoration-2 underline-offset-4"
                 onClick={() => {
                   t.action!.run();
                   dismiss(t.id);

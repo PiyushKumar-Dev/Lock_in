@@ -1,38 +1,32 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { cn } from '../../lib/cn';
+import { Outlet } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthProvider';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { LinkSegments } from '../../components/ui/Choice';
+import { DayPicker } from '../../components/ui/DayPicker';
+import { todayFor } from '../../lib/dates';
+import { useDateParam } from '../../lib/useDateParam';
 
-const TABS = [
-  ['nutrition', 'Nutrition'],
-  ['workouts', 'Workouts'],
-] as const;
-
-/** Health: nutrition and workouts. Private to you; never shown to friends, groups or feeds. */
+/** Health: food and workouts of one day. Private to you; never shown to friends, groups or feeds. */
 export function HealthLayout() {
+  const { user } = useAuth();
+  const today = todayFor(user?.timezone);
+  const [date, setDate] = useDateParam(today);
+  const q = date === today ? '' : `?date=${date}`;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav
-          aria-label="Health sections"
-          className="inline-flex rounded-lg border border-line bg-surface p-0.5"
-        >
-          {TABS.map(([to, label]) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                cn(
-                  'h-9 rounded-md px-4 text-sm leading-9 font-medium text-muted transition-colors',
-                  isActive ? 'bg-selected text-on-selected' : 'hover:bg-line-2',
-                )
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <p className="text-xs text-muted">🔒 Only you can see your health data.</p>
+    <>
+      <PageHeader title="Health" sub="Only you can see this page." />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <LinkSegments
+          label="Health sections"
+          items={[
+            { to: `nutrition${q}`, label: 'Food' },
+            { to: `workouts${q}`, label: 'Workouts' },
+          ]}
+          className="w-full sm:w-72"
+        />
+        <DayPicker date={date} today={today} onChange={setDate} />
       </div>
       <Outlet />
-    </div>
+    </>
   );
 }

@@ -1,12 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthResponse, MeDto } from '@lockin/shared';
-import { lastRefreshWasOffline, onSessionEnd, refreshSession, setAccessToken } from '../api/client';
+import { lastRefreshFailed, onSessionEnd, refreshSession, setAccessToken } from '../api/client';
 import { offlineUser } from '../lib/offline';
+import { applyLock } from '../components/lock/useLock';
 import { authApi } from '../api/auth';
 
 interface AuthState {
-  status: 'loading' | 'signed-in' | 'signed-out';
+  status: 'signed-in' | 'signed-out';
   user: MeDto | null;
   signIn: (session: AuthResponse) => void;
   setUser: (user: MeDto) => void;
@@ -18,19 +28,16 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<MeDto | null>(null);
-  // Nobody has signed in on this browser (no saved profile, which sign-in always writes and sign-out
-  // always clears): start signed out and skip the refresh call. Public pages then open at once, even
-  // while the API is asleep, and there's no pointless 401.
-  const [status, setStatus] = useState<AuthState['status']>(() =>
-    offlineUser.load() ? 'loading' : 'signed-out',
-  );
+  // A browser that was signed in opens the app at once with the profile it saved. The session is renewed in
+  // the background: requests wait for it (see api() in api/client.ts), and if it has ended, clear() below
+  // signs this tab out. Without a saved profile nobody has signed in here, so no renewal is tried.
+  const [user, setUserState] = useState<MeDto | null>(() => offlineUser.load());
+  const status: AuthState['status'] = user ? 'signed-in' : 'signed-out';
 
   const signIn = useCallback((s: AuthResponse) => {
     setAccessToken(s.accessToken);
     setUserState(s.user);
     offlineUser.save(s.user);
-    setStatus('signed-in');
   }, []);
   const setUser = useCallback((u: MeDto) => {
     setUserState(u);
@@ -41,7 +48,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     setAccessToken(null);
     setUserState(null);
-    setStatus('signed-out');
     offlineUser.clear();
     qc.clear(); // the next person to sign in on this tab must not see cached data
   }, [qc]);
@@ -54,26 +60,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clear]);
 
-  // On load, try the refresh cookie once: a returning user lands straight in the app.
   useEffect(() => {
     onSessionEnd(clear);
-    if (!offlineUser.load()) return; // signed out from the start (see useState above)
+    if (!offlineUser.load()) return;
     let alive = true;
-    refreshSession().then((s) => {
+    void refreshSession().then((s) => {
       if (!alive) return;
-      if (s) return signIn(s);
-      // Offline with a saved profile: open the app with the saved copy. There's no access token, so the
-      // first request after the connection returns gets 401, refreshes the session and carries on.
-      const saved = lastRefreshWasOffline() ? offlineUser.load() : null;
-      if (saved) {
-        setUserState(saved);
-        setStatus('signed-in');
-      } else setStatus('signed-out');
+      if (s) signIn(s);
+      else if (!lastRefreshFailed()) clear();
+      // Offline, or the server could not answer: stay in the app with the saved copy. The next request
+      // renews the session again.
     });
     return () => {
       alive = false;
     };
   }, [clear, signIn]);
+
+  // Your lock's colour is the app's colour. Before paint, so it never flashes in another one.
+  useLayoutEffect(() => applyLock(user?.settings.lock), [user?.settings.lock]);
 
   const value = useMemo(
     () => ({ status, user, signIn, setUser, signOut, clearSession: clear }),

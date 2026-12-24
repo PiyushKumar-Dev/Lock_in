@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 import {
   addDays,
   MEALS,
@@ -16,15 +15,17 @@ import { healthApi, hk } from '../../api/health';
 import { newId } from '../../api/planning';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
-import { DateNav, useDateParam } from '../../components/ui/DateNav';
+import { Bars, type BarItem } from '../../components/ui/Charts';
+import { Chips } from '../../components/ui/Choice';
 import { EditableNumber, EditableText } from '../../components/ui/Editable';
-import { cn } from '../../lib/cn';
-import { longDate, relDay, shortDate, todayFor, weekdayShort } from '../../lib/dates';
+import { Facts } from '../../components/ui/Facts';
+import { IconButton } from '../../components/ui/IconButton';
+import { More } from '../../components/ui/More';
+import { shortDate, todayFor, weekdayShort } from '../../lib/dates';
+import { useDateParam } from '../../lib/useDateParam';
 import { useSyncedDoc } from '../../lib/useSyncedDoc';
-import { ReadoutCard } from '../today/Readout';
-import { MiniBarChart } from './MiniBarChart';
+import { Amount } from './Amount';
 
-const field = 'field h-10! rounded-xl! px-2.5!';
 const mealOrder = (m: Meal) => MEALS.indexOf(m);
 const withTotals = (d: DietDayDto): DietDayDto => ({
   ...d,
@@ -36,8 +37,7 @@ const emptyDiet = (date: string): DietDayDto => ({ date, water: null, entries: [
 export function NutritionPage() {
   const { user } = useAuth();
   const today = todayFor(user?.timezone);
-  const [params, setParams] = useSearchParams();
-  const [date, setDate] = useDateParam(params, setParams, today);
+  const [date] = useDateParam(today);
   const [meal, setMeal] = useState<Meal>('Breakfast');
   const qc = useQueryClient();
   const s = user?.settings;
@@ -73,203 +73,171 @@ export function NutritionPage() {
   };
 
   const rows = [...day.entries].sort((a, b) => mealOrder(a.meal) - mealOrder(b.meal));
+  const target = s?.proteinTarget;
   // The day on screen uses the live copy; the other six come from the range query.
-  const chart = useMemo(() => {
+  const bars = useMemo(() => {
     const byDate = new Map((week.data ?? []).map((x) => [x.date, x.protein]));
-    return Array.from({ length: 7 }, (_, i) => {
+    return Array.from({ length: 7 }, (_, i): BarItem => {
       const d = addDays(from, i);
+      const value = d === date ? day.protein : (byDate.get(d) ?? 0);
       return {
-        label: `${weekdayShort(d)} ${Number(d.slice(8))}`,
+        id: d,
+        label: weekdayShort(d),
+        value,
         title: shortDate(d),
-        value: d === date ? day.protein : (byDate.get(d) ?? 0),
+        text: `${value} g${target ? ` of ${target} g` : ''}`,
+        strong: !target || value >= target,
       };
     });
-  }, [week.data, from, date, day.protein]);
+  }, [week.data, from, date, day.protein, target]);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted">{relDay(date, today) ?? 'Nutrition'}</p>
-          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
-        </div>
-        <DateNav date={date} today={today} onChange={setDate} />
-      </header>
+    <div className="max-w-4xl space-y-5">
+      <Facts
+        label="Nutrition summary"
+        items={[
+          {
+            label: 'Protein',
+            value: `${day.protein} g`,
+            sub: target ? `of ${target} g` : undefined,
+            tone: target && day.protein >= target ? 'good' : undefined,
+          },
+          {
+            label: 'Calories',
+            value: Math.round(day.kcal),
+            sub: s?.kcalTarget ? `of ${s.kcalTarget}` : undefined,
+          },
+          {
+            label: 'Water',
+            value: `${day.water ?? 0} L`,
+            sub: s?.waterTarget ? `of ${s.waterTarget} L` : undefined,
+            tone: s?.waterTarget && (day.water ?? 0) >= s.waterTarget ? 'good' : undefined,
+          },
+        ]}
+      />
 
-      <section aria-label="Nutrition summary" className="grid grid-cols-3 gap-3">
-        <ReadoutCard
-          label="Protein"
-          value={`${day.protein} g`}
-          sub={s?.proteinTarget ? `of ${s.proteinTarget} g` : 'set a target in Settings'}
-          tone={s?.proteinTarget && day.protein >= s.proteinTarget ? 'good' : undefined}
-        />
-        <ReadoutCard
-          label="Calories"
-          value={Math.round(day.kcal)}
-          sub={s?.kcalTarget ? `of ${s.kcalTarget} kcal` : 'kcal'}
-        />
-        <ReadoutCard
-          label="Water"
-          value={`${day.water ?? 0} L`}
-          sub={s?.waterTarget ? `of ${s.waterTarget} L` : 'litres'}
-          tone={s?.waterTarget && (day.water ?? 0) >= s.waterTarget ? 'good' : undefined}
-        />
-      </section>
-
-      <section className="card p-4 sm:p-5">
-        <h2 className="mb-3 display text-xl">Quick add</h2>
-        <div
-          role="group"
-          aria-label="Meal"
-          className="mb-3 inline-flex flex-wrap rounded-lg border border-line p-0.5"
-        >
-          {MEALS.map((m) => (
-            <button
-              key={m}
-              aria-pressed={meal === m}
-              onClick={() => setMeal(m)}
-              className={cn(
-                'h-8 rounded-md px-3 text-sm font-medium text-muted',
-                meal === m ? 'bg-selected text-on-selected' : 'hover:bg-line-2',
-              )}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-        {foods.data?.length ? (
+      <section className="card space-y-5 p-5 sm:p-6">
+        <h2 className="display text-xl">What did you eat?</h2>
+        <div className="space-y-3">
+          <Chips
+            label="Meal"
+            options={MEALS.map((m) => ({ value: m, label: m }))}
+            value={meal}
+            onChange={setMeal}
+          />
           <div className="flex flex-wrap gap-2">
-            {foods.data.map((f) => (
+            {foods.data?.map((f) => (
               <button
                 key={f.id}
+                type="button"
                 onClick={() => add({ name: f.name, protein: f.protein, kcal: f.kcal })}
                 title={`Add to ${meal}`}
-                className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink hover:bg-line-2"
+                className="flex min-h-10 items-center gap-2 rounded-[0.875rem] bg-line-2 px-3.5 text-[15px] font-bold hover:bg-line"
               >
-                <span>{f.name}</span>
-                <b className="tabular-nums">{f.protein} g</b>
+                {f.name}
+                <span className="font-semibold text-muted">{f.protein} g</span>
               </button>
             ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted">
-            Your food list is empty. Add foods below for one-click logging.
-          </p>
-        )}
-      </section>
-
-      <section className="card p-4 sm:p-5">
-        <h2 className="mb-3 display text-xl">Eaten {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
-        {diet.isLoading ? (
-          <div className="h-20 animate-pulse rounded-lg bg-line-2" />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-muted">Nothing logged yet. Pick a food above, or add a row.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  <th className="pb-2 font-medium">Meal</th>
-                  <th className="pb-2 font-medium">Food</th>
-                  <th className="pb-2 text-right font-medium">Protein (g)</th>
-                  <th className="pb-2 text-right font-medium">Calories</th>
-                  <th className="sr-only">Delete</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((e) => (
-                  <tr key={e.id} className="border-t border-line-2">
-                    <td className="py-1 pr-2">
-                      <select
-                        aria-label="Meal"
-                        value={e.meal}
-                        onChange={(ev) => patch(e.id, { meal: ev.target.value as Meal })}
-                        className={field}
-                      >
-                        {MEALS.map((m) => (
-                          <option key={m}>{m}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-1 pr-2">
-                      <EditableText
-                        label="Food"
-                        value={e.name}
-                        placeholder="What did you eat?"
-                        onCommit={(name) => patch(e.id, { name })}
-                      />
-                    </td>
-                    <td className="w-28 py-1 pr-2">
-                      <EditableNumber
-                        label="Protein grams"
-                        value={e.protein}
-                        max={500}
-                        decimals={1}
-                        step={1}
-                        onCommit={(protein) => patch(e.id, { protein })}
-                      />
-                    </td>
-                    <td className="w-28 py-1 pr-2">
-                      <EditableNumber
-                        label="Calories"
-                        value={e.kcal}
-                        max={10000}
-                        step={10}
-                        onCommit={(kcal) => patch(e.id, { kcal })}
-                      />
-                    </td>
-                    <td className="w-10 py-1 text-right">
-                      <button
-                        onClick={() =>
-                          update((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== e.id) }))
-                        }
-                        aria-label={`Delete ${e.name || 'row'}`}
-                        className="grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad"
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => add({})}>
-            Add a row
-          </Button>
-          <Button variant="secondary" onClick={() => void copyYesterday()}>
-            Copy {shortDate(addDays(date, -1))}'s meals
-          </Button>
-          <span className="ml-auto flex items-center gap-2 text-sm">
-            <label className="flex items-center gap-2 whitespace-nowrap">
-              Water (L)
-              <EditableNumber
-                label="Water in litres"
-                value={day.water}
-                max={20}
-                decimals={2}
-                step={0.25}
-                onCommit={(water) => update((d) => ({ ...d, water }))}
-                className="w-20 border-line"
-              />
-            </label>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                update((d) => ({ ...d, water: Math.round(((d.water ?? 0) + 0.25) * 100) / 100 }))
-              }
-            >
-              Add 250 ml
+            <Button variant="secondary" onClick={() => add({})}>
+              Something else
             </Button>
-          </span>
+          </div>
+          {foods.data?.length === 0 && (
+            <p className="text-[15px] text-muted">
+              Save what you eat often in the food list below, and add it here with one press.
+            </p>
+          )}
+        </div>
+
+        {diet.isLoading ? (
+          <div className="h-20 animate-pulse rounded-2xl bg-line-2" />
+        ) : rows.length === 0 ? (
+          <Button variant="ghost" className="-ml-4 text-muted" onClick={() => void copyYesterday()}>
+            Copy the meals of {shortDate(addDays(date, -1))}
+          </Button>
+        ) : (
+          <ul aria-label="Eaten" className="divide-y-2 divide-line-2 border-t-2 border-line-2">
+            {rows.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-x-1 gap-y-0.5 py-2 sm:flex-nowrap">
+                <EditableText
+                  label="Food"
+                  value={e.name}
+                  placeholder="What was it?"
+                  onCommit={(name) => patch(e.id, { name })}
+                  className="-ml-2 w-auto! min-w-0 flex-1 basis-[calc(100%-3.5rem)] font-bold sm:basis-auto"
+                />
+                <IconButton
+                  icon="cross"
+                  danger
+                  label={`Delete ${e.name || 'row'}`}
+                  onClick={() => update((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== e.id) }))}
+                  className="sm:order-last"
+                />
+                <select
+                  aria-label="Meal"
+                  value={e.meal}
+                  onChange={(ev) => patch(e.id, { meal: ev.target.value as Meal })}
+                  className="-ml-1 h-10 flex-1 rounded-lg bg-transparent text-[15px] font-semibold text-muted hover:text-ink sm:flex-none"
+                >
+                  {MEALS.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+                <Amount unit="g">
+                  <EditableNumber
+                    label="Protein grams"
+                    value={e.protein}
+                    max={500}
+                    decimals={1}
+                    step={1}
+                    onCommit={(protein) => patch(e.id, { protein })}
+                  />
+                </Amount>
+                <Amount unit="kcal">
+                  <EditableNumber
+                    label="Calories"
+                    value={e.kcal}
+                    max={10000}
+                    step={10}
+                    onCommit={(kcal) => patch(e.id, { kcal })}
+                  />
+                </Amount>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-line-2 pt-4">
+          <span className="font-bold">Water</span>
+          <Amount unit="litres">
+            <EditableNumber
+              label="Water in litres"
+              value={day.water}
+              max={20}
+              decimals={2}
+              step={0.25}
+              placeholder="0"
+              onCommit={(water) => update((d) => ({ ...d, water }))}
+            />
+          </Amount>
+          <Button
+            variant="secondary"
+            className="ml-auto"
+            onClick={() => update((d) => ({ ...d, water: Math.round(((d.water ?? 0) + 0.25) * 100) / 100 }))}
+          >
+            Add 250 ml
+          </Button>
         </div>
       </section>
 
-      <section className="card p-4 sm:p-5">
-        <h2 className="mb-2 display text-xl">Protein, last 7 days</h2>
-        <MiniBarChart rows={chart} target={s?.proteinTarget} unit="g" />
+      <section className="card p-5 sm:p-6">
+        <h2 className="display mb-2 text-xl">Protein in the last 7 days</h2>
+        <Bars label="Protein in the last 7 days" items={bars} line={target} unit=" g" height="h-40" />
+        {!target && (
+          <p className="mt-2 text-[15px] text-muted">
+            A line to reach shows up here once you set a protein target in Settings.
+          </p>
+        )}
       </section>
 
       <FoodList foods={foods.data ?? []} />
@@ -298,24 +266,29 @@ function FoodList({ foods }: { foods: FoodDto[] }) {
   const remove = useMutation({ mutationFn: healthApi.deleteFood, onError: fail, onSettled: refresh });
 
   return (
-    <details className="card p-4 sm:p-5">
-      <summary className="cursor-pointer font-semibold">Food list ({foods.length})</summary>
-      <p className="mt-2 text-sm text-muted">
-        These are the buttons under Quick add. Protein and calories are your own estimates per serving.
-      </p>
-      {foods.length > 0 && (
-        <table className="mt-2 w-full max-w-xl text-sm">
-          <tbody>
+    <More label={`Your food list${foods.length ? ` (${foods.length})` : ''}`}>
+      <div className="card space-y-4 p-5 sm:p-6">
+        <p className="text-[15px] text-muted">
+          Foods you eat often, with your own estimate for one serving. Each one is a button above.
+        </p>
+        {foods.length > 0 && (
+          <ul aria-label="Food list" className="divide-y-2 divide-line-2">
             {foods.map((f) => (
-              <tr key={f.id} className="border-t border-line-2">
-                <td className="py-1 pr-2">
-                  <EditableText
-                    label="Food name"
-                    value={f.name}
-                    onCommit={(name) => name.trim() && patch.mutate({ id: f.id, p: { name } })}
-                  />
-                </td>
-                <td className="w-24 py-1 pr-2">
+              <li key={f.id} className="flex flex-wrap items-center gap-x-1 py-1.5 sm:flex-nowrap">
+                <EditableText
+                  label="Food name"
+                  value={f.name}
+                  onCommit={(name) => name.trim() && patch.mutate({ id: f.id, p: { name } })}
+                  className="-ml-2 w-auto! flex-1 basis-[calc(100%-3.5rem)] font-bold sm:basis-auto"
+                />
+                <IconButton
+                  icon="cross"
+                  danger
+                  label={`Delete ${f.name}`}
+                  onClick={() => remove.mutate(f.id)}
+                  className="sm:order-last"
+                />
+                <Amount unit="g protein">
                   <EditableNumber
                     label="Protein grams"
                     value={f.protein}
@@ -324,8 +297,8 @@ function FoodList({ foods }: { foods: FoodDto[] }) {
                     step={1}
                     onCommit={(v) => patch.mutate({ id: f.id, p: { protein: v ?? 0 } })}
                   />
-                </td>
-                <td className="w-24 py-1 pr-2">
+                </Amount>
+                <Amount unit="kcal">
                   <EditableNumber
                     label="Calories"
                     value={f.kcal}
@@ -333,65 +306,56 @@ function FoodList({ foods }: { foods: FoodDto[] }) {
                     step={10}
                     onCommit={(v) => patch.mutate({ id: f.id, p: { kcal: v ?? 0 } })}
                   />
-                </td>
-                <td className="w-10 text-right">
-                  <button
-                    onClick={() => remove.mutate(f.id)}
-                    aria-label={`Delete ${f.name}`}
-                    className="grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad"
-                  >
-                    ×
-                  </button>
-                </td>
-              </tr>
+                </Amount>
+              </li>
             ))}
-          </tbody>
-        </table>
-      )}
-      <form
-        className="mt-3 flex flex-wrap gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.name.trim()) return;
-          add.mutate({
-            name: draft.name,
-            protein: Number(draft.protein) || 0,
-            kcal: Number(draft.kcal) || 0,
-          });
-        }}
-      >
-        <input
-          value={draft.name}
-          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          placeholder="Food, e.g. Paneer 100 g"
-          aria-label="New food name"
-          maxLength={60}
-          className={`${field} h-10 flex-1`}
-        />
-        <input
-          value={draft.protein}
-          onChange={(e) => setDraft({ ...draft, protein: e.target.value })}
-          placeholder="Protein g"
-          aria-label="New food protein"
-          type="number"
-          min={0}
-          step="any"
-          className={`${field} h-10 w-28`}
-        />
-        <input
-          value={draft.kcal}
-          onChange={(e) => setDraft({ ...draft, kcal: e.target.value })}
-          placeholder="Calories"
-          aria-label="New food calories"
-          type="number"
-          min={0}
-          step="any"
-          className={`${field} h-10 w-28`}
-        />
-        <Button type="submit" loading={add.isPending} disabled={!draft.name.trim()}>
-          Add food
-        </Button>
-      </form>
-    </details>
+          </ul>
+        )}
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.name.trim()) return;
+            add.mutate({
+              name: draft.name,
+              protein: Number(draft.protein) || 0,
+              kcal: Number(draft.kcal) || 0,
+            });
+          }}
+        >
+          <input
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            placeholder="Food, e.g. Paneer 100 g"
+            aria-label="New food name"
+            maxLength={60}
+            className="field flex-1 basis-full sm:basis-40"
+          />
+          <input
+            value={draft.protein}
+            onChange={(e) => setDraft({ ...draft, protein: e.target.value })}
+            placeholder="Protein g"
+            aria-label="New food protein"
+            type="number"
+            min={0}
+            step="any"
+            className="field w-28 flex-1 sm:flex-none"
+          />
+          <input
+            value={draft.kcal}
+            onChange={(e) => setDraft({ ...draft, kcal: e.target.value })}
+            placeholder="Calories"
+            aria-label="New food calories"
+            type="number"
+            min={0}
+            step="any"
+            className="field w-28 flex-1 sm:flex-none"
+          />
+          <Button type="submit" className="h-11!" loading={add.isPending} disabled={!draft.name.trim()}>
+            Add food
+          </Button>
+        </form>
+      </div>
+    </More>
   );
 }

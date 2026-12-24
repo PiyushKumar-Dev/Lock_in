@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ScoreLock } from '../../components/ui/ScoreLock';
+import { LockBuddy } from '../../components/lock/LockBuddy';
 import { Logo } from '../../components/ui/Logo';
 
+/** Sign-in and sign-up. The lock keeps you company, and covers its eyes while you type a password. */
 export function AuthLayout({
   title,
   subtitle,
@@ -14,34 +15,45 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const [secret, setSecret] = useState(false);
+  const mood = secret ? 'shy' : 'ready';
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-accent p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <Link to="/" className="w-fit">
+      <aside className="hidden flex-col items-center justify-between p-10 lg:flex">
+        <Link to="/" className="self-start">
           <Logo />
         </Link>
-        <div className="[--lock-body:var(--accent)]">
-          <ScoreLock score={82} className="w-56" />
-          <p className="display mt-10 max-w-md text-4xl leading-tight text-balance">
-            Finish the day. Close the lock.
+        <div className="text-center">
+          <LockBuddy mood={mood} open={!secret} className="mx-auto w-72 pt-10" />
+          <p className="display mt-12 text-4xl leading-tight">
+            Press the lock.
+            <br />
+            Do one thing.
           </p>
-          <p className="mt-4 max-w-sm text-white/80">
-            Time blocks, an honest score, and friends who notice when you show up.
+          <p className="mx-auto mt-3 max-w-xs text-lg text-muted">
+            Come back tomorrow, and your lock starts to change.
           </p>
         </div>
-        <p className="text-sm text-white/70">© {new Date().getFullYear()} Lock-in</p>
+        <span />
       </aside>
-      <main className="flex items-center justify-center px-4 py-12 sm:px-8">
-        <div className="w-full max-w-sm space-y-6">
-          <Link to="/" className="lg:hidden">
-            <Logo />
-          </Link>
+      <main className="flex justify-center bg-surface px-5 pt-6 pb-12 sm:px-8 lg:items-center">
+        <div
+          className="w-full max-w-sm space-y-6"
+          onFocus={(e) => setSecret(e.target instanceof HTMLInputElement && e.target.type === 'password')}
+          onBlur={() => setSecret(false)}
+        >
+          <div className="lg:hidden">
+            <Link to="/">
+              <Logo />
+            </Link>
+            <LockBuddy mood={mood} open={!secret} className="mx-auto mt-6 w-28" />
+          </div>
           <header className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl">{title}</h1>
-            {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+            <h1 className="text-3xl">{title}</h1>
+            {subtitle && <p className="text-muted">{subtitle}</p>}
           </header>
           {children}
-          {footer && <div className="text-center text-sm text-muted">{footer}</div>}
+          {footer && <div className="text-center text-muted">{footer}</div>}
         </div>
       </main>
     </div>

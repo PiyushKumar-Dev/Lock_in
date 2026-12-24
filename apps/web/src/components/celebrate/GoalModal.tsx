@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { LockBuddy } from '../lock/LockBuddy';
 import { Button } from '../ui/Button';
 import { confetti } from './confetti';
 
@@ -23,24 +24,22 @@ export function GoalModal({
       ref={ref}
       onClose={onClose}
       aria-labelledby="goal-done-title"
-      className="m-auto w-[min(92vw,28rem)] rounded-3xl bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+      className="m-auto w-[min(92vw,28rem)] rounded-3xl bg-surface p-0 text-ink backdrop:bg-black/50"
     >
       <div className="space-y-4 p-8 text-center">
-        <div aria-hidden="true" className="text-6xl">
-          🎯
-        </div>
-        <h2 id="goal-done-title" className="text-2xl sm:text-3xl">
+        <LockBuddy mood="happy" open={false} className="mx-auto w-40" />
+        <h2 id="goal-done-title" className="display text-3xl">
           Main goal achieved!
         </h2>
         <p className="text-lg">
-          <b className="font-semibold">{title}</b>
-          {company && <span className="text-muted"> · {company}</span>}
+          <b className="font-extrabold">{title}</b>
+          {company && <span className="text-muted">, {company}</span>}
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-[15px] text-muted">
           Your friends will see it in their activity feed (if you share your main goal). Set the next one when
           you're ready.
         </p>
-        <Button className="w-full" onClick={() => ref.current?.close?.() ?? onClose()}>
+        <Button className="h-12! w-full" onClick={() => ref.current?.close?.() ?? onClose()}>
           Keep going
         </Button>
       </div>

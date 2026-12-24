@@ -65,7 +65,8 @@ export function ProfilePanel() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="max-w-xl space-y-4 card p-5" noValidate>
+    <form onSubmit={onSubmit} className="card max-w-2xl space-y-4 p-5 sm:p-6" noValidate>
+      <h2 className="display text-xl">Who you are</h2>
       {error && <Alert tone="error">{error}</Alert>}
       <TextField label="Display name" error={errors.displayName?.message} {...register('displayName')} />
       <TextField
@@ -107,7 +108,7 @@ export function ProfilePanel() {
           Save profile
         </Button>
         {user && (
-          <Link to={`/u/${user.username}`} className="text-sm textlink">
+          <Link to={`/u/${user.username}`} className="textlink">
             See your profile
           </Link>
         )}

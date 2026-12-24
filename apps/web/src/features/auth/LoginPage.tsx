@@ -41,7 +41,7 @@ export function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to="/signup" className="font-medium text-ink underline-offset-4 hover:underline">
+          <Link to="/signup" className="textlink text-ink">
             Create an account
           </Link>
         </>
@@ -65,11 +65,11 @@ export function LoginPage() {
           {...register('password')}
         />
         <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-sm text-muted underline-offset-4 hover:underline">
+          <Link to="/forgot-password" className="textlink text-[15px] text-muted">
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" full loading={isSubmitting}>
+        <Button type="submit" full className="h-12! text-[17px]!" loading={isSubmitting}>
           Sign in
         </Button>
       </form>

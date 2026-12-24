@@ -1,71 +1,72 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { socialApi, sk } from '../../api/social';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { PeopleTabs } from '../../components/layout/PageTabs';
+import { InviteLink } from '../../components/social/InviteLink';
 import { Button } from '../../components/ui/Button';
+import { Chips } from '../../components/ui/Choice';
+import { Empty } from '../../components/ui/Empty';
+import { Icon, MiniLock } from '../../components/ui/Icon';
 import { useDebounced } from '../../lib/useDebounced';
-import { cn } from '../../lib/cn';
-import { useAuth } from '../../auth/AuthProvider';
+import { Feed } from '../feed/Feed';
 import { PersonRow } from './PersonRow';
 import { useSocialAction } from './useSocial';
-import { Feed } from '../feed/Feed';
 
-const TABS = [
-  ['friends', 'Friends'],
-  ['activity', 'Activity'],
-  ['requests', 'Requests'],
-  ['find', 'Find people'],
-  ['blocked', 'Blocked'],
-] as const;
-type Tab = (typeof TABS)[number][0];
+const TABS = ['friends', 'activity', 'requests', 'find', 'blocked'] as const;
+type Tab = (typeof TABS)[number];
 
-const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="card p-6 text-center text-muted">{children}</p>
-);
-const List = ({ children }: { children: React.ReactNode }) => (
-  <ul className="divide-y divide-line-2 card px-4">{children}</ul>
+const Waiting = () => <div className="h-40 animate-pulse rounded-3xl bg-line-2" aria-busy="true" />;
+const List = ({ label, children }: { label: string; children: ReactNode }) => (
+  <ul aria-label={label} className="card divide-y-2 divide-line-2">
+    {children}
+  </ul>
 );
 
 function FriendsList() {
-  const { user } = useAuth();
   const q = useQuery({ queryKey: sk.friends, queryFn: socialApi.friends });
-  const unfriend = useSocialAction(socialApi.unfriend, 'Removed from friends');
-  if (q.isLoading) return <div className="h-32 animate-pulse rounded-xl bg-line-2" />;
+  if (q.isLoading) return <Waiting />;
   if (!q.data?.length)
     return (
-      <Empty>
-        No friends yet.{' '}
-        <Link to="?tab=find" className="textlink text-ink">
-          Find people
-        </Link>{' '}
-        or share your username: <b>@{user?.username}</b>
+      <Empty title="No friends here yet" mood="happy">
+        <p>People keep going longer together. Send your link to one friend to start.</p>
+        <InviteLink />
+        <p>
+          or{' '}
+          <Link to="?tab=find" className="textlink text-ink">
+            find someone by name
+          </Link>
+        </p>
       </Empty>
     );
   return (
-    <List>
+    <List label="Friends">
       {q.data.map((f) => (
         <PersonRow
           key={f.user.id}
           user={f.user}
           meta={
-            <>
-              {f.today !== undefined && (
-                <span className="font-medium text-ink">Today {f.today == null ? '–' : `${f.today}%`}</span>
-              )}
-              {f.today !== undefined && f.streak !== undefined && ' · '}
-              {f.streak !== undefined && <span>🔥 {f.streak}</span>}
-            </>
+            f.today === undefined
+              ? undefined
+              : f.today == null
+                ? 'Nothing done yet today'
+                : `${f.today}% today`
           }
           actions={
-            <Button
-              variant="ghost"
-              className="h-8 px-3 text-xs"
-              loading={unfriend.isPending && unfriend.variables === f.user.id}
-              onClick={() => unfriend.mutate(f.user.id)}
-              aria-label={`Remove ${f.user.displayName} from friends`}
-            >
-              Remove
-            </Button>
+            <span className="flex items-center gap-3 font-extrabold">
+              {f.streak !== undefined && f.streak > 0 && (
+                <span
+                  className="flex items-center gap-1.5"
+                  title={`${f.streak} ${f.streak === 1 ? 'day' : 'days'} in a row`}
+                >
+                  <MiniLock className="size-4.5" />
+                  {f.streak}
+                  <span className="sr-only">{f.streak === 1 ? 'day in a row' : 'days in a row'}</span>
+                </span>
+              )}
+              <Icon name="next" className="size-5 text-muted" />
+            </span>
           }
         />
       ))}
@@ -79,26 +80,27 @@ function Requests() {
   const accept = useSocialAction(socialApi.accept, "You're now friends");
   const decline = useSocialAction(socialApi.decline);
   const cancel = useSocialAction(socialApi.cancel, 'Request cancelled');
+  if (incoming.isLoading || outgoing.isLoading) return <Waiting />;
+  if (!incoming.data?.length && !outgoing.data?.length)
+    return (
+      <Empty title="No requests waiting">
+        <p>When someone asks to be your friend, you accept them here.</p>
+      </Empty>
+    );
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="display text-xl">Waiting for you</h2>
-        {incoming.data?.length ? (
-          <List>
+      {!!incoming.data?.length && (
+        <section className="space-y-2">
+          <h2 className="display px-1 text-xl">Waiting for you</h2>
+          <List label="Waiting for you">
             {incoming.data.map((r) => (
               <PersonRow
                 key={r.id}
                 user={r.user}
                 actions={
                   <>
-                    <Button className="h-8 px-3 text-xs" onClick={() => accept.mutate(r.id)}>
-                      Accept
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => decline.mutate(r.id)}
-                    >
+                    <Button onClick={() => accept.mutate(r.id)}>Accept</Button>
+                    <Button variant="ghost" onClick={() => decline.mutate(r.id)}>
                       Decline
                     </Button>
                   </>
@@ -106,31 +108,27 @@ function Requests() {
               />
             ))}
           </List>
-        ) : (
-          <Empty>No requests waiting.</Empty>
-        )}
-      </section>
-      <section className="space-y-2">
-        <h2 className="display text-xl">You sent</h2>
-        {outgoing.data?.length ? (
-          <List>
+        </section>
+      )}
+      {!!outgoing.data?.length && (
+        <section className="space-y-2">
+          <h2 className="display px-1 text-xl">You asked</h2>
+          <List label="You asked">
             {outgoing.data.map((r) => (
               <PersonRow
                 key={r.id}
                 user={r.user}
-                meta="waiting"
+                meta="Has not answered yet"
                 actions={
-                  <Button variant="ghost" className="h-8 px-3 text-xs" onClick={() => cancel.mutate(r.id)}>
+                  <Button variant="ghost" onClick={() => cancel.mutate(r.id)}>
                     Cancel
                   </Button>
                 }
               />
             ))}
           </List>
-        ) : (
-          <Empty>You have no requests waiting on others.</Empty>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
@@ -147,6 +145,7 @@ function FindPeople() {
     r.status === 'accepted' ? "They'd already asked you. You're now friends!" : 'Request sent',
   );
   const accept = useSocialAction(socialApi.accept, "You're now friends");
+  const exact = q.replace(/^@/, '').toLowerCase();
   return (
     <div className="space-y-4">
       <input
@@ -155,39 +154,38 @@ function FindPeople() {
         onChange={(e) => setText(e.target.value)}
         placeholder="Search by username or name"
         aria-label="Search people"
-        className="field w-full max-w-md"
+        className="field h-12! w-full"
       />
       {!q ? (
-        <p className="text-sm text-muted">
-          People with a private profile or an unconfirmed email don't appear here. You can still add someone
-          by typing their exact username.
-        </p>
+        <section className="card space-y-3 p-5 text-center">
+          <p className="text-lg font-extrabold">Or send them your link</p>
+          <InviteLink />
+          <p className="text-muted">
+            Private profiles don't show up in the search. Type the exact username to ask them anyway.
+          </p>
+        </section>
       ) : results.isLoading ? (
-        <div className="h-24 animate-pulse rounded-xl bg-line-2" />
+        <Waiting />
       ) : results.data?.items.length ? (
-        <List>
+        <List label="People">
           {results.data.items.map((u) => (
             <PersonRow
               key={u.id}
               user={u}
               actions={
                 u.relation === 'friends' || u.relation === 'request_sent' ? (
-                  <span className="text-sm text-muted">
+                  <span className="font-semibold text-muted">
                     {u.relation === 'friends' ? 'Friends' : 'Request sent'}
                   </span>
                 ) : u.relation === 'request_received' ? (
-                  <Button className="h-8 px-3 text-xs" onClick={() => accept.mutate(u.requestId!)}>
-                    Accept request
-                  </Button>
+                  <Button onClick={() => accept.mutate(u.requestId!)}>Accept request</Button>
                 ) : (
                   <Button
-                    variant="secondary"
-                    className="h-8 px-3 text-xs"
                     loading={add.isPending && add.variables === u.username}
                     onClick={() => add.mutate(u.username)}
                     aria-label={`Add ${u.displayName} as a friend`}
                   >
-                    Add friend
+                    Add
                   </Button>
                 )
               }
@@ -195,18 +193,13 @@ function FindPeople() {
           ))}
         </List>
       ) : (
-        <div className="space-y-3">
-          <Empty>Nobody found for “{q}”.</Empty>
-          {/^@?[a-z0-9_]{3,20}$/i.test(q) && (
-            <Button
-              variant="secondary"
-              loading={add.isPending}
-              onClick={() => add.mutate(q.replace(/^@/, ''))}
-            >
-              Send a request to @{q.replace(/^@/, '').toLowerCase()} anyway
+        <Empty title={`Nobody found for “${q}”`} mood="sleepy">
+          {/^[a-z0-9_]{3,20}$/.test(exact) && (
+            <Button variant="secondary" loading={add.isPending} onClick={() => add.mutate(exact)}>
+              Send a request to @{exact} anyway
             </Button>
           )}
-        </div>
+        </Empty>
       )}
     </div>
   );
@@ -215,15 +208,23 @@ function FindPeople() {
 function Blocked() {
   const q = useQuery({ queryKey: sk.blocked, queryFn: socialApi.blocked });
   const unblock = useSocialAction(socialApi.unblock, 'Unblocked');
-  if (!q.data?.length) return <Empty>You haven't blocked anyone.</Empty>;
+  if (q.isLoading) return <Waiting />;
+  if (!q.data?.length)
+    return (
+      <Empty title="You haven't blocked anyone">
+        <Link to="/friends" className="textlink text-ink">
+          Back to your friends
+        </Link>
+      </Empty>
+    );
   return (
-    <List>
+    <List label="Blocked people">
       {q.data.map((u) => (
         <PersonRow
           key={u.id}
           user={u}
           actions={
-            <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => unblock.mutate(u.id)}>
+            <Button variant="secondary" onClick={() => unblock.mutate(u.id)}>
               Unblock
             </Button>
           }
@@ -235,52 +236,56 @@ function Blocked() {
 
 export function FriendsPage() {
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'friends') as Tab;
+  const tab: Tab = TABS.find((t) => t === params.get('tab')) ?? 'friends';
+  const friends = useQuery({ queryKey: sk.friends, queryFn: socialApi.friends });
   const incoming = useQuery({ queryKey: sk.requests('in'), queryFn: () => socialApi.requests('in') });
   const waiting = incoming.data?.length ?? 0;
+  const n = friends.data?.length ?? 0;
   return (
-    <div className="max-w-3xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl">Friends</h1>
-          <p className="text-sm text-muted">
-            See how your friends are doing. You choose what they see of yours in{' '}
-            <Link to="/settings/privacy" className="underline underline-offset-4">
-              Settings → Privacy
+    <>
+      <PageHeader
+        title={tab === 'blocked' ? 'Blocked people' : 'Friends'}
+        sub={n ? `${n} ${n === 1 ? 'friend' : 'friends'} on Lock-in` : 'Better together'}
+      />
+      <PeopleTabs />
+      <div className="max-w-2xl space-y-4">
+        <Chips<Tab>
+          label="Friends sections"
+          options={[
+            { value: 'friends', label: 'My friends' },
+            { value: 'activity', label: 'Activity' },
+            {
+              value: 'requests',
+              label: waiting ? (
+                <>
+                  Requests{' '}
+                  <span className="ml-1 rounded-full bg-bad px-2 py-0.5 text-surface">{waiting}</span>
+                </>
+              ) : (
+                'Requests'
+              ),
+            },
+            { value: 'find', label: 'Add', name: 'Add friends' },
+          ]}
+          value={tab}
+          onChange={(t) => setParams(t === 'friends' ? {} : { tab: t })}
+        />
+        {tab === 'friends' && <FriendsList />}
+        {tab === 'activity' && <Feed args={{ scope: 'friends' }} />}
+        {tab === 'requests' && <Requests />}
+        {tab === 'find' && <FindPeople />}
+        {tab === 'blocked' && <Blocked />}
+        {tab === 'friends' && (
+          <p className="px-1 text-[15px] text-muted">
+            <Link to="/settings/privacy" className="textlink">
+              What friends see
             </Link>
-            .
+            <Link to="?tab=blocked" className="textlink ml-5">
+              Blocked people
+            </Link>
           </p>
-        </div>
-        <Link to="/groups" className="text-sm textlink">
-          Your groups →
-        </Link>
-      </header>
-      <nav
-        aria-label="Friends sections"
-        className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0"
-      >
-        {TABS.map(([t, label]) => (
-          <button
-            key={t}
-            aria-current={tab === t ? 'page' : undefined}
-            onClick={() => setParams(t === 'friends' ? {} : { tab: t })}
-            className={cn(
-              '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-              tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink',
-            )}
-          >
-            {label}
-            {t === 'requests' && waiting > 0 && (
-              <span className="rounded-full bg-bad px-1.5 text-[11px] leading-4 text-surface">{waiting}</span>
-            )}
-          </button>
-        ))}
-      </nav>
-      {tab === 'friends' && <FriendsList />}
-      {tab === 'activity' && <Feed args={{ scope: 'friends' }} />}
-      {tab === 'requests' && <Requests />}
-      {tab === 'find' && <FindPeople />}
-      {tab === 'blocked' && <Blocked />}
-    </div>
+        )}
+      </div>
+    </>
   );
 }

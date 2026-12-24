@@ -40,7 +40,7 @@ export function IconPicker({
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-lg hover:bg-line-2"
+        className="grid size-11 shrink-0 place-items-center rounded-[0.875rem] border-2 border-line bg-surface text-xl hover:border-steel"
       >
         <CategoryIcon icon={icon} color={color} />
       </button>
@@ -48,7 +48,7 @@ export function IconPicker({
         <div
           role="group"
           aria-label="Icons"
-          className="absolute left-0 z-20 mt-1 grid max-h-56 w-48 grid-cols-5 gap-1 overflow-y-auto rounded-2xl border-2 border-line bg-surface p-2 shadow-lg"
+          className="absolute left-0 z-20 mt-1.5 grid max-h-64 w-60 grid-cols-5 gap-1 overflow-y-auto rounded-2xl border-2 border-line bg-surface p-2 shadow-lg"
         >
           {['', ...ICONS].map((i) => (
             <button
@@ -58,8 +58,8 @@ export function IconPicker({
               aria-pressed={i === icon}
               onClick={() => pick(i)}
               className={cn(
-                'grid size-8 place-items-center rounded-md text-lg hover:bg-line-2',
-                i === icon && 'bg-line-2 ring-1 ring-ring',
+                'grid size-10 place-items-center rounded-xl text-xl hover:bg-line-2',
+                i === icon && 'bg-accent-soft ring-2 ring-accent-edge ring-inset',
               )}
             >
               <CategoryIcon icon={i} color={color} />

@@ -1,12 +1,6 @@
 import { FOCUS_MAX, ROLE_INFO, ROLES, type About } from '@lockin/shared';
 import { cn } from '../../lib/cn';
 
-export const chip = (on: boolean) =>
-  cn(
-    'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
-    on ? 'border-selected bg-selected text-on-selected' : 'border-line bg-surface hover:bg-line-2',
-  );
-
 /** "What do you do?" and "What are you working on?", used in setup and in Settings → Profile. */
 export function AboutFields({ value, onChange }: { value: About; onChange: (a: About) => void }) {
   const role = value.role ? ROLE_INFO[value.role] : null;
@@ -22,11 +16,11 @@ export function AboutFields({ value, onChange }: { value: About; onChange: (a: A
               onChange(value.role === r ? { role: null, focus: null } : { role: r, focus: null })
             }
             className={cn(
-              'flex items-center gap-3 rounded-lg border p-3 text-left text-sm font-medium transition-colors',
-              value.role === r ? 'border-ink bg-accent-soft' : 'border-line hover:bg-line-2',
+              'flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left font-bold transition-colors',
+              value.role === r ? 'border-accent-edge bg-accent-soft' : 'border-line hover:border-steel',
             )}
           >
-            <span aria-hidden="true" className="text-xl leading-none">
+            <span aria-hidden="true" className="text-2xl leading-none">
               {ROLE_INFO[r].icon}
             </span>
             {ROLE_INFO[r].label}
@@ -35,7 +29,7 @@ export function AboutFields({ value, onChange }: { value: About; onChange: (a: A
       </div>
       {role && (
         <div className="space-y-2">
-          <label htmlFor="focus" className="block text-sm font-medium">
+          <label htmlFor="focus" className="block font-bold">
             {role.question}
           </label>
           <div className="flex flex-wrap gap-2">
@@ -45,7 +39,7 @@ export function AboutFields({ value, onChange }: { value: About; onChange: (a: A
                 type="button"
                 aria-pressed={value.focus === f}
                 onClick={() => onChange({ ...value, focus: value.focus === f ? null : f })}
-                className={chip(value.focus === f)}
+                className="chip"
               >
                 {f}
               </button>

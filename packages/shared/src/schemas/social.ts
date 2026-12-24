@@ -3,6 +3,7 @@ import { USERNAME_RE, type ProfileVisibility } from '../constants.js';
 import type { About } from '../about.js';
 import type { LockId } from '../locks.js';
 import { REPORT_PERIODS, type ReportSummary } from '../report.js';
+import type { BlockStatus } from '../scoring.js';
 import type { MainGoal } from '../types.js';
 import { objectId, ymd } from './common.js';
 
@@ -71,6 +72,8 @@ export interface ProfileStatsDto {
   /** What they're working on (role and focus). */
   about?: About;
   heatmap?: Array<{ date: string; score: number | null }>;
+  /** The score that locks a day for them. Sent with the heatmap, to tell which of its days are locked. */
+  streakAt?: number;
   sharesDayPlan?: boolean;
 }
 
@@ -125,7 +128,7 @@ export interface SharedDayDto {
     title: string;
     plannedMin: number;
     fixedStart: string | null;
-    status: string;
+    status: BlockStatus;
     category: { name: string; color: string } | null;
   }>;
 }

@@ -1,91 +1,118 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import type { LeaderboardRowDto } from '@lockin/shared';
-import { RANK_MIN_DAYS } from '@lockin/shared';
+import { RANK_MIN_DAYS, type LeaderboardRowDto } from '@lockin/shared';
 import { communityApi, ck, type BoardArgs } from '../../api/community';
 import { Avatar } from '../../components/social/Avatar';
+import { More } from '../../components/ui/More';
 import { Button } from '../../components/ui/Button';
+import { Empty } from '../../components/ui/Empty';
+import { Icon } from '../../components/ui/Icon';
 import { cn } from '../../lib/cn';
+import { Podium } from './Podium';
 import { Sparkline } from './Sparkline';
 
-const MEDALS = ['🥇', '🥈', '🥉'];
+const firstName = (r: LeaderboardRowDto) => r.user.displayName.split(' ')[0]!;
+const points = (n: number) => `${n.toFixed(1)} ${n.toFixed(1) === '1.0' ? 'point' : 'points'}`;
 
 function Delta({ value }: { value: number | null }) {
-  if (value == null || value === 0) return <span className="text-muted">–</span>;
+  if (!value) return null;
   const up = value > 0;
   return (
-    <span className={cn('font-medium tabular-nums', up ? 'text-good' : 'text-bad')}>
-      <span aria-hidden="true">{up ? '▲' : '▼'}</span>
-      <span className="sr-only">{up ? 'up' : 'down'}</span> {Math.abs(value).toFixed(1)}
+    <span
+      title="Change since the last period"
+      className={cn('flex items-center gap-0.5 font-bold', up ? 'text-good' : 'text-bad')}
+    >
+      <Icon name={up ? 'up' : 'down'} className="size-4" strokeWidth={3.4} />
+      <span className="sr-only">{up ? 'up' : 'down'}</span>
+      {Math.abs(value).toFixed(1)}
     </span>
   );
 }
 
-/** One person's line. The same markup is used for the pinned "you" row at the bottom. */
+/** One person's line. The same markup is used for your own row when it is pinned to the bottom. */
 export function BoardRow({ row, pinned = false }: { row: LeaderboardRowDto; pinned?: boolean }) {
-  const rank = row.rank;
   return (
     <li
       data-me={row.me || undefined}
       aria-current={row.me ? 'true' : undefined}
       className={cn(
-        'grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]',
+        'flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5',
         row.me && 'bg-accent-soft',
-        pinned && 'rounded-xl border border-accent-edge/60 bg-surface shadow-sm',
+        pinned && 'rounded-2xl border-2 border-accent-edge shadow-lg',
       )}
     >
-      <span className="text-center text-sm font-semibold tabular-nums">
-        {rank == null ? (
-          <span className="text-muted">–</span>
-        ) : rank <= 3 ? (
-          <span role="img" aria-label={`Rank ${rank}`} className="text-lg">
-            {MEDALS[rank - 1]}
-          </span>
-        ) : (
-          rank
-        )}
-      </span>
-      <Link to={`/u/${row.user.username}`} className="flex min-w-0 items-center gap-2.5 hover:underline">
-        <Avatar name={row.user.displayName} url={row.user.avatarUrl} size="sm" />
+      <span className="w-6 shrink-0 text-center font-extrabold text-muted">{row.rank ?? '–'}</span>
+      <Link to={`/u/${row.user.username}`} className="group flex min-w-0 flex-1 items-center gap-3.5">
+        <Avatar name={row.user.displayName} url={row.user.avatarUrl} lock={row.user.lock} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">
-            {row.user.displayName}
-            {row.me && <span className="font-normal text-muted"> (you)</span>}
+          <span className="block truncate text-[17px] leading-snug font-bold group-hover:underline">
+            {row.me ? 'You' : row.user.displayName}
           </span>
-          <span className="block truncate text-xs text-muted">
-            {rank == null
-              ? `Not ranked yet · ${row.activeDays} of ${RANK_MIN_DAYS} days`
-              : `@${row.user.username}`}
-            <span className="sm:hidden">{row.streak !== undefined && ` · 🔥 ${row.streak}`}</span>
+          <span className="block truncate text-sm text-muted">
+            {row.rank == null
+              ? `${row.activeDays} of ${RANK_MIN_DAYS} days to get a place`
+              : row.streak
+                ? `${row.streak} ${row.streak === 1 ? 'day' : 'days'} in a row`
+                : `@${row.user.username}`}
           </span>
         </span>
       </Link>
-      <span className="text-right text-base font-semibold tabular-nums">
-        {row.cs == null ? <span className="text-muted">–</span> : row.cs.toFixed(1)}
-      </span>
-      <span className="hidden text-right text-sm tabular-nums sm:block">
-        {row.streak === undefined ? <span className="text-muted">–</span> : `🔥 ${row.streak}`}
-      </span>
-      <span className="hidden text-right text-sm sm:block">
+      <span className="hidden w-14 justify-end text-[15px] sm:flex">
         <Delta value={row.delta} />
       </span>
-      <span className="hidden justify-end sm:flex">
-        {row.spark ? (
+      {row.spark && (
+        <span className="hidden sm:block">
           <Sparkline values={row.spark} label={`${row.user.displayName}'s last 7 days`} />
-        ) : (
-          <span className="text-xs text-muted">hidden</span>
-        )}
+        </span>
+      )}
+      <span className="display w-13 shrink-0 text-right text-xl">
+        {row.cs == null ? <span className="text-muted">–</span> : row.cs.toFixed(1)}
       </span>
     </li>
   );
 }
 
+/** How far the next place is: the one line that makes you want to do one more block. */
+function Chase({
+  rows,
+  me,
+  live,
+}: {
+  rows: readonly LeaderboardRowDto[];
+  me: LeaderboardRowDto;
+  live: boolean;
+}) {
+  let head: string | null = null;
+  if (me.rank == null) {
+    const left = RANK_MIN_DAYS - me.activeDays;
+    if (left > 0) head = `${left} more full ${left === 1 ? 'day' : 'days'} and you get a place here.`;
+  } else if (me.cs != null) {
+    const i = rows.findIndex((r) => r.me);
+    const other = i > 0 ? rows[i - 1] : rows[i + 1];
+    if (i < 0 || other?.cs == null) return null;
+    const gap = Math.abs(other.cs - me.cs);
+    const name = firstName(other);
+    head =
+      gap < 0.05
+        ? `You and ${name} are level.`
+        : i === 0
+          ? `You're first. ${name} is ${points(gap)} behind.`
+          : `You're ${points(gap)} behind ${name}.`;
+  }
+  if (!head) return null;
+  return (
+    <p className="rounded-2xl border-2 border-accent-edge bg-accent-soft px-4 py-3">
+      <b>{head}</b> {live && 'Every block you finish today counts.'}
+    </p>
+  );
+}
+
 /**
- * A full leaderboard: header, rows (50 at a time), and your own row pinned to the bottom of the
- * screen whenever it isn't visible (scrolled away, or on a later page).
+ * A full leaderboard: the first three on steps, the rows (50 at a time), and your own row pinned to the
+ * bottom of the screen whenever it isn't visible (scrolled away, or on a later page).
  */
-export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNode }) {
+export function Board({ args, empty }: { args: BoardArgs; empty?: ReactNode }) {
   const q = useInfiniteQuery({
     queryKey: ck.board(args),
     queryFn: ({ pageParam }) => communityApi.board(args, pageParam),
@@ -93,33 +120,33 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 60_000,
   });
-  const listRef = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [meVisible, setMeVisible] = useState(true);
   const first = q.data?.pages[0];
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
   const meLoaded = rows.some((r) => r.me);
+  const podium = rows.length > 2 && rows[2]!.rank != null ? 3 : 0;
+  const listed = rows.slice(podium);
 
   useEffect(() => {
-    const el = listRef.current?.querySelector('[data-me]');
+    const el = box.current?.querySelector('[data-me]');
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => setMeVisible(e!.isIntersecting), { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
   }, [q.data]);
 
-  if (q.isLoading) return <div className="h-64 animate-pulse rounded-xl bg-line-2" aria-busy="true" />;
-  if (q.isError || !first)
-    return (
-      <p className="rounded-xl border border-line p-6 text-sm text-bad">Could not load the leaderboard.</p>
-    );
+  if (q.isLoading) return <div className="h-80 animate-pulse rounded-3xl bg-line-2" aria-busy="true" />;
+  if (q.isError || !first) return <p className="card p-5 text-bad">Could not load the leaderboard.</p>;
 
-  const showPinned = first.me && (!meLoaded || !meVisible);
+  const onPodium = rows.slice(0, podium).some((r) => r.me);
+  const pinned = first.me && !onPodium && (!meLoaded || !meVisible);
   return (
-    <div className="space-y-3">
+    <div ref={box} className="space-y-4">
       {first.notListed && (
-        <p role="status" className="rounded-xl border border-accent-edge/60 bg-accent-soft px-4 py-3 text-sm">
+        <p role="status" className="rounded-2xl border-2 border-accent-edge bg-accent-soft px-4 py-3">
           {first.notListed === 'unverified' ? (
-            "You're not on this board yet: confirm your email first (see the banner at the top)."
+            "You're not on this board yet: confirm your email first (see the note at the top)."
           ) : (
             <>
               You're not on this board, because only people who share with everyone are.{' '}
@@ -130,31 +157,16 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
           )}
         </p>
       )}
-      {rows.length === 0 ? (
-        (empty ?? <p className="card p-6 text-center text-muted">Nobody here yet.</p>)
-      ) : (
-        <div className="overflow-hidden card">
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line-2 px-3 py-2 text-xs font-medium text-muted sm:grid-cols-[2.5rem_1fr_4.5rem_3.5rem_4rem_4.5rem]"
-          >
-            <span className="text-center">#</span>
-            <span>Person</span>
-            <span className="text-right" title="Consistency Score">
-              Score
-            </span>
-            <span className="hidden text-right sm:block">Streak</span>
-            <span className="hidden text-right sm:block" title="Change since the last period">
-              Change
-            </span>
-            <span className="hidden text-right sm:block">7 days</span>
-          </div>
-          <ul ref={listRef} aria-label="Leaderboard" className="divide-y divide-line-2">
-            {rows.map((r) => (
-              <BoardRow key={r.user.id} row={r} />
-            ))}
-          </ul>
-        </div>
+      {rows.length === 0
+        ? (empty ?? <Empty title="Nobody here yet" mood="sleepy" />)
+        : podium > 0 && <Podium rows={rows.slice(0, podium)} />}
+      {first.me && rows.length > 1 && <Chase rows={rows} me={first.me} live={args.period !== 'all'} />}
+      {listed.length > 0 && (
+        <ul aria-label="Leaderboard" className="card divide-y-2 divide-line-2 overflow-hidden">
+          {listed.map((r) => (
+            <BoardRow key={r.user.id} row={r} />
+          ))}
+        </ul>
       )}
       {rows.length > 0 && rows.every((r) => r.me) && empty}
       {q.hasNextPage && (
@@ -164,16 +176,19 @@ export function Board({ args, empty }: { args: BoardArgs; empty?: React.ReactNod
           </Button>
         </div>
       )}
-      {showPinned && first.me && (
-        <ul aria-label="Your position" className="sticky bottom-18 z-[5] md:bottom-4">
+      {pinned && first.me && (
+        <ul aria-label="Your position" className="sticky bottom-24 z-[5] md:bottom-4">
           <BoardRow row={first.me} pinned />
         </ul>
       )}
-      <p className="text-xs text-muted">
-        Score = 70% your average day score + 30% how many days you showed up. A day counts when it has at
-        least 4 hours planned or 5 items. You need {RANK_MIN_DAYS} counted days to get a rank. Updated{' '}
-        {new Date(first.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
-      </p>
+      <More label="How points work">
+        <p className="max-w-xl text-[15px] text-muted">
+          70% is your average day score, 30% is how many days you showed up. A day counts when it has at least
+          4 hours planned or 5 items, and you need {RANK_MIN_DAYS} of those to get a place. Weeks start on
+          Monday in your own time zone. Updated{' '}
+          {new Date(first.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
+        </p>
+      </More>
     </div>
   );
 }

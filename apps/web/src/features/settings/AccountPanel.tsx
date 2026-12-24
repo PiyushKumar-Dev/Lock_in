@@ -24,11 +24,11 @@ function EmailCard() {
       <p className="text-sm">
         {user.email}{' '}
         {user.emailVerified ? (
-          <span className="ml-1 rounded-md bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
+          <span className="ml-1 rounded-lg bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
             Confirmed
           </span>
         ) : (
-          <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-warn">
+          <span className="ml-1 rounded-lg bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
             Not confirmed
           </span>
         )}
@@ -182,7 +182,7 @@ function DeleteCard() {
 
 export function AccountPanel() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <EmailCard />
       <PasswordCard />
       <DeleteCard />

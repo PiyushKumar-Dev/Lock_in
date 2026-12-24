@@ -23,7 +23,7 @@ export function PrivacyPanel() {
   const p = user.privacy;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card title="Who can see your progress">
         <SharingChoice />
       </Card>
@@ -31,23 +31,23 @@ export function PrivacyPanel() {
         title="What they can see"
         intro="Your health data (meals, workouts, body), notes and tasks are never shared."
       >
-        <ul className="divide-y divide-line-2">
+        <ul className="divide-y-2 divide-line-2">
           {TOGGLES.map(([key, label]) => (
-            <li key={key} className="flex items-center justify-between gap-4 py-2.5">
-              <span className="text-sm">{label}</span>
+            <li key={key} className="flex items-center justify-between gap-4 py-3">
+              <span className="font-semibold">{label}</span>
               <button
                 role="switch"
                 aria-checked={p[key]}
                 aria-label={label}
                 onClick={() => save.mutate({ [key]: !p[key] })}
                 className={cn(
-                  'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                  p[key] ? 'bg-accent' : 'bg-line',
+                  'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                  p[key] ? 'bg-good' : 'bg-steel',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform',
+                    'absolute top-0.5 left-0.5 size-6 rounded-full bg-white transition-transform',
                     p[key] && 'translate-x-5',
                   )}
                 />

@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   addDays,
   mondayOf,
@@ -16,15 +14,18 @@ import { healthApi, hk } from '../../api/health';
 import { newId } from '../../api/planning';
 import { useToast } from '../../components/feedback/Toast';
 import { Button } from '../../components/ui/Button';
-import { DateNav, useDateParam } from '../../components/ui/DateNav';
+import { TrendLine } from '../../components/ui/Charts';
+import { Check } from '../../components/ui/Check';
+import { Segments } from '../../components/ui/Choice';
 import { EditableNumber, EditableText } from '../../components/ui/Editable';
+import { Facts } from '../../components/ui/Facts';
+import { IconButton } from '../../components/ui/IconButton';
+import { More } from '../../components/ui/More';
 import { cn } from '../../lib/cn';
-import { longDate, relDay, shortDate, todayFor } from '../../lib/dates';
+import { shortDate, todayFor } from '../../lib/dates';
+import { useDateParam } from '../../lib/useDateParam';
 import { useSyncedDoc } from '../../lib/useSyncedDoc';
-import { ReadoutCard } from '../today/Readout';
-
-const field = 'field h-10! rounded-xl! px-2.5!';
-const xBtn = 'grid size-8 place-items-center rounded-md text-muted hover:bg-bad/10 hover:text-bad';
+import { Amount } from './Amount';
 
 function useFail() {
   const toast = useToast();
@@ -35,8 +36,7 @@ function useFail() {
 export function WorkoutsPage() {
   const { user } = useAuth();
   const today = todayFor(user?.timezone);
-  const [params, setParams] = useSearchParams();
-  const [date, setDate] = useDateParam(params, setParams, today);
+  const [date] = useDateParam(today);
   const qc = useQueryClient();
   const monday = mondayOf(date);
   const sunday = addDays(monday, 6);
@@ -56,8 +56,6 @@ export function WorkoutsPage() {
   const routines = useQuery({ queryKey: hk.routines, queryFn: healthApi.routines });
   const bodyFrom = addDays(today, -730);
   const body = useQuery({ queryKey: hk.body, queryFn: () => healthApi.body(bodyFrom, addDays(today, 1)) });
-  const [pick, setPick] = useState('');
-  const routine = routines.data?.find((r) => r.id === pick) ?? routines.data?.[0];
 
   const entries = w.doc.entries;
   const patch = (id: string, p: Partial<WorkoutEntryDto>) =>
@@ -84,126 +82,94 @@ export function WorkoutsPage() {
   const lastWeight = [...rows].reverse().find((b) => b.weight != null);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted">{relDay(date, today) ?? 'Workouts'}</p>
-          <h1 className="text-xl sm:text-3xl">{longDate(date)}</h1>
-        </div>
-        <DateNav date={date} today={today} onChange={setDate} />
-      </header>
+    <div className="max-w-4xl space-y-5">
+      <Facts
+        label="Workout summary"
+        items={[
+          { label: 'Done this day', value: liveDone.length, sub: `of ${entries.length}` },
+          { label: 'Days this week', value: workoutDays, sub: 'of 7' },
+          { label: 'Time this week', value: `${minutes} min` },
+          {
+            label: 'Waist',
+            value: lastWaist ? `${lastWaist.waist} cm` : '–',
+            sub: lastWaist ? shortDate(lastWaist.date) : undefined,
+          },
+          {
+            label: 'Weight',
+            value: lastWeight ? `${lastWeight.weight} kg` : '–',
+            sub: lastWeight ? shortDate(lastWeight.date) : undefined,
+          },
+        ]}
+      />
 
-      <section aria-label="Workout summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <ReadoutCard label="Done this day" value={liveDone.length} sub={`of ${entries.length}`} />
-        <ReadoutCard label="Workout days this week" value={workoutDays} sub="of 7" />
-        <ReadoutCard label="Minutes this week" value={minutes} sub="min" />
-        <ReadoutCard
-          label="Waist"
-          value={lastWaist ? `${lastWaist.waist} cm` : '–'}
-          sub={lastWaist ? shortDate(lastWaist.date) : 'not measured'}
-        />
-        <ReadoutCard
-          label="Weight"
-          value={lastWeight ? `${lastWeight.weight} kg` : '–'}
-          sub={lastWeight ? shortDate(lastWeight.date) : 'not measured'}
-        />
-      </section>
-
-      <section className="card p-4 sm:p-5">
-        <h2 className="mb-3 display text-xl">Workout {date === today ? 'today' : `on ${shortDate(date)}`}</h2>
-        {!!routines.data?.length && (
-          <div className="mb-3 flex flex-wrap gap-2">
-            <select
-              aria-label="Routine"
-              value={routine?.id ?? ''}
-              onChange={(e) => setPick(e.target.value)}
-              className={`${field} h-10`}
-            >
-              {routines.data.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-            <Button
-              onClick={() => routine && add(routine.items.map((i) => ({ name: i.name, detail: i.detail })))}
-            >
-              Add this routine
-            </Button>
-          </div>
-        )}
+      <section className="card space-y-4 p-5 sm:p-6">
+        <h2 className="display text-xl">Workout</h2>
         {w.isLoading ? (
-          <div className="h-20 animate-pulse rounded-lg bg-line-2" />
+          <div className="h-20 animate-pulse rounded-2xl bg-line-2" />
         ) : entries.length === 0 ? (
-          <p className="text-sm text-muted">Nothing logged yet. Add a routine or a single exercise.</p>
+          <p className="text-muted">Nothing here yet. Add a routine or one exercise.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  <th className="w-12 pb-2 font-medium">Done</th>
-                  <th className="pb-2 font-medium">Exercise</th>
-                  <th className="pb-2 font-medium">Sets and reps</th>
-                  <th className="pb-2 text-right font-medium">Minutes</th>
-                  <th className="sr-only">Delete</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e) => (
-                  <tr key={e.id} className={cn('border-t border-line-2', e.done && 'text-muted')}>
-                    <td className="py-1">
-                      <input
-                        type="checkbox"
-                        checked={e.done}
-                        onChange={(ev) => patch(e.id, { done: ev.target.checked })}
-                        aria-label={`Mark ${e.name || 'exercise'} done`}
-                        className="size-5 accent-[var(--accent-edge)]"
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <EditableText
-                        label="Exercise"
-                        value={e.name}
-                        placeholder="Exercise"
-                        onCommit={(name) => patch(e.id, { name })}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <EditableText
-                        label="Sets and reps"
-                        value={e.detail}
-                        placeholder="e.g. 3 × 12"
-                        onCommit={(detail) => patch(e.id, { detail })}
-                      />
-                    </td>
-                    <td className="w-24 py-1 pr-2">
-                      <EditableNumber
-                        label="Minutes"
-                        value={e.minutes}
-                        step={5}
-                        onCommit={(minutes) => patch(e.id, { minutes })}
-                      />
-                    </td>
-                    <td className="w-10 text-right">
-                      <button
-                        onClick={() =>
-                          w.update((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== e.id) }))
-                        }
-                        aria-label={`Delete ${e.name || 'exercise'}`}
-                        className={xBtn}
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul aria-label="Exercises" className="divide-y-2 divide-line-2">
+            {entries.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-x-1 py-1.5 sm:flex-nowrap">
+                <Check
+                  checked={e.done}
+                  onChange={(done) => patch(e.id, { done })}
+                  label={`Mark ${e.name || 'exercise'} done`}
+                  className="-ml-1.5"
+                />
+                <EditableText
+                  label="Exercise"
+                  value={e.name}
+                  placeholder="Exercise"
+                  onCommit={(name) => patch(e.id, { name })}
+                  className={cn(
+                    'w-auto! flex-1 basis-[calc(100%-6rem)] font-bold sm:basis-auto',
+                    e.done && 'text-muted',
+                  )}
+                />
+                <IconButton
+                  icon="cross"
+                  danger
+                  label={`Delete ${e.name || 'exercise'}`}
+                  onClick={() => w.update((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== e.id) }))}
+                  className="sm:order-last"
+                />
+                <EditableText
+                  label="Sets and reps"
+                  value={e.detail}
+                  placeholder="3 × 12"
+                  onCommit={(detail) => patch(e.id, { detail })}
+                  className="ml-8 w-auto! flex-1 basis-20 sm:ml-0 sm:max-w-40"
+                />
+                <Amount unit="min">
+                  <EditableNumber
+                    label="Minutes"
+                    value={e.minutes}
+                    step={5}
+                    onCommit={(minutes) => patch(e.id, { minutes })}
+                  />
+                </Amount>
+              </li>
+            ))}
+          </ul>
         )}
-        <Button variant="secondary" className="mt-3" onClick={() => add([{}])}>
-          Add an exercise
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {routines.data?.map((r) => (
+            <Button
+              key={r.id}
+              variant="secondary"
+              disabled={!r.items.length}
+              aria-label={`Add the routine ${r.name}`}
+              onClick={() => add(r.items.map((i) => ({ name: i.name, detail: i.detail })))}
+            >
+              {r.name}
+            </Button>
+          ))}
+          <Button variant="secondary" onClick={() => add([{}])}>
+            Add an exercise
+          </Button>
+        </div>
       </section>
 
       <BodySection rows={rows} date={date} loading={body.isLoading} />
@@ -224,138 +190,74 @@ function BodySection({ rows, date, loading }: { rows: BodyDto[]; date: string; l
     onSettled: refresh,
   });
   const remove = useMutation({ mutationFn: healthApi.deleteBody, onError: fail, onSettled: refresh });
-  const pts = rows.filter((r) => r[series] != null).map((r) => ({ ...r, label: shortDate(r.date) }));
+  const points = rows.flatMap((r) => {
+    const value = r[series];
+    return value == null ? [] : [{ date: r.date, label: shortDate(r.date), value }];
+  });
   const unit = series === 'waist' ? 'cm' : 'kg';
   const has = rows.some((r) => r.date === date);
 
   return (
-    <section className="card p-4 sm:p-5">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="display text-xl">Body measurements</h2>
-        <div role="group" aria-label="Chart" className="inline-flex rounded-lg border border-line p-0.5">
-          {(['waist', 'weight'] as const).map((k) => (
-            <button
-              key={k}
-              aria-pressed={series === k}
-              onClick={() => setSeries(k)}
-              className={cn(
-                'h-8 rounded-md px-3 text-sm font-medium capitalize text-muted',
-                series === k ? 'bg-selected text-on-selected' : 'hover:bg-line-2',
-              )}
-            >
-              {k}
-            </button>
-          ))}
-        </div>
+    <section className="card space-y-4 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="display text-xl">Body</h2>
+        <Segments
+          label="Chart"
+          options={[
+            { value: 'waist', label: 'Waist' },
+            { value: 'weight', label: 'Weight' },
+          ]}
+          value={series}
+          onChange={setSeries}
+          className="bg-paper!"
+        />
       </div>
       {loading ? (
-        <div className="h-40 animate-pulse rounded-lg bg-line-2" />
-      ) : pts.length < 2 ? (
-        <p className="py-4 text-sm text-muted">
-          Log your {series} once a week. A trend line appears after two measurements.
+        <div className="h-40 animate-pulse rounded-2xl bg-line-2" />
+      ) : points.length < 2 ? (
+        <p className="text-muted">
+          Measure your {series} once a week. The line shows up after two measurements.
         </p>
       ) : (
-        <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={pts} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
-              <CartesianGrid vertical={false} stroke="var(--line-2)" />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={{ stroke: 'var(--line)' }}
-                tick={{ fill: 'var(--muted)', fontSize: 11 }}
-                minTickGap={24}
-              />
-              <YAxis
-                domain={['dataMin - 1', 'dataMax + 1']}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: 'var(--muted)', fontSize: 11 }}
-                allowDecimals={false}
-              />
-              <Tooltip
-                isAnimationActive={false}
-                content={(p) => {
-                  const r = p.active ? (p.payload?.[0]?.payload as BodyDto | undefined) : undefined;
-                  return r ? (
-                    <div className="rounded-xl border-2 border-line bg-surface px-3 py-2 text-sm shadow-lg">
-                      <p className="font-semibold text-ink">{shortDate(r.date)}</p>
-                      <p className="text-ink">
-                        {r[series]} {unit}
-                      </p>
-                    </div>
-                  ) : null;
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey={series}
-                stroke="var(--chart-bar)"
-                strokeWidth={2}
-                dot={{ r: 4, fill: 'var(--chart-bar)', stroke: 'var(--surface)', strokeWidth: 2 }}
-                activeDot={{ r: 6, stroke: 'var(--surface)', strokeWidth: 2 }}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <TrendLine label={series === 'waist' ? 'Waist' : 'Weight'} points={points} unit={unit} />
       )}
       {rows.length > 0 && (
-        <table className="mt-3 w-full max-w-md text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-1 font-medium">Date</th>
-              <th className="pb-1 text-right font-medium">Waist (cm)</th>
-              <th className="pb-1 text-right font-medium">Weight (kg)</th>
-              <th className="sr-only">Delete</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...rows].reverse().map((b) => (
-              <tr key={b.date} className="border-t border-line-2">
-                <td className="py-1">
-                  {shortDate(b.date)} {b.date.slice(0, 4)}
-                </td>
-                <td className="w-28 py-1">
-                  <EditableNumber
-                    label="Waist in cm"
-                    value={b.waist}
-                    max={400}
-                    decimals={1}
-                    step={0.5}
-                    onCommit={(waist) => put.mutate({ d: b.date, b: { waist, weight: b.weight } })}
-                  />
-                </td>
-                <td className="w-28 py-1">
-                  <EditableNumber
-                    label="Weight in kg"
-                    value={b.weight}
-                    max={700}
-                    decimals={1}
-                    step={0.5}
-                    onCommit={(weight) => put.mutate({ d: b.date, b: { waist: b.waist, weight } })}
-                  />
-                </td>
-                <td className="w-10 text-right">
-                  <button
-                    onClick={() => remove.mutate(b.date)}
-                    aria-label={`Delete measurement ${b.date}`}
-                    className={xBtn}
-                  >
-                    ×
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul aria-label="Measurements" className="max-h-80 divide-y-2 divide-line-2 overflow-y-auto">
+          {[...rows].reverse().map((b) => (
+            <li key={b.date} className="flex items-center gap-1 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-bold">{shortDate(b.date)}</span>
+              <Amount unit="cm">
+                <EditableNumber
+                  label="Waist in cm"
+                  value={b.waist}
+                  max={400}
+                  decimals={1}
+                  step={0.5}
+                  onCommit={(waist) => put.mutate({ d: b.date, b: { waist, weight: b.weight } })}
+                />
+              </Amount>
+              <Amount unit="kg">
+                <EditableNumber
+                  label="Weight in kg"
+                  value={b.weight}
+                  max={700}
+                  decimals={1}
+                  step={0.5}
+                  onCommit={(weight) => put.mutate({ d: b.date, b: { waist: b.waist, weight } })}
+                />
+              </Amount>
+              <IconButton
+                icon="cross"
+                danger
+                label={`Delete measurement ${b.date}`}
+                onClick={() => remove.mutate(b.date)}
+              />
+            </li>
+          ))}
+        </ul>
       )}
       {!has && (
-        <Button
-          variant="secondary"
-          className="mt-3"
-          onClick={() => put.mutate({ d: date, b: { waist: null, weight: null } })}
-        >
+        <Button variant="secondary" onClick={() => put.mutate({ d: date, b: { waist: null, weight: null } })}>
           Add a measurement for {shortDate(date)}
         </Button>
       )}
@@ -383,30 +285,28 @@ function Routines({ routines }: { routines: RoutineDto[] }) {
   const setItems = (r: RoutineDto, items: RoutineDto['items']) => patch.mutate({ id: r.id, p: { items } });
 
   return (
-    <details className="card p-4 sm:p-5">
-      <summary className="cursor-pointer font-semibold">Routines ({routines.length})</summary>
-      <p className="mt-2 text-sm text-muted">
-        A routine is a list of exercises you can add to any day in one click.
-      </p>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
+    <More label={`Your routines${routines.length ? ` (${routines.length})` : ''}`}>
+      <div className="card space-y-4 p-5 sm:p-6">
+        <p className="text-[15px] text-muted">
+          A routine is a list of exercises. Each one is a button above that adds all of them to the day.
+        </p>
         {routines.map((r) => (
-          <div key={r.id} className="rounded-lg border border-line p-3">
-            <div className="flex items-center gap-2">
+          <div key={r.id} className="border-t-2 border-line-2 pt-3">
+            <div className="flex items-center gap-1">
               <EditableText
                 label="Routine name"
                 value={r.name}
                 onCommit={(n) => n.trim() && patch.mutate({ id: r.id, p: { name: n } })}
-                className="font-semibold"
+                className="-ml-2 font-extrabold"
               />
-              <button
+              <IconButton
+                icon="trash"
+                danger
+                label={`Delete routine ${r.name}`}
                 onClick={() => remove.mutate(r.id)}
-                aria-label={`Delete routine ${r.name}`}
-                className={xBtn}
-              >
-                ×
-              </button>
+              />
             </div>
-            <ul className="mt-1 space-y-0.5">
+            <ul>
               {r.items.map((i) => (
                 <li key={i.id} className="flex items-center gap-1">
                   <EditableText
@@ -419,6 +319,7 @@ function Routines({ routines }: { routines: RoutineDto[] }) {
                         r.items.map((x) => (x.id === i.id ? { ...x, name: v } : x)),
                       )
                     }
+                    className="-ml-2"
                   />
                   <EditableText
                     label="Sets and reps"
@@ -430,52 +331,51 @@ function Routines({ routines }: { routines: RoutineDto[] }) {
                         r.items.map((x) => (x.id === i.id ? { ...x, detail: v } : x)),
                       )
                     }
-                    className="w-28"
+                    className="w-28!"
                   />
-                  <button
+                  <IconButton
+                    icon="cross"
+                    danger
+                    label={`Remove ${i.name || 'exercise'}`}
                     onClick={() =>
                       setItems(
                         r,
                         r.items.filter((x) => x.id !== i.id),
                       )
                     }
-                    aria-label={`Remove ${i.name || 'exercise'}`}
-                    className={xBtn}
-                  >
-                    ×
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
             <Button
               variant="ghost"
-              className="mt-1 h-8 px-2"
+              className="-ml-4 text-muted"
               onClick={() => setItems(r, [...r.items, { id: newId(), name: '', detail: '' }])}
             >
-              + Add an exercise
+              Add an exercise
             </Button>
           </div>
         ))}
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim()) add.mutate({ name, items: [] });
+          }}
+        >
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="New routine, e.g. Push day"
+            aria-label="New routine name"
+            maxLength={60}
+            className="field flex-1"
+          />
+          <Button type="submit" className="h-11!" loading={add.isPending} disabled={!name.trim()}>
+            Add
+          </Button>
+        </form>
       </div>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) add.mutate({ name, items: [] });
-        }}
-      >
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="New routine, e.g. Push day"
-          aria-label="New routine name"
-          maxLength={60}
-          className={`${field} h-10 flex-1`}
-        />
-        <Button type="submit" loading={add.isPending} disabled={!name.trim()}>
-          New routine
-        </Button>
-      </form>
-    </details>
+    </More>
   );
 }

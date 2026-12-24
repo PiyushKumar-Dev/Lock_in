@@ -93,25 +93,10 @@
   --selected: var(--accent); /* chosen tabs, chips and options */
   --on-selected: var(--on-accent);
   --accent-soft: color-mix(in oklab, var(--accent) 24%, var(--surface));
-  /* one-hue sequential ramp for calendars and heatmaps; --heat-ink-N is the text on that step */
-  --heat-0: var(--line-2);
-  --heat-1: color-mix(in oklab, var(--accent) 45%, var(--surface));
-  --heat-2: var(--accent);
-  --heat-3: var(--accent-edge);
-  --heat-4: color-mix(in oklab, var(--accent-edge) 58%, #000);
-  --heat-ink-3: #101418;
-  --heat-ink-4: #ffffff;
-  --chart-bar: color-mix(in oklab, var(--accent-edge) 86%, #000);
 }
 .dark,
 .dark [data-lock] {
   --accent-soft: color-mix(in oklab, var(--accent) 15%, var(--surface));
-  --heat-1: color-mix(in oklab, var(--accent-edge) 32%, var(--surface));
-  --heat-2: color-mix(in oklab, var(--accent-edge) 62%, var(--surface));
-  --heat-3: var(--accent-edge);
-  --heat-4: var(--accent);
-  --heat-ink-4: #101418;
-  --chart-bar: var(--accent);
 }
 
 @theme inline {

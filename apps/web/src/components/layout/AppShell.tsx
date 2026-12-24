@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn';
 import { useOnline } from '../../lib/offline';
 import { useWide } from '../../lib/useWide';
 import { GoalCelebration } from '../celebrate/GoalCelebration';
+import { EarnedLock } from '../lock/EarnedLock';
 import { PhoneBar } from './PhoneBar';
 import { RunningTimer } from './RunningTimer';
 import { SideMenu } from './SideMenu';
@@ -82,6 +83,7 @@ export function AppShell() {
         </>
       )}
       <GoalCelebration />
+      {user && <EarnedLock key={user.id} userId={user.id} />}
     </div>
   );
 }

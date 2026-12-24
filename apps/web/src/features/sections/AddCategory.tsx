@@ -49,7 +49,7 @@ export function AddCategory({
         placeholder="e.g. Painting"
         className="field flex-1"
       />
-      <Button type="submit" loading={add.isPending} disabled={!name.trim()}>
+      <Button type="submit" className="h-11!" loading={add.isPending} disabled={!name.trim()}>
         Add
       </Button>
       {onCancel && (

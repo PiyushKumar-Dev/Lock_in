@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { BlockDto, BlockPatch, BlockStatus, BlockTiming, CategoryDto } from '@lockin/shared';
 import { Button } from '../../components/ui/Button';
 import { Chips, type Option } from '../../components/ui/Choice';
 import { EditableNumber, EditableText, TimeInput } from '../../components/ui/Editable';
 import { Icon } from '../../components/ui/Icon';
+import { BOX, Part } from '../../components/ui/Part';
 import { Sheet } from '../../components/ui/Sheet';
 
 const LENGTHS: Option<number>[] = [15, 30, 45, 60, 90, 120].map((m) => ({
@@ -17,19 +18,6 @@ const STATUS: Option<BlockStatus>[] = [
   { value: 'partial', label: 'Partly' },
   { value: 'missed', label: 'Missed' },
 ];
-
-const box = 'field h-11! rounded-xl!';
-
-function Part({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <p aria-hidden="true" className="text-sm font-bold text-muted">
-        {label}
-      </p>
-      {children}
-    </div>
-  );
-}
 
 /** What happened to the minutes, in words. Empty while there is nothing to say. */
 function TimeNote({ t }: { t: BlockTiming }) {
@@ -79,7 +67,7 @@ export function BlockSheet({
             label="Block title"
             placeholder="What are you doing?"
             maxLength={120}
-            className={box}
+            className={BOX}
           />
         </Part>
 
@@ -95,7 +83,7 @@ export function BlockSheet({
               value={block.plannedMin}
               onCommit={(plannedMin) => onPatch({ plannedMin })}
               label="Planned minutes"
-              className={`${box} w-20!`}
+              className={`${BOX} w-20!`}
             />
           </div>
         </Part>
@@ -106,15 +94,15 @@ export function BlockSheet({
               value={block.fixedStart}
               onCommit={(fixedStart) => onPatch({ fixedStart })}
               label="Clock time"
-              className={box}
+              className={BOX}
             />
           </Part>
-          <Part label="Section">
+          <Part label="Category">
             <select
-              aria-label="Section"
+              aria-label="Category"
               value={block.categoryId ?? ''}
               onChange={(e) => onPatch({ categoryId: e.target.value || null })}
-              className={`${box} w-full`}
+              className={`${BOX} w-full`}
             >
               <option value="">None</option>
               {categories.map((c) => (
@@ -141,7 +129,7 @@ export function BlockSheet({
                 onCommit={(actualMin) => onPatch({ actualMin })}
                 label="Actual minutes"
                 placeholder={String(block.plannedMin ?? '')}
-                className={`${box} w-20!`}
+                className={`${BOX} w-20!`}
               />
               min
             </label>
@@ -157,7 +145,7 @@ export function BlockSheet({
               label="Notes"
               placeholder="Anything to remember for this block"
               maxLength={1000}
-              className={box}
+              className={BOX}
             />
           </Part>
         ) : null}

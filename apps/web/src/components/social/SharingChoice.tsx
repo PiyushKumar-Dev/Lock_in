@@ -30,8 +30,8 @@ export function SharingChoice() {
           <label
             key={value}
             className={cn(
-              'flex cursor-pointer gap-3 rounded-lg border p-3',
-              on ? 'border-ink bg-accent-soft' : 'border-line',
+              'flex cursor-pointer gap-3 rounded-2xl border-2 p-3.5',
+              on ? 'border-accent-edge bg-accent-soft' : 'border-line hover:border-steel',
             )}
           >
             <input
@@ -41,11 +41,11 @@ export function SharingChoice() {
               checked={on}
               disabled={save.isPending}
               onChange={() => save.mutate({ profile: value })}
-              className="mt-1 accent-[var(--accent-edge)]"
+              className="mt-0.5 size-4.5 shrink-0 accent-[var(--accent-edge)]"
             />
             <span>
-              <span className="block text-sm font-medium">{label}</span>
-              <span className="block text-xs text-muted">{help}</span>
+              <span className="block font-bold">{label}</span>
+              <span className="block text-sm text-muted">{help}</span>
             </span>
           </label>
         );

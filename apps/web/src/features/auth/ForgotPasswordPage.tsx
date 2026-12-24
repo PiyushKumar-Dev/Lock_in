@@ -36,7 +36,7 @@ export function ForgotPasswordPage() {
       title="Reset your password"
       subtitle="We'll email you a 6-digit code that works for 30 minutes."
       footer={
-        <Link to="/login" className="font-medium text-ink underline-offset-4 hover:underline">
+        <Link to="/login" className="textlink text-ink">
           Back to sign in
         </Link>
       }
@@ -51,7 +51,7 @@ export function ForgotPasswordPage() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <Button type="submit" full loading={isSubmitting}>
+        <Button type="submit" full className="h-12! text-[17px]!" loading={isSubmitting}>
           Send code
         </Button>
       </form>

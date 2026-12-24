@@ -90,7 +90,7 @@ export function ResetPasswordPage() {
           error={errors.confirm?.message}
           {...register('confirm')}
         />
-        <Button type="submit" full loading={isSubmitting}>
+        <Button type="submit" full className="h-12! text-[17px]!" loading={isSubmitting}>
           Save password
         </Button>
         <p className="text-sm text-muted">

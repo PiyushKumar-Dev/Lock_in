@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, mondayOf } from '@lockin/shared';
 import { trackingApi, tk } from '../../api/tracking';
-import { MiniLock } from '../../components/ui/Icon';
+import { DayMark } from '../../components/lock/DayMark';
 import { cn } from '../../lib/cn';
 import { longDate, weekdayShort } from '../../lib/dates';
 
@@ -81,28 +81,14 @@ export function WeekStrip({
               >
                 {weekdayShort(x.d).slice(0, 1)}
               </span>
-              <span
-                className={cn(
-                  'grid size-9.5 place-items-center rounded-[0.8rem] border-[2.5px] text-sm font-extrabold',
-                  x.locked ? 'bg-accent text-on-accent' : 'bg-surface',
-                  x.d === date
-                    ? 'border-ink'
-                    : x.locked
-                      ? 'border-accent-edge'
-                      : free
-                        ? 'border-dashed border-accent-edge'
-                        : 'border-line group-hover:border-steel',
-                  !x.locked && x.d !== today && 'text-muted',
-                )}
-              >
-                {x.locked ? (
-                  <MiniLock className="size-5" />
-                ) : x.score != null ? (
-                  x.score
-                ) : x.d > today && x.planned ? (
-                  <span className="size-2 rounded-full bg-steel" />
-                ) : null}
-              </span>
+              <DayMark
+                score={x.score}
+                locked={x.locked}
+                free={free}
+                planned={x.d > today && x.planned}
+                chosen={x.d === date}
+                strong={x.d === today}
+              />
             </button>
           </Fragment>
         );

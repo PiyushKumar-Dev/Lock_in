@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { Chips } from '../../components/ui/Choice';
 import { EditableNumber, EditableText } from '../../components/ui/Editable';
 import { Icon } from '../../components/ui/Icon';
+import { BOX, Part } from '../../components/ui/Part';
 import { Sheet } from '../../components/ui/Sheet';
 import { Tick } from '../../components/ui/Tick';
 import { cn } from '../../lib/cn';
@@ -110,8 +111,6 @@ export function TaskRow({
   );
 }
 
-const box = 'field h-11! rounded-xl!';
-
 function TaskSheet({
   task,
   today,
@@ -126,26 +125,19 @@ function TaskSheet({
   onClose: () => void;
 }) {
   const closed = task.done || task.missed;
-  const label = 'text-sm font-bold text-muted';
   return (
     <Sheet title={task.title} onClose={onClose}>
       <div className="space-y-5">
-        <div className="space-y-2">
-          <p aria-hidden="true" className={label}>
-            What
-          </p>
+        <Part label="What">
           <EditableText
             label="Task title"
             value={task.title}
             onCommit={(title) => title.trim() && onPatch({ title })}
-            className={box}
+            className={BOX}
             maxLength={200}
           />
-        </div>
-        <div className="space-y-2">
-          <p aria-hidden="true" className={label}>
-            When
-          </p>
+        </Part>
+        <Part label="When">
           <div className="flex flex-wrap items-center gap-2">
             <Chips
               label="When"
@@ -162,26 +154,20 @@ function TaskSheet({
               aria-label="Due date"
               value={task.due ?? ''}
               onChange={(e) => onPatch({ due: e.target.value || null })}
-              className={box}
+              className={BOX}
             />
           </div>
           <p className="text-sm text-muted">It counts for the score of that day.</p>
-        </div>
-        <div className="space-y-2">
-          <p aria-hidden="true" className={label}>
-            Priority
-          </p>
+        </Part>
+        <Part label="Priority">
           <Chips
             label="Priority"
             options={([1, 2, 3] as const).map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
             value={task.priority}
             onChange={(priority) => onPatch({ priority })}
           />
-        </div>
-        <div className="space-y-2">
-          <p aria-hidden="true" className={label}>
-            List
-          </p>
+        </Part>
+        <Part label="List">
           <Chips
             label="List"
             options={TASK_SCOPES.map((s) => ({ value: s, label: SCOPE_LABEL[s] }))}
@@ -196,11 +182,11 @@ function TaskSheet({
                 value={task.budget}
                 onCommit={(budget) => onPatch({ budget })}
                 max={1e9}
-                className={cn(box, 'w-32!')}
+                className={cn(BOX, 'w-32!')}
               />
             </label>
           )}
-        </div>
+        </Part>
         <div className="flex items-center justify-between border-t-2 border-line-2 pt-3">
           <Button
             variant="ghost"

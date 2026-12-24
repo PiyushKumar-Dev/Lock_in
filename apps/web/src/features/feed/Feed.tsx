@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { REACTIONS, type FeedEventDto, type Paginated, type ReactionEmoji } from '@lockin/shared';
 import { communityApi, ck, type FeedArgs } from '../../api/community';
 import { Avatar } from '../../components/social/Avatar';
 import { Button } from '../../components/ui/Button';
+import { Empty } from '../../components/ui/Empty';
 import { useToast } from '../../components/feedback/Toast';
 import { longDate, timeAgo } from '../../lib/dates';
 import { cn } from '../../lib/cn';
@@ -11,37 +13,31 @@ import { cn } from '../../lib/cn';
 const REACTION_NAME: Record<ReactionEmoji, string> = { '👏': 'Clap', '🔥': 'Fire', '💪': 'Strong' };
 
 /** What happened, in words. Payload shapes are listed on FeedEventDto. */
-export function describeEvent(e: FeedEventDto): { icon: string; text: React.ReactNode } {
+export function describeEvent(e: FeedEventDto): ReactNode {
   const p = e.payload;
   switch (e.type) {
     case 'perfect_day':
-      return { icon: '💯', text: <>had a 100% day on {longDate(String(p.date))}</> };
+      return <>finished everything on {longDate(String(p.date))}</>;
     case 'streak':
-      return { icon: '🔥', text: <>reached a {p.days}-day streak</> };
+      return <>locked {p.days} days in a row</>;
     case 'best_week':
-      return { icon: '🏆', text: <>set a new best week: {p.score}%</> };
+      return <>had a new best week: {p.score}%</>;
     case 'group_join':
-      return {
-        icon: '👋',
-        text: (
-          <>
-            joined{' '}
-            <Link to={`/groups/${String(p.groupId)}`} className="font-medium hover:underline">
-              {p.groupName}
-            </Link>
-          </>
-        ),
-      };
+      return (
+        <>
+          joined{' '}
+          <Link to={`/groups/${String(p.groupId)}`} className="font-bold text-ink hover:underline">
+            {p.groupName}
+          </Link>
+        </>
+      );
     case 'goal_achieved':
-      return {
-        icon: '🎯',
-        text: (
-          <>
-            achieved their main goal: <b className="font-medium">{p.title}</b>
-            {p.company && <> · {p.company}</>}
-          </>
-        ),
-      };
+      return (
+        <>
+          achieved their main goal: <b className="text-ink">{p.title}</b>
+          {p.company && <>, {p.company}</>}
+        </>
+      );
   }
 }
 
@@ -91,16 +87,17 @@ function Reactions({ event, args }: { event: FeedEventDto; args: FeedArgs }) {
         return (
           <button
             key={r}
+            type="button"
             aria-pressed={mine}
             aria-label={`${REACTION_NAME[r]}${n ? `, ${n}` : ''}`}
             onClick={() => m.mutate(mine ? null : r)}
             className={cn(
-              'flex h-8 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm tabular-nums transition-colors',
-              mine ? 'border-ink bg-accent-soft' : 'border-line hover:bg-line-2',
+              'flex h-10 min-w-13 items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 text-lg transition-[scale] active:scale-90',
+              mine ? 'border-accent-edge bg-accent-soft' : 'border-line hover:border-steel',
             )}
           >
             <span aria-hidden="true">{r}</span>
-            {n > 0 && <span className="text-xs font-medium">{n}</span>}
+            {n > 0 && <span className="text-[15px] font-bold">{n}</span>}
           </button>
         );
       })}
@@ -108,53 +105,48 @@ function Reactions({ event, args }: { event: FeedEventDto; args: FeedArgs }) {
   );
 }
 
-export function Feed({ args, empty }: { args: FeedArgs; empty?: React.ReactNode }) {
+export function Feed({ args, empty }: { args: FeedArgs; empty?: ReactNode }) {
   const q = useInfiniteQuery({
     queryKey: ck.feed(args),
     queryFn: ({ pageParam }) => communityApi.feed(args, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  if (q.isLoading) return <div className="h-40 animate-pulse rounded-xl bg-line-2" aria-busy="true" />;
-  if (q.isError) return <p className="text-sm text-bad">Could not load activity.</p>;
+  if (q.isLoading) return <div className="h-40 animate-pulse rounded-3xl bg-line-2" aria-busy="true" />;
+  if (q.isError)
+    return <p className="card p-5 text-bad">Could not load the activity. Try again in a moment.</p>;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   if (!items.length)
     return (
       empty ?? (
-        <p className="card p-6 text-center text-muted">
-          Nothing yet. 100% days, streaks and goals show up here.
-        </p>
+        <Empty title="Quiet in here" mood="sleepy">
+          <p>Finished days, streaks and goals of your friends show up here.</p>
+        </Empty>
       )
     );
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-line-2 card">
-        {items.map((e) => {
-          const d = describeEvent(e);
-          return (
-            <li key={e.id} className="flex gap-3 p-4">
-              <Avatar name={e.user.displayName} url={e.user.avatarUrl} />
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm">
-                  <span aria-hidden="true" className="mr-1">
-                    {d.icon}
-                  </span>
-                  <Link to={`/u/${e.user.username}`} className="font-semibold hover:underline">
-                    {e.mine ? 'You' : e.user.displayName}
-                  </Link>{' '}
-                  {d.text}
-                  <span className="text-muted"> · {timeAgo(e.createdAt)}</span>
-                </p>
-                <Reactions event={e} args={args} />
-              </div>
-            </li>
-          );
-        })}
+      <ul aria-label="Activity" className="card divide-y-2 divide-line-2">
+        {items.map((e) => (
+          <li key={e.id} className="flex gap-3.5 p-4 sm:px-5">
+            <Avatar name={e.user.displayName} url={e.user.avatarUrl} lock={e.user.lock} />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <p className="leading-snug">
+                <Link to={`/u/${e.user.username}`} className="font-bold hover:underline">
+                  {e.mine ? 'You' : e.user.displayName}
+                </Link>{' '}
+                {describeEvent(e)}
+                <span className="block text-sm text-muted">{timeAgo(e.createdAt)}</span>
+              </p>
+              <Reactions event={e} args={args} />
+            </div>
+          </li>
+        ))}
       </ul>
       {q.hasNextPage && (
         <div className="text-center">
           <Button variant="secondary" loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-            Older
+            Show older
           </Button>
         </div>
       )}

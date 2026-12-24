@@ -77,10 +77,7 @@ function DaySettings() {
   });
 
   return (
-    <Card
-      title="Your day"
-      intro="When your day starts and what counts as a good day. Changing these re-scores your past days."
-    >
+    <Card title="Your day" intro="When your day starts, and how much of the plan locks it.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -92,15 +89,15 @@ function DaySettings() {
             {...register('dayStart')}
           />
           <TextField
-            label="Streak line (day score)"
+            label="Line to reach (%)"
             inputMode="numeric"
             error={errors.streakAt?.message}
-            hint="A day at or above this keeps your streak going."
+            hint="A day that reaches it is locked and counts for your streak."
             {...register('streakAt')}
           />
         </div>
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">Daily health targets (optional)</legend>
+          <legend className="mb-3 text-[15px] font-bold">Daily health targets (optional)</legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField
               label="Protein (g)"
@@ -165,10 +162,7 @@ function MainGoalSettings() {
   });
 
   return (
-    <Card
-      title="Main goal"
-      intro="The one big thing you're working towards. It sits at the top of every page with a countdown."
-    >
+    <Card title="Main goal" intro="The one big thing you're working towards. Today counts down to its date.">
       {goal?.done && (
         <Alert tone="success">
           Achieved{goal.doneAt ? ` on ${longDate(goal.doneAt.slice(0, 10))}` : ''}. Set a new goal or reopen
@@ -239,7 +233,7 @@ function MainGoalSettings() {
 
 export function DayGoalsPanel() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <DaySettings />
       <MainGoalSettings />
     </div>

@@ -1,36 +1,42 @@
 import { Link } from 'react-router-dom';
 import { addDays, mondayOf } from '@lockin/shared';
+import { cn } from '../../lib/cn';
 import { shortDate } from '../../lib/dates';
-import { heatStep } from '../../lib/score';
 
 const ROWS = ['Mon', '', 'Wed', '', 'Fri', '', ''];
-const LEGEND = [
-  [0, 'No plan'],
-  [1, 'under 40%'],
-  [2, '40–64%'],
-  [3, '65–84%'],
-  [4, '85%+'],
-] as const;
+const LOOK = {
+  none: 'bg-line-2',
+  under: 'bg-accent/45',
+  locked: 'bg-accent shadow-[inset_0_0_0_2px_var(--accent-edge)]',
+};
+const lookOf = (score: number | null, line: number) =>
+  score == null ? LOOK.none : score >= line ? LOOK.locked : LOOK.under;
 
-/** A year of days, one column per week (Mon–Sun), coloured on the one-hue ramp. Each cell links to that day. */
+/** A year of days, one column per week from Monday to Sunday. Days that reached the line stand out as locked. */
 export function YearHeatmap({
   year,
   scores,
   today,
+  line,
   linkFor = (d) => (d === today ? '/today' : `/today?date=${d}`),
 }: {
   year: number;
   scores: Map<string, number | null>;
   today: string;
+  line: number;
   /** Where a day's square links to; return null for a plain square (e.g. on someone else's profile). */
   linkFor?: (date: string) => string | null;
 }) {
-  const first = mondayOf(`${year}-01-01`);
   const last = `${year}-12-31`;
   const weeks: string[][] = [];
-  for (let m = first; m <= last; m = addDays(m, 7))
+  for (let m = mondayOf(`${year}-01-01`); m <= last; m = addDays(m, 7))
     weeks.push(Array.from({ length: 7 }, (_, i) => addDays(m, i)));
   const monthStarts = weeks.map((w) => w.find((d) => d.endsWith('-01') && d.startsWith(String(year))));
+  const legend = [
+    [LOOK.none, 'No plan'],
+    [LOOK.under, `Under ${line}%`],
+    [LOOK.locked, 'Locked'],
+  ] as const;
 
   return (
     <div>
@@ -43,11 +49,11 @@ export function YearHeatmap({
       >
         <div
           className="inline-grid gap-[3px]"
-          style={{ gridTemplateColumns: `28px repeat(${weeks.length}, 12px)` }}
+          style={{ gridTemplateColumns: `30px repeat(${weeks.length}, 13px)` }}
         >
           <div />
           {monthStarts.map((d, i) => (
-            <div key={i} className="h-4 text-[10px] leading-4 whitespace-nowrap text-muted">
+            <div key={i} className="h-5 text-xs leading-4 whitespace-nowrap text-muted">
               {d
                 ? new Date(`${d}T00:00:00Z`).toLocaleString(undefined, { month: 'short', timeZone: 'UTC' })
                 : ''}
@@ -58,15 +64,15 @@ export function YearHeatmap({
               key={row}
               label={label}
               cells={weeks.map((w) => w[row]!)}
-              {...{ year, scores, today, linkFor }}
+              {...{ year, scores, today, line, linkFor }}
             />
           ))}
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-        {LEGEND.map(([s, text]) => (
-          <span key={s} className="flex items-center gap-1">
-            <span className="size-3 rounded-[3px]" style={{ background: `var(--heat-${s})` }} />
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+        {legend.map(([look, text]) => (
+          <span key={text} className="flex items-center gap-1.5">
+            <span className={cn('size-3.5 rounded-[4px]', look)} />
             {text}
           </span>
         ))}
@@ -81,6 +87,7 @@ function Row({
   year,
   scores,
   today,
+  line,
   linkFor,
 }: {
   label: string;
@@ -88,35 +95,26 @@ function Row({
   year: number;
   scores: Map<string, number | null>;
   today: string;
+  line: number;
   linkFor: (date: string) => string | null;
 }) {
   return (
     <>
-      <div className="h-3 text-[10px] leading-3 text-muted">{label}</div>
+      <div className="h-3.25 text-xs leading-3 text-muted">{label}</div>
       {cells.map((d) => {
-        if (!d.startsWith(String(year)) || d > today) return <div key={d} className="size-3" />;
+        if (!d.startsWith(String(year)) || d > today) return <div key={d} className="size-3.25" />;
         const s = scores.get(d) ?? null;
         const text = `${shortDate(d)}: ${s == null ? 'no plan' : `${s}%`}`;
         const to = linkFor(d);
-        if (!to)
-          return (
-            <span
-              key={d}
-              role="img"
-              title={text}
-              aria-label={text}
-              className="size-3 rounded-[3px]"
-              style={{ background: `var(--heat-${heatStep(s)})` }}
-            />
-          );
+        const look = cn('size-3.25 rounded-[4px]', lookOf(s, line));
+        if (!to) return <span key={d} role="img" title={text} aria-label={text} className={look} />;
         return (
           <Link
             key={d}
             to={to}
             title={text}
             aria-label={text}
-            className="size-3 rounded-[3px] outline-offset-1 hover:outline hover:outline-1 hover:outline-ink"
-            style={{ background: `var(--heat-${heatStep(s)})` }}
+            className={cn(look, 'hover:outline-2 hover:outline-offset-0 hover:outline-ink')}
           />
         );
       })}
