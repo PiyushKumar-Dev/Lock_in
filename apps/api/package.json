@@ -22,7 +22,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.6",
-    "node-cron": "^4.6.0",
+    "node-cron": "^4.6.2",
     "nodemailer": "^10.6.7",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0",
